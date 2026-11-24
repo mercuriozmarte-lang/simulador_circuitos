@@ -51,8 +51,12 @@ pub fn gestionar_clic_menu(
         return;
     };
 
-    let Ok(window) = q_windows.single() else { return; };
-    let Ok((cam, cam_trf)) = q_camera.single() else { return; };
+    let Ok(window) = q_windows.single() else {
+        return;
+    };
+    let Ok((cam, cam_trf)) = q_camera.single() else {
+        return;
+    };
 
     let Some(pos_pantalla) = window.cursor_position() else {
         return;
@@ -128,7 +132,9 @@ pub fn gestionar_clic_menu(
                 );
                 commands
                     .entity(ent_bus)
-                    .insert(Arrastrando { offset: Vec2::ZERO });
+                    .insert(Arrastrando { 
+                        offset: Vec2::ZERO 
+                    });
             }
             AccionMenu::CrearNodo(tipo) => {
                 let paso = if matches!(
@@ -254,6 +260,9 @@ pub fn gestionar_clic_menu(
                 }
                 for ent_cb in q_cables_bus.iter() {
                     commands.entity(ent_cb).despawn();
+                }
+                for ent_b in q_barras.iter() {
+                    commands.entity(ent_b).despawn();
                 }
             }
         }

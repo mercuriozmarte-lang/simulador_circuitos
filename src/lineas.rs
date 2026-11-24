@@ -209,7 +209,7 @@ pub fn dibuja_linea_temporal(
 
 // ==========================================
 // Fichero: src/lineas.rs
-// Bloque: Bloque 4: Renderizado de Cables Permanentes, Buses Multicolor (Recortados bajo el Menú) y Selección
+// Bloque: Bloque 4: Renderizado de Cables Permanentes, Buses Multicolor (Recortados bajo Menús y Diálogos) y Selección
 // ==========================================
 fn punto_dentro_de_menus(
     p: Vec2,
@@ -237,7 +237,7 @@ fn trazar_segmento_sin_tapar_menu(
         return;
     }
 
-    // Subdividimos en pequeños pasos solo cuando hay un menú abierto para recortar lo que queda debajo
+    // Subdividimos en pequeños pasos solo cuando hay un menú o diálogo abierto para recortar lo que queda debajo
     let pasos = 24;
     for s in 0..pasos {
         let t0 = (s as f32) / (pasos as f32);
@@ -257,18 +257,33 @@ pub fn dibuja_cables_permanentes(
     q_puertos_bus: Query<(&GlobalTransform, &PuertoTroncoBus)>,
     q_conectores: Query<(&GlobalTransform, &ValorSeñal)>,
     q_seleccionados: Query<&Transform, With<Seleccionado>>,
-    q_menus_activos: Query<(&Transform, &Sprite), Or<(With<MenuContextual>, With<SubMenuContextual>)>>,
+    q_menus_activos: Query<
+        (&Transform, &Sprite),
+        Or<(
+            With<MenuContextual>,
+            With<SubMenuContextual>,
+            With<DialogoArchivo>,
+            With<DialogoEtiquetaPin>,
+            With<SelectorCarga>,
+        )>,
+    >,
     caja_sel: Res<CajaSeleccion>,
     mut gizmos: Gizmos,
     config: Res<ConfigApp>,
 ) {
     let mut rects_menu: Vec<(Vec2, Vec2)> = Vec::new();
     for (trf_m, spr_m) in q_menus_activos.iter() {
-        let tam = spr_m.custom_size.unwrap_or(Vec2::new(150.0, 260.0));
-        rects_menu.push((trf_m.translation.truncate(), tam * 0.5 + Vec2::splat(4.0)));
+        let tam = spr_m
+            .custom_size
+            .unwrap_or(Vec2::new(360.0, 220.0));
+        let semitam = tam * 0.5 + Vec2::splat(4.0);
+        rects_menu.push((
+            trf_m.translation.truncate(), 
+            semitam
+        ));
     }
 
-    // 1. Dibujar cables normales y sus codos (sin tapar el menú contextual)
+    // 1. Dibujar cables normales y sus codos (sin tapar menús ni diálogos)
     for cable in q_cables.iter() {
         let Ok((trf_ori, val_ori)) = q_conectores.get(cable.origen) else {
             continue;
@@ -309,7 +324,7 @@ pub fn dibuja_cables_permanentes(
         }
     }
 
-    // 2. Dibujar todos los Buses (CableBus) con sus N pistas verdes/rojas (sin tapar el menú)
+    // 2. Dibujar todos los Buses (CableBus) con sus N pistas verdes/rojas (sin tapar menús ni diálogos)
     for cb in q_cables_bus.iter() {
         let mut pos_ori = None;
         let mut pos_des = None;
@@ -372,7 +387,11 @@ pub fn dibuja_cables_permanentes(
                     for i in 0..n {
                         let desp = semiancho - (i as f32 * paso_hilo);
                         let off_i = perp * desp;
-                        let bit_activo = cb.estados.get(i).copied().unwrap_or(false);
+                        let bit_activo = cb
+                            .estados
+                            .get(i)
+                            .copied()
+                            .unwrap_or(false);
                         let col_hilo = if bit_activo {
                             config.col_estado_1
                         } else {
@@ -410,3 +429,4 @@ pub fn dibuja_cables_permanentes(
         gizmos.rect_2d(centro, tam, col_sel);
     }
 }
+

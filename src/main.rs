@@ -70,6 +70,7 @@ pub mod raton;
 pub mod lineas;
 pub mod logica;
 pub mod archivo;
+pub mod vhdl;
 
 use configuracion::ConfigApp;
 use componentes::*;
@@ -80,6 +81,7 @@ use raton::*;
 use lineas::*;
 use logica::*;
 use archivo::*;
+pub use vhdl::*;
 
 // ==========================================
 // Fichero: src/main.rs
@@ -136,6 +138,10 @@ fn main() {
                     dibuja_cables_permanentes,
                 ).chain(),
             ).chain()
+
+        )
+        .add_systems(
+            Update, gestionar_exportacion_vhdl
         )
         .run();
 }

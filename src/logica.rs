@@ -448,7 +448,10 @@ fn simular_red_chip(
     }
 
     for (idx_pin, &idx_nodo) in datos.pines_entrada.iter().enumerate() {
-        let v = entradas_ext.get(idx_pin).copied().unwrap_or(false);
+        let v = entradas_ext
+            .get(idx_pin)
+            .copied()
+            .unwrap_or(false);
         if idx_nodo < memoria.salidas_nodos.len() {
             if memoria.salidas_nodos[idx_nodo].is_empty() {
                 memoria.salidas_nodos[idx_nodo].push(v);
@@ -460,8 +463,71 @@ fn simular_red_chip(
 
     let pasadas = 8;
     for _ in 0..pasadas {
+        // 1. Limpiar buses receptores (modo 1) y leer entradas de buses emisores (modo 0 o 2)
+        for i in 0..n_nodos {
+            let cod = datos.nodos[i].cod_tipo.as_str();
+            let Some(cfg_bus) = cod.strip_prefix("BUS:") else {
+                continue;
+            };
+
+            let p_b: Vec<&str> = cfg_bus.split(':').collect();
+            let n_hilos: usize = p_b
+                .first()
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(8);
+            let modo_u8: u8 = p_b
+                .get(2)
+                .and_then(|s| s.parse().ok())
+                .unwrap_or(0);
+
+            if memoria.salidas_nodos[i].len() < n_hilos {
+                memoria.salidas_nodos[i].resize(n_hilos, false);
+            }
+
+            if modo_u8 == 1 {
+                memoria.salidas_nodos[i].fill(false);
+            } else {
+                let mut bits_in = vec![false; n_hilos];
+                for &(orig, pin_out, dest, pin_in) in datos.cables.iter() {
+                    if dest == i && pin_in < n_hilos {
+                        let val_cable = memoria
+                            .salidas_nodos
+                            .get(orig)
+                            .and_then(|salidas| salidas.get(pin_out))
+                            .copied()
+                            .unwrap_or(false);
+                        bits_in[pin_in] |= val_cable;
+                    }
+                }
+                memoria.salidas_nodos[i] = bits_in;
+            }
+        }
+
+        // 2. Propagar CABLE_BUS ANTES de evaluar las puertas para que lean los bits actualizados
+        for _ in 0..3 {
+            for &(b_orig, b_dest) in datos.cables_bus.iter() {
+                if b_orig < n_nodos && b_dest < n_nodos {
+                    let len = memoria.salidas_nodos[b_orig]
+                        .len()
+                        .min(memoria.salidas_nodos[b_dest].len());
+                    for k in 0..len {
+                        let comb = memoria.salidas_nodos[b_orig][k]
+                            || memoria.salidas_nodos[b_dest][k];
+                        memoria.salidas_nodos[b_orig][k] = comb;
+                        memoria.salidas_nodos[b_dest][k] = comb;
+                    }
+                }
+            }
+        }
+
+        // 3. Evaluar puertas, LEDs y sub-chips con los buses ya propagados
         for i in 0..n_nodos {
             if datos.pines_entrada.contains(&i) {
+                continue;
+            }
+
+            let cod = datos.nodos[i].cod_tipo.as_str();
+            if cod.starts_with("BUS:") {
                 continue;
             }
 
@@ -482,30 +548,6 @@ fn simular_red_chip(
                         .unwrap_or(false);
                     in_pines[pin_in] |= val_cable;
                 }
-            }
-
-            let cod = datos.nodos[i].cod_tipo.as_str();
-
-            if let Some(cfg_bus) = cod.strip_prefix("BUS:") {
-                let p_b: Vec<&str> = cfg_bus.split(':').collect();
-                let n_hilos: usize = p_b
-                    .first()
-                    .and_then(|s| s.parse().ok())
-                    .unwrap_or(8);
-                let modo_u8: u8 = p_b
-                    .get(2)
-                    .and_then(|s| s.parse().ok())
-                    .unwrap_or(0);
-
-                if memoria.salidas_nodos[i].len() < n_hilos {
-                    memoria.salidas_nodos[i].resize(n_hilos, false);
-                }
-                if modo_u8 != 1 {
-                    for k in 0..n_hilos {
-                        memoria.salidas_nodos[i][k] = in_pines[k];
-                    }
-                }
-                continue;
             }
 
             if let Some(sub_datos) = &datos.nodos[i].sub_chip {
@@ -547,24 +589,11 @@ fn simular_red_chip(
                 memoria.salidas_nodos[i][0] = res;
             }
         }
-
-        // Propagar uniones entre Conectores de Bus internos del chip (CABLE_BUS)
-        for &(b_orig, b_dest) in datos.cables_bus.iter() {
-            if b_orig < n_nodos && b_dest < n_nodos {
-                let len = memoria.salidas_nodos[b_orig]
-                    .len()
-                    .min(memoria.salidas_nodos[b_dest].len());
-                for k in 0..len {
-                    let comb = memoria.salidas_nodos[b_orig][k]
-                        || memoria.salidas_nodos[b_dest][k];
-                    memoria.salidas_nodos[b_orig][k] = comb;
-                    memoria.salidas_nodos[b_dest][k] = comb;
-                }
-            }
-        }
     }
 
-    let mut salidas_finales = Vec::with_capacity(datos.pines_salida.len());
+    let mut salidas_finales = Vec::with_capacity(
+        datos.pines_salida.len()
+    );
     for &idx_led in datos.pines_salida.iter() {
         let v = memoria
             .salidas_nodos
