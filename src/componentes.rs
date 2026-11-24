@@ -42,9 +42,21 @@ pub struct HistorialUndo {
     pub estados: Vec<String>,
 }
 
-#[derive(Resource, Default)]
+#[derive(Resource)]
 pub struct DesplazamientoBarraChips {
     pub indice_inicio: usize,
+    pub cantidad_copias: usize,
+    pub modo_vhdl: bool,
+}
+
+impl Default for DesplazamientoBarraChips {
+    fn default() -> Self {
+        Self {
+            indice_inicio: 0,
+            cantidad_copias: 1,
+            modo_vhdl: false,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -419,6 +431,34 @@ pub struct BotonScrollBarra {
     pub delta: isize,
     pub x_min: f32,
     pub x_max: f32,
+}
+
+#[derive(Component)]
+pub struct BotonCantidadChips {
+    pub delta: isize,
+    pub x_min: f32,
+    pub x_max: f32,
+}
+
+#[derive(Component)]
+pub struct BotonModoVhdl {
+    pub x_min: f32,
+    pub x_max: f32,
+}
+
+#[derive(Component)]
+pub struct BotonAbrirSelectorChips {
+    pub x_min: f32,
+    pub x_max: f32,
+}
+
+#[derive(Component)]
+pub struct SelectorChips;
+
+#[derive(Component)]
+pub struct BotonElegirChipModal {
+    pub archivo_chp: String,
+    pub centro_mundo: Vec2,
 }
 
 #[derive(Component)]

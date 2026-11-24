@@ -2,11 +2,16 @@
 // Fichero: src/menus.rs
 // ==========================================
 
-// --- Bloque 1: Importaciones ---
+// ==========================================
+// Fichero: src/menus.rs
+// Bloque 1: Importaciones
+// ==========================================
+use std::path::Path;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use crate::componentes::*;
 use crate::configuracion::ConfigApp;
+use crate::vhdl::exportar_chip_a_vhdl;
 use crate::archivo::{
     abrir_dialogo_archivo,
     abrir_selector_carga,
@@ -26,14 +31,14 @@ use crate::{
 
 // ==========================================
 // Fichero: src/menus.rs
-// Bloque: Bloque 2: Gestión de Hover y Clics en el Menú Contextual
+// Bloque 2: Gestión de Hover y Clics en el Menú Contextual
 // ==========================================
 pub fn gestionar_clic_menu(
     buttons: Res<ButtonInput<MouseButton>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
     q_camera: Query<
-        (&Camera, &GlobalTransform), 
-        With<CamaraPrincipal>
+        (&Camera, &GlobalTransform),
+        With<CamaraPrincipal>,
     >,
     q_nodos: Query<Entity, With<NodoLogico>>,
     q_cables: Query<Entity, With<Cable>>,
@@ -62,8 +67,8 @@ pub fn gestionar_clic_menu(
         return;
     };
     let Ok(pos_mundo) = cam.viewport_to_world_2d(
-        cam_trf, 
-        pos_pantalla
+        cam_trf,
+        pos_pantalla,
     ) else {
         return;
     };
@@ -76,8 +81,10 @@ pub fn gestionar_clic_menu(
 
     for (btn_menu, mut sprite) in q_botones_menu.iter_mut() {
         let pos_btn = btn_menu.centro_mundo;
-        let dentro_x = (pos_mundo.x - pos_btn.x).abs() < mitad_ancho;
-        let dentro_y = (pos_mundo.y - pos_btn.y).abs() < mitad_alto;
+        let dentro_x =
+            (pos_mundo.x - pos_btn.x).abs() < mitad_ancho;
+        let dentro_y =
+            (pos_mundo.y - pos_btn.y).abs() < mitad_alto;
 
         if dentro_x && dentro_y {
             accion_bajo_cursor = Some(btn_menu.accion);
@@ -87,7 +94,9 @@ pub fn gestionar_clic_menu(
         }
     }
 
-    if let Some(AccionMenu::AbrirCategoria(cat)) = accion_bajo_cursor {
+    if let Some(AccionMenu::AbrirCategoria(cat)) =
+        accion_bajo_cursor
+    {
         let mut ya_abierto = false;
         for (ent_sub, sub) in q_submenu.iter() {
             if sub.categoria == cat {
@@ -115,33 +124,35 @@ pub fn gestionar_clic_menu(
                         commands.entity(ent_sub).despawn();
                     }
                 }
-                let pos_base = trf_menu.translation.truncate();
+                let pos_base =
+                    trf_menu.translation.truncate();
                 abrir_submenu(&mut commands, pos_base, cat);
                 return;
             }
             AccionMenu::CrearConectorBus(num_hilos) => {
-                let (ent_bus, _, _) = crate::crear_conector_bus(
-                    &mut commands,
-                    pos_mundo,
-                    DatosConectorBus {
-                        num_hilos,
-                        rotacion: 0,
-                        modo: ModoDireccionBus::HaciaBus,
-                    },
-                    &config,
-                );
+                let (ent_bus, _, _) =
+                    crate::crear_conector_bus(
+                        &mut commands,
+                        pos_mundo,
+                        DatosConectorBus {
+                            num_hilos,
+                            rotacion: 0,
+                            modo: ModoDireccionBus::HaciaBus,
+                        },
+                        &config,
+                    );
                 commands
                     .entity(ent_bus)
-                    .insert(Arrastrando { 
-                        offset: Vec2::ZERO 
+                    .insert(Arrastrando {
+                        offset: Vec2::ZERO,
                     });
             }
             AccionMenu::CrearNodo(tipo) => {
                 let paso = if matches!(
-                    tipo, 
-                    TipoPuerta::Interruptor 
-                    | TipoPuerta::Led
-                    | TipoPuerta::ConectorBus
+                    tipo,
+                    TipoPuerta::Interruptor
+                        | TipoPuerta::Led
+                        | TipoPuerta::ConectorBus
                 ) {
                     config.paso_snap_io
                 } else {
@@ -149,26 +160,28 @@ pub fn gestionar_clic_menu(
                 };
 
                 let pos_snap = Vec2::new(
-                    (menu.pos_creacion.x / paso).round() * paso,
-                    (menu.pos_creacion.y / paso).round() * paso,
+                    (menu.pos_creacion.x / paso).round()
+                        * paso,
+                    (menu.pos_creacion.y / paso).round()
+                        * paso,
                 );
 
                 match tipo {
-                    TipoPuerta::And 
-                    | TipoPuerta::Or 
-                    | TipoPuerta::Not 
-                    | TipoPuerta::Nand 
-                    | TipoPuerta::Nor 
-                    | TipoPuerta::Xor 
+                    TipoPuerta::And
+                    | TipoPuerta::Or
+                    | TipoPuerta::Not
+                    | TipoPuerta::Nand
+                    | TipoPuerta::Nor
+                    | TipoPuerta::Xor
                     | TipoPuerta::Xnor
                     | TipoPuerta::TriState => {
                         crear_puerta(
                             &mut commands,
                             &mut meshes,
                             &mut materials,
-                            pos_snap, 
-                            tipo, 
-                            &config
+                            pos_snap,
+                            tipo,
+                            &config,
                         );
                     }
                     TipoPuerta::Interruptor => {
@@ -225,7 +238,8 @@ pub fn gestionar_clic_menu(
                             DatosConectorBus {
                                 num_hilos: 8,
                                 rotacion: 0,
-                                modo: ModoDireccionBus::HaciaBus,
+                                modo:
+                                    ModoDireccionBus::HaciaBus,
                             },
                             &config,
                         );
@@ -243,10 +257,18 @@ pub fn gestionar_clic_menu(
                 }
             }
             AccionMenu::GuardarChip => {
-                abrir_dialogo_archivo(&mut commands, pos_cam, true);
+                abrir_dialogo_archivo(
+                    &mut commands,
+                    pos_cam,
+                    true,
+                );
             }
             AccionMenu::GuardarCircuito => {
-                abrir_dialogo_archivo(&mut commands, pos_cam, false);
+                abrir_dialogo_archivo(
+                    &mut commands,
+                    pos_cam,
+                    false,
+                );
             }
             AccionMenu::CargarCircuito => {
                 abrir_selector_carga(&mut commands, pos_cam);
@@ -276,20 +298,38 @@ pub fn gestionar_clic_menu(
 
 // ==========================================
 // Fichero: src/menus.rs
-// Bloque: Bloque 3: Constructores del Menú Contextual y Submenús
+// Bloque 3: Constructores del Menú Contextual y Submenús
 // ==========================================
 pub fn abrir_menu_contextual(
-    commands: &mut Commands, 
-    pos_mundo: Vec2
+    commands: &mut Commands,
+    pos_mundo: Vec2,
 ) {
     let items_principales: [(&str, AccionMenu); 7] = [
-        ("Puertas     >>", AccionMenu::AbrirCategoria(CategoriaMenu::Puertas)),
-        ("Entradas    >>", AccionMenu::AbrirCategoria(CategoriaMenu::Entradas)),
-        ("Salidas     >>", AccionMenu::AbrirCategoria(CategoriaMenu::Salidas)),
-        ("Bus         >>", AccionMenu::AbrirCategoria(CategoriaMenu::Bus)),
-        ("Chip        >>", AccionMenu::AbrirCategoria(CategoriaMenu::Chip)),
-        ("Archivo     >>", AccionMenu::AbrirCategoria(CategoriaMenu::Archivo)),
-        ("Limpiar Todo",   AccionMenu::LimpiarTodo),
+        (
+            "Puertas     >>",
+            AccionMenu::AbrirCategoria(CategoriaMenu::Puertas),
+        ),
+        (
+            "Entradas    >>",
+            AccionMenu::AbrirCategoria(CategoriaMenu::Entradas),
+        ),
+        (
+            "Salidas     >>",
+            AccionMenu::AbrirCategoria(CategoriaMenu::Salidas),
+        ),
+        (
+            "Bus         >>",
+            AccionMenu::AbrirCategoria(CategoriaMenu::Bus),
+        ),
+        (
+            "Chip        >>",
+            AccionMenu::AbrirCategoria(CategoriaMenu::Chip),
+        ),
+        (
+            "Archivo     >>",
+            AccionMenu::AbrirCategoria(CategoriaMenu::Archivo),
+        ),
+        ("Limpiar Todo", AccionMenu::LimpiarTodo),
     ];
 
     let ancho_boton = 130.0;
@@ -298,52 +338,75 @@ pub fn abrir_menu_contextual(
     let num_items = items_principales.len() as f32;
     let total_alto = num_items * separacion + 12.0;
 
-    commands.spawn((
-        Sprite {
-            color: Color::srgb(0.14, 0.16, 0.22),
-            custom_size: Some(Vec2::new(ancho_boton + 16.0, total_alto)),
-            ..default()
-        },
-        Transform::from_xyz(pos_mundo.x, pos_mundo.y, 10.0),
-        MenuContextual {
-            pos_creacion: pos_mundo,
-        },
-    ))
-    .with_children(|padre| {
-        let inicio_y = ((num_items - 1.0) * separacion) / 2.0;
+    commands
+        .spawn((
+            Sprite {
+                color: Color::srgb(0.14, 0.16, 0.22),
+                custom_size: Some(Vec2::new(
+                    ancho_boton + 16.0,
+                    total_alto,
+                )),
+                ..default()
+            },
+            Transform::from_xyz(
+                pos_mundo.x,
+                pos_mundo.y,
+                10.0,
+            ),
+            MenuContextual {
+                pos_creacion: pos_mundo,
+            },
+        ))
+        .with_children(|padre| {
+            let inicio_y =
+                ((num_items - 1.0) * separacion) / 2.0;
 
-        for (i, (etiqueta, accion)) in items_principales.iter().enumerate() {
-            let offset_y = inicio_y - (i as f32 * separacion);
-            let centro_btn = Vec2::new(
-                pos_mundo.x, 
-                pos_mundo.y + offset_y
-            );
+            for (i, (etiqueta, accion)) in
+                items_principales.iter().enumerate()
+            {
+                let offset_y =
+                    inicio_y - (i as f32 * separacion);
+                let centro_btn = Vec2::new(
+                    pos_mundo.x,
+                    pos_mundo.y + offset_y,
+                );
 
-            padre.spawn((
-                Sprite {
-                    color: Color::srgb(0.24, 0.28, 0.36),
-                    custom_size: Some(Vec2::new(ancho_boton, alto_boton)),
-                    ..default()
-                },
-                Transform::from_xyz(0.0, offset_y, 0.1),
-                BotonMenu {
-                    accion: *accion,
-                    centro_mundo: centro_btn,
-                },
-            ))
-            .with_children(|boton| {
-                boton.spawn((
-                    Text2d::new(*etiqueta),
-                    TextFont {
-                        font_size: bevy::text::FontSize::Px(14.0),
-                        ..default()
-                    },
-                    TextColor(Color::WHITE),
-                    Transform::from_xyz(0.0, 0.0, 0.2),
-                ));
-            });
-        }
-    });
+                padre
+                    .spawn((
+                        Sprite {
+                            color: Color::srgb(
+                                0.24, 0.28, 0.36,
+                            ),
+                            custom_size: Some(Vec2::new(
+                                ancho_boton,
+                                alto_boton,
+                            )),
+                            ..default()
+                        },
+                        Transform::from_xyz(
+                            0.0, offset_y, 0.1,
+                        ),
+                        BotonMenu {
+                            accion: *accion,
+                            centro_mundo: centro_btn,
+                        },
+                    ))
+                    .with_children(|boton| {
+                        boton.spawn((
+                            Text2d::new(*etiqueta),
+                            TextFont {
+                                font_size:
+                                    bevy::text::FontSize::Px(
+                                        14.0,
+                                    ),
+                                ..default()
+                            },
+                            TextColor(Color::WHITE),
+                            Transform::from_xyz(0.0, 0.0, 0.2),
+                        ));
+                    });
+            }
+        });
 }
 
 fn abrir_submenu(
@@ -353,35 +416,82 @@ fn abrir_submenu(
 ) {
     let opciones: Vec<(&str, AccionMenu)> = match categoria {
         CategoriaMenu::Puertas => vec![
-            ("Puerta AND",      AccionMenu::CrearNodo(TipoPuerta::And)),
-            ("Puerta OR",       AccionMenu::CrearNodo(TipoPuerta::Or)),
-            ("Puerta NOT",      AccionMenu::CrearNodo(TipoPuerta::Not)),
-            ("Puerta NAND",     AccionMenu::CrearNodo(TipoPuerta::Nand)),
-            ("Puerta NOR",      AccionMenu::CrearNodo(TipoPuerta::Nor)),
-            ("Puerta XOR",      AccionMenu::CrearNodo(TipoPuerta::Xor)),
-            ("Puerta XNOR",     AccionMenu::CrearNodo(TipoPuerta::Xnor)),
-            ("Buffer TriState", AccionMenu::CrearNodo(TipoPuerta::TriState)),
+            (
+                "Puerta AND",
+                AccionMenu::CrearNodo(TipoPuerta::And),
+            ),
+            (
+                "Puerta OR",
+                AccionMenu::CrearNodo(TipoPuerta::Or),
+            ),
+            (
+                "Puerta NOT",
+                AccionMenu::CrearNodo(TipoPuerta::Not),
+            ),
+            (
+                "Puerta NAND",
+                AccionMenu::CrearNodo(TipoPuerta::Nand),
+            ),
+            (
+                "Puerta NOR",
+                AccionMenu::CrearNodo(TipoPuerta::Nor),
+            ),
+            (
+                "Puerta XOR",
+                AccionMenu::CrearNodo(TipoPuerta::Xor),
+            ),
+            (
+                "Puerta XNOR",
+                AccionMenu::CrearNodo(TipoPuerta::Xnor),
+            ),
+            (
+                "Buffer TriState",
+                AccionMenu::CrearNodo(TipoPuerta::TriState),
+            ),
         ],
         CategoriaMenu::Entradas => vec![
-            ("Interruptor",  AccionMenu::CrearNodo(TipoPuerta::Interruptor)),
-            ("Reloj (CLK)",  AccionMenu::CrearNodo(TipoPuerta::Reloj)),
+            (
+                "Interruptor",
+                AccionMenu::CrearNodo(TipoPuerta::Interruptor),
+            ),
+            (
+                "Reloj (CLK)",
+                AccionMenu::CrearNodo(TipoPuerta::Reloj),
+            ),
         ],
         CategoriaMenu::Salidas => vec![
-            ("LED Simple",    AccionMenu::CrearNodo(TipoPuerta::Led)),
-            ("Display 4-Bit", AccionMenu::CrearNodo(TipoPuerta::Display4Bits)),
-            ("Display 7-Seg", AccionMenu::CrearNodo(TipoPuerta::Display7Seg)),
+            (
+                "LED Simple",
+                AccionMenu::CrearNodo(TipoPuerta::Led),
+            ),
+            (
+                "Display 4-Bit",
+                AccionMenu::CrearNodo(
+                    TipoPuerta::Display4Bits,
+                ),
+            ),
+            (
+                "Display 7-Seg",
+                AccionMenu::CrearNodo(TipoPuerta::Display7Seg),
+            ),
         ],
         CategoriaMenu::Bus => vec![
-            ("Conector Bus 4", AccionMenu::CrearConectorBus(4)),
-            ("Conector Bus 8", AccionMenu::CrearConectorBus(8)),
+            (
+                "Conector Bus 4",
+                AccionMenu::CrearConectorBus(4),
+            ),
+            (
+                "Conector Bus 8",
+                AccionMenu::CrearConectorBus(8),
+            ),
         ],
         CategoriaMenu::Chip => vec![
-            ("Barras I/O",   AccionMenu::AlternarBarrasChip),
+            ("Barras I/O", AccionMenu::AlternarBarrasChip),
             ("Guardar .chp", AccionMenu::GuardarChip),
         ],
         CategoriaMenu::Archivo => vec![
             ("Guardar .cir", AccionMenu::GuardarCircuito),
-            ("Cargar .cir",  AccionMenu::CargarCircuito),
+            ("Cargar .cir", AccionMenu::CargarCircuito),
         ],
     };
 
@@ -396,205 +506,499 @@ fn abrir_submenu(
         pos_menu_principal.y,
     );
 
-    commands.spawn((
-        Sprite {
-            color: Color::srgb(0.14, 0.16, 0.22),
-            custom_size: Some(Vec2::new(ancho_boton + 16.0, total_alto)),
-            ..default()
-        },
-        Transform::from_xyz(pos_sub.x, pos_sub.y, 11.0),
-        SubMenuContextual { categoria },
-    ))
-    .with_children(|padre| {
-        let inicio_y = ((num_items - 1.0) * separacion) / 2.0;
+    commands
+        .spawn((
+            Sprite {
+                color: Color::srgb(0.14, 0.16, 0.22),
+                custom_size: Some(Vec2::new(
+                    ancho_boton + 16.0,
+                    total_alto,
+                )),
+                ..default()
+            },
+            Transform::from_xyz(pos_sub.x, pos_sub.y, 11.0),
+            SubMenuContextual { categoria },
+        ))
+        .with_children(|padre| {
+            let inicio_y =
+                ((num_items - 1.0) * separacion) / 2.0;
 
-        for (i, (etiqueta, accion)) in opciones.iter().enumerate() {
-            let offset_y = inicio_y - (i as f32 * separacion);
-            let centro_btn = Vec2::new(
-                pos_sub.x, 
-                pos_sub.y + offset_y
-            );
+            for (i, (etiqueta, accion)) in
+                opciones.iter().enumerate()
+            {
+                let offset_y =
+                    inicio_y - (i as f32 * separacion);
+                let centro_btn = Vec2::new(
+                    pos_sub.x,
+                    pos_sub.y + offset_y,
+                );
 
-            padre.spawn((
-                Sprite {
-                    color: Color::srgb(0.24, 0.28, 0.36),
-                    custom_size: Some(Vec2::new(ancho_boton, alto_boton)),
-                    ..default()
-                },
-                Transform::from_xyz(0.0, offset_y, 0.1),
-                BotonMenu {
-                    accion: *accion,
-                    centro_mundo: centro_btn,
-                },
-            ))
-            .with_children(|boton| {
-                boton.spawn((
-                    Text2d::new(*etiqueta),
-                    TextFont {
-                        font_size: bevy::text::FontSize::Px(14.0),
-                        ..default()
-                    },
-                    TextColor(Color::WHITE),
-                    Transform::from_xyz(0.0, 0.0, 0.2),
-                ));
-            });
-        }
-    });
+                padre
+                    .spawn((
+                        Sprite {
+                            color: Color::srgb(
+                                0.24, 0.28, 0.36,
+                            ),
+                            custom_size: Some(Vec2::new(
+                                ancho_boton,
+                                alto_boton,
+                            )),
+                            ..default()
+                        },
+                        Transform::from_xyz(
+                            0.0, offset_y, 0.1,
+                        ),
+                        BotonMenu {
+                            accion: *accion,
+                            centro_mundo: centro_btn,
+                        },
+                    ))
+                    .with_children(|boton| {
+                        boton.spawn((
+                            Text2d::new(*etiqueta),
+                            TextFont {
+                                font_size:
+                                    bevy::text::FontSize::Px(
+                                        14.0,
+                                    ),
+                                ..default()
+                            },
+                            TextColor(Color::WHITE),
+                            Transform::from_xyz(0.0, 0.0, 0.2),
+                        ));
+                    });
+            }
+        });
 }
 
 // ==========================================
 // Fichero: src/menus.rs
-// Bloque: Bloque 4: Construcción de las Barras Flotantes UI (Inferior con Scroll y Superior)
+// Bloque 4: Construcción de las Barras Flotantes UI
+//           (Inferior con Scroll, Copias y VHDL, y Superior)
 // ==========================================
 pub fn reconstruir_barra_inferior_chips(
     commands: &mut Commands,
     q_barra_previa: &Query<Entity, With<BarraInferiorChips>>,
     indice_inicio: usize,
 ) {
+    reconstruir_barra_inferior_con_estado(
+        commands,
+        q_barra_previa,
+        indice_inicio,
+        1,
+        false,
+    );
+}
+// ==========================================
+// Fichero: src/menus.rs
+// Bloque 4: Función reconstruir_barra_inferior_con_estado
+// ==========================================
+pub fn reconstruir_barra_inferior_con_estado(
+    commands: &mut Commands,
+    q_barra_previa: &Query<
+        Entity,
+        With<BarraInferiorChips>,
+    >,
+    _indice_inicio: usize,
+    cantidad_copias: usize,
+    modo_vhdl: bool,
+) {
     for ent in q_barra_previa.iter() {
         commands.entity(ent).despawn();
     }
 
-    let archivos_chp = listar_archivos_por_ext("chips", "chp");
-    let max_visibles = 8usize;
-    let total = archivos_chp.len();
-    let inicio = if total > 0 {
-        indice_inicio.min(total.saturating_sub(1))
-    } else {
-        0
-    };
-    let fin = (inicio + max_visibles).min(total);
-
-    commands.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            bottom: Val::Px(10.0),
-            left: Val::Px(20.0),
-            height: Val::Px(42.0),
-            padding: UiRect::axes(Val::Px(10.0), Val::Px(5.0)),
-            column_gap: Val::Px(8.0),
-            align_items: AlignItems::Center,
-            ..default()
-        },
-        BackgroundColor(Color::srgba(0.08, 0.10, 0.15, 0.94)),
-        BarraInferiorChips,
-    ))
-    .with_children(|barra| {
-        let mut cursor_x = 30.0;
-
-        let w_flecha = 32.0;
-        barra.spawn((
+    commands
+        .spawn((
             Node {
-                width: Val::Px(w_flecha),
-                height: Val::Px(30.0),
-                justify_content: JustifyContent::Center,
+                position_type: PositionType::Absolute,
+                bottom: Val::Px(10.0),
+                left: Val::Px(20.0),
+                height: Val::Px(42.0),
+                padding: UiRect::axes(
+                    Val::Px(10.0),
+                    Val::Px(5.0),
+                ),
+                column_gap: Val::Px(8.0),
                 align_items: AlignItems::Center,
                 ..default()
             },
-            BackgroundColor(Color::srgb(0.16, 0.20, 0.28)),
-            BotonScrollBarra {
-                delta: -1,
-                x_min: cursor_x,
-                x_max: cursor_x + w_flecha,
-            },
+            BackgroundColor(
+                Color::srgba(0.08, 0.10, 0.15, 0.94),
+            ),
+            BarraInferiorChips,
         ))
-        .with_children(|b| {
-            b.spawn((
-                Text::new("<"),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(15.0),
-                    ..default()
-                },
-                TextColor(Color::WHITE),
-            ));
-        });
-        cursor_x += w_flecha + 8.0;
+        .with_children(|barra| {
+            let mut cursor_x = 30.0;
 
-        if archivos_chp.is_empty() {
-            barra.spawn((
-                Text::new("Carpeta chips/ vacía (Usa Chip >> Guardar .chp)"),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(12.5),
-                    ..default()
-                },
-                TextColor(Color::srgb(0.60, 0.65, 0.75)),
-            ));
-        } else {
-            for ruta in &archivos_chp[inicio..fin] {
-                let nombre_mostrar = std::path::Path::new(ruta)
-                    .file_stem()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or("CHIP")
-                    .to_uppercase();
-
-                let etiqueta_btn = format!("+{}", nombre_mostrar);
-                let ancho_btn = (
-                    etiqueta_btn.chars().count() as f32 * 8.5 + 22.0
-                ).max(74.0);
-
-                let x_min = cursor_x;
-                let x_max = cursor_x + ancho_btn;
-                cursor_x = x_max + 8.0;
-
-                barra.spawn((
+            // Botón [-] para restar copias
+            let w_cant = 26.0;
+            barra
+                .spawn((
                     Node {
-                        width: Val::Px(ancho_btn),
+                        width: Val::Px(w_cant),
                         height: Val::Px(30.0),
-                        justify_content: JustifyContent::Center,
+                        justify_content:
+                            JustifyContent::Center,
                         align_items: AlignItems::Center,
                         ..default()
                     },
-                    BackgroundColor(Color::srgb(0.20, 0.34, 0.50)),
-                    BotonChipInferior {
-                        archivo_chp: ruta.clone(),
-                        x_min,
-                        x_max,
+                    BackgroundColor(
+                        Color::srgb(0.22, 0.24, 0.32),
+                    ),
+                    BotonCantidadChips {
+                        delta: -1,
+                        x_min: cursor_x,
+                        x_max: cursor_x + w_cant,
                     },
                 ))
-                .with_children(|btn| {
-                    btn.spawn((
-                        Text::new(etiqueta_btn),
+                .with_children(|b| {
+                    b.spawn((
+                        Text::new("-"),
                         TextFont {
-                            font_size: bevy::text::FontSize::Px(12.5),
+                            font_size:
+                                bevy::text::FontSize::Px(
+                                    15.0,
+                                ),
                             ..default()
                         },
                         TextColor(Color::WHITE),
                     ));
                 });
-            }
-        }
+            cursor_x += w_cant + 8.0;
 
-        barra.spawn((
-            Node {
-                width: Val::Px(w_flecha),
-                height: Val::Px(30.0),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                ..default()
-            },
-            BackgroundColor(Color::srgb(0.16, 0.20, 0.28)),
-            BotonScrollBarra {
-                delta: 1,
-                x_min: cursor_x,
-                x_max: cursor_x + w_flecha,
-            },
-        ))
-        .with_children(|b| {
-            b.spawn((
-                Text::new(">"),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(15.0),
-                    ..default()
-                },
-                TextColor(Color::WHITE),
-            ));
+            // Indicador de copias (1x, 2x, ...)
+            let w_num = 28.0;
+            barra
+                .spawn((
+                    Node {
+                        width: Val::Px(w_num),
+                        height: Val::Px(30.0),
+                        justify_content:
+                            JustifyContent::Center,
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                    BackgroundColor(
+                        Color::srgb(0.12, 0.14, 0.20),
+                    ),
+                ))
+                .with_children(|b| {
+                    b.spawn((
+                        Text::new(format!(
+                            "{}x",
+                            cantidad_copias
+                        )),
+                        TextFont {
+                            font_size:
+                                bevy::text::FontSize::Px(
+                                    12.5,
+                                ),
+                            ..default()
+                        },
+                        TextColor(
+                            Color::srgb(0.95, 0.85, 0.45),
+                        ),
+                    ));
+                });
+            cursor_x += w_num + 8.0;
+
+            // Botón [+] para sumar copias
+            barra
+                .spawn((
+                    Node {
+                        width: Val::Px(w_cant),
+                        height: Val::Px(30.0),
+                        justify_content:
+                            JustifyContent::Center,
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                    BackgroundColor(
+                        Color::srgb(0.22, 0.24, 0.32),
+                    ),
+                    BotonCantidadChips {
+                        delta: 1,
+                        x_min: cursor_x,
+                        x_max: cursor_x + w_cant,
+                    },
+                ))
+                .with_children(|b| {
+                    b.spawn((
+                        Text::new("+"),
+                        TextFont {
+                            font_size:
+                                bevy::text::FontSize::Px(
+                                    15.0,
+                                ),
+                            ..default()
+                        },
+                        TextColor(Color::WHITE),
+                    ));
+                });
+            cursor_x += w_cant + 8.0;
+
+            // Botón único [CHIPS...] para abrir el selector
+            let w_chips = 92.0;
+            let col_chips = if modo_vhdl {
+                Color::srgb(0.65, 0.36, 0.12)
+            } else {
+                Color::srgb(0.20, 0.34, 0.50)
+            };
+            barra
+                .spawn((
+                    Node {
+                        width: Val::Px(w_chips),
+                        height: Val::Px(30.0),
+                        justify_content:
+                            JustifyContent::Center,
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                    BackgroundColor(col_chips),
+                    BotonAbrirSelectorChips {
+                        x_min: cursor_x,
+                        x_max: cursor_x + w_chips,
+                    },
+                ))
+                .with_children(|b| {
+                    b.spawn((
+                        Text::new("CHIPS..."),
+                        TextFont {
+                            font_size:
+                                bevy::text::FontSize::Px(
+                                    12.5,
+                                ),
+                            ..default()
+                        },
+                        TextColor(Color::WHITE),
+                    ));
+                });
+            cursor_x += w_chips + 8.0;
+
+            // Botón [VHDL] para activar/desactivar exportación
+            let w_vhdl = 56.0;
+            let col_vhdl = if modo_vhdl {
+                Color::srgb(0.80, 0.45, 0.12)
+            } else {
+                Color::srgb(0.18, 0.26, 0.36)
+            };
+            barra
+                .spawn((
+                    Node {
+                        width: Val::Px(w_vhdl),
+                        height: Val::Px(30.0),
+                        justify_content:
+                            JustifyContent::Center,
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                    BackgroundColor(col_vhdl),
+                    BotonModoVhdl {
+                        x_min: cursor_x,
+                        x_max: cursor_x + w_vhdl,
+                    },
+                ))
+                .with_children(|b| {
+                    b.spawn((
+                        Text::new("VHDL"),
+                        TextFont {
+                            font_size:
+                                bevy::text::FontSize::Px(
+                                    12.5,
+                                ),
+                            ..default()
+                        },
+                        TextColor(Color::WHITE),
+                    ));
+                });
         });
-    });
 }
 
+// ==========================================
+// Fichero: src/menus.rs
+// Bloque 4: Función abrir_selector_chips
+// ==========================================
+pub fn abrir_selector_chips(
+    commands: &mut Commands,
+    _pos_camara: Vec2,
+    modo_vhdl: bool,
+) {
+    let archivos =
+        listar_archivos_por_ext("chips", "chp");
+
+    let titulo = if modo_vhdl {
+        "EXPORTAR CHIP A VHDL (chips/) - [Esc] Cerrar"
+    } else {
+        "INSERTAR CHIP DE 'chips/' (.chp) - [Esc] Cerrar"
+    };
+
+    let col_base = if modo_vhdl {
+        Color::srgb(0.55, 0.30, 0.12)
+    } else {
+        Color::srgb(0.20, 0.34, 0.50)
+    };
+
+    let cols = 4usize;
+    let w_btn = 145.0;
+    let h_btn = 30.0;
+    let gap = 8.0;
+    let x_grid_izq = 80.0 + 16.0;
+    let y_grid_sup = 70.0 + 16.0 + 24.0 + 12.0;
+
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                top: Val::Px(70.0),
+                left: Val::Px(80.0),
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(12.0),
+                padding: UiRect::all(Val::Px(16.0)),
+                ..default()
+            },
+            BackgroundColor(
+                Color::srgba(0.08, 0.10, 0.15, 0.96),
+            ),
+            SelectorChips,
+        ))
+        .with_children(|panel| {
+            panel
+                .spawn(Node {
+                    height: Val::Px(24.0),
+                    align_items: AlignItems::Center,
+                    ..default()
+                })
+                .with_children(|cab| {
+                    cab.spawn((
+                        Text::new(titulo),
+                        TextFont {
+                            font_size:
+                                bevy::text::FontSize::Px(
+                                    14.0,
+                                ),
+                            ..default()
+                        },
+                        TextColor(Color::srgb(
+                            0.95, 0.85, 0.45,
+                        )),
+                    ));
+                });
+
+            if archivos.is_empty() {
+                panel.spawn((
+                    Text::new(
+                        "No hay chips (.chp) en 'chips/'",
+                    ),
+                    TextFont {
+                        font_size:
+                            bevy::text::FontSize::Px(
+                                13.0,
+                            ),
+                        ..default()
+                    },
+                    TextColor(
+                        Color::srgb(0.75, 0.50, 0.50),
+                    ),
+                ));
+            } else {
+                panel
+                    .spawn(Node {
+                        flex_direction:
+                            FlexDirection::Column,
+                        row_gap: Val::Px(gap),
+                        ..default()
+                    })
+                    .with_children(|rejilla| {
+                        for (fila, trozo) in
+                            archivos.chunks(cols).enumerate()
+                        {
+                            rejilla
+                                .spawn(Node {
+                                    flex_direction:
+                                        FlexDirection::Row,
+                                    column_gap: Val::Px(gap),
+                                    ..default()
+                                })
+                                .with_children(|f_ui| {
+                                    for (col, ruta) in
+                                        trozo.iter().enumerate()
+                                    {
+                                        let nombre =
+                                            Path::new(ruta)
+                                                .file_stem()
+                                                .and_then(|s| {
+                                                    s.to_str()
+                                                })
+                                                .unwrap_or(
+                                                    "CHIP",
+                                                )
+                                                .to_uppercase();
+
+                                        let cx = x_grid_izq
+                                            + col as f32
+                                                * (w_btn + gap)
+                                            + w_btn / 2.0;
+                                        let cy = y_grid_sup
+                                            + fila as f32
+                                                * (h_btn + gap)
+                                            + h_btn / 2.0;
+
+                                        f_ui.spawn((
+                                            Node {
+                                                width: Val::Px(
+                                                    w_btn,
+                                                ),
+                                                height: Val::Px(
+                                                    h_btn,
+                                                ),
+                                                justify_content:
+                                                    JustifyContent::Center,
+                                                align_items:
+                                                    AlignItems::Center,
+                                                ..default()
+                                            },
+                                            BackgroundColor(
+                                                col_base,
+                                            ),
+                                            BotonElegirChipModal {
+                                                archivo_chp:
+                                                    ruta.clone(),
+                                                centro_mundo:
+                                                    Vec2::new(
+                                                        cx, cy,
+                                                    ),
+                                            },
+                                        ))
+                                        .with_children(|btn| {
+                                            btn.spawn((
+                                                Text::new(
+                                                    nombre,
+                                                ),
+                                                TextFont {
+                                                    font_size:
+                                                        bevy::text::FontSize::Px(
+                                                            12.5,
+                                                        ),
+                                                    ..default()
+                                                },
+                                                TextColor(
+                                                    Color::WHITE,
+                                                ),
+                                            ));
+                                        });
+                                    }
+                                });
+                        }
+                    });
+            }
+        });
+}
 pub fn reconstruir_barra_superior_inspeccion(
     commands: &mut Commands,
-    q_barra_sup: &Query<Entity, With<BarraSuperiorInspeccion>>,
+    q_barra_sup: &Query<
+        Entity,
+        With<BarraSuperiorInspeccion>,
+    >,
     pila: &PilaInspeccion,
 ) {
     for ent in q_barra_sup.iter() {
@@ -609,7 +1013,7 @@ pub fn reconstruir_barra_superior_inspeccion(
         .niveles
         .iter()
         .map(|(arch, _)| {
-            std::path::Path::new(arch)
+            Path::new(arch)
                 .file_stem()
                 .and_then(|s| s.to_str())
                 .unwrap_or(arch.as_str())
@@ -618,220 +1022,412 @@ pub fn reconstruir_barra_superior_inspeccion(
         .collect();
 
     let texto_ruta = format!(
-        "INSPECCIONANDO: {}   (Usa [Ctrl+Z] para deshacer cambios)",
+        "INSPECCIONANDO: {}   \
+        (Usa [Ctrl+Z] para deshacer cambios)",
         ruta_actual.join(" > ")
     );
 
-    commands.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            top: Val::Px(10.0),
-            left: Val::Px(20.0),
-            height: Val::Px(42.0),
-            padding: UiRect::axes(Val::Px(12.0), Val::Px(6.0)),
-            column_gap: Val::Px(16.0),
-            align_items: AlignItems::Center,
-            ..default()
-        },
-        BackgroundColor(Color::srgba(0.12, 0.14, 0.20, 0.95)),
-        BarraSuperiorInspeccion,
-    ))
-    .with_children(|barra| {
-        barra.spawn((
+    commands
+        .spawn((
             Node {
-                width: Val::Px(160.0),
-                height: Val::Px(30.0),
-                justify_content: JustifyContent::Center,
+                position_type: PositionType::Absolute,
+                top: Val::Px(10.0),
+                left: Val::Px(20.0),
+                height: Val::Px(42.0),
+                padding: UiRect::axes(
+                    Val::Px(12.0),
+                    Val::Px(6.0),
+                ),
+                column_gap: Val::Px(16.0),
                 align_items: AlignItems::Center,
                 ..default()
             },
-            BackgroundColor(Color::srgb(0.65, 0.25, 0.25)),
-            BotonVolverInspeccion,
+            BackgroundColor(
+                Color::srgba(0.12, 0.14, 0.20, 0.95),
+            ),
+            BarraSuperiorInspeccion,
         ))
-        .with_children(|btn| {
-            btn.spawn((
-                Text::new("<< VOLVER AL CIRCUITO"),
+        .with_children(|barra| {
+            barra
+                .spawn((
+                    Node {
+                        width: Val::Px(160.0),
+                        height: Val::Px(30.0),
+                        justify_content:
+                            JustifyContent::Center,
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                    BackgroundColor(
+                        Color::srgb(0.65, 0.25, 0.25),
+                    ),
+                    BotonVolverInspeccion,
+                ))
+                .with_children(|btn| {
+                    btn.spawn((
+                        Text::new("<< VOLVER AL CIRCUITO"),
+                        TextFont {
+                            font_size:
+                                bevy::text::FontSize::Px(12.0),
+                            ..default()
+                        },
+                        TextColor(Color::WHITE),
+                    ));
+                });
+
+            barra.spawn((
+                Text::new(texto_ruta),
                 TextFont {
-                    font_size: bevy::text::FontSize::Px(12.0),
+                    font_size: bevy::text::FontSize::Px(13.5),
                     ..default()
                 },
-                TextColor(Color::WHITE),
+                TextColor(Color::srgb(0.95, 0.85, 0.45)),
             ));
         });
-
-        barra.spawn((
-            Text::new(texto_ruta),
-            TextFont {
-                font_size: bevy::text::FontSize::Px(13.5),
-                ..default()
-            },
-            TextColor(Color::srgb(0.95, 0.85, 0.45)),
-        ));
-    });
 }
 
 // ==========================================
 // Fichero: src/menus.rs
-// Bloque: Bloque 5: Interacción con las Barras Flotantes UI (Scroll y Multi-Chip)
+// Bloque 5: Interacción con las Barras Flotantes UI
+//           y Selector Modal de Chips
 // ==========================================
 pub fn gestionar_clic_barras_ui(
     buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
-    q_camera: Query<&Transform, With<CamaraPrincipal>>,
+    q_camera: Query<
+        (&Camera, &GlobalTransform),
+        With<CamaraPrincipal>,
+    >,
     q_barra_inf: Query<Entity, With<BarraInferiorChips>>,
+    q_selector_chips: Query<Entity, With<SelectorChips>>,
     mut scroll_barra: ResMut<DesplazamientoBarraChips>,
     q_botones_ui: (
         Query<
-            (&BotonChipInferior, &mut BackgroundColor),
-            (Without<BotonScrollBarra>, Without<BotonVolverInspeccion>),
-        >,
-        Query<
-            (&BotonScrollBarra, &mut BackgroundColor),
-            (Without<BotonChipInferior>, Without<BotonVolverInspeccion>),
+            (&BotonAbrirSelectorChips, &mut BackgroundColor),
+            (
+                Without<BotonVolverInspeccion>,
+                Without<BotonCantidadChips>,
+                Without<BotonModoVhdl>,
+                Without<BotonElegirChipModal>,
+            ),
         >,
         Query<
             &mut BackgroundColor,
             (
                 With<BotonVolverInspeccion>,
-                Without<BotonChipInferior>,
-                Without<BotonScrollBarra>,
+                Without<BotonAbrirSelectorChips>,
+                Without<BotonCantidadChips>,
+                Without<BotonModoVhdl>,
+                Without<BotonElegirChipModal>,
+            ),
+        >,
+        Query<
+            (&BotonCantidadChips, &mut BackgroundColor),
+            (
+                Without<BotonAbrirSelectorChips>,
+                Without<BotonVolverInspeccion>,
+                Without<BotonModoVhdl>,
+                Without<BotonElegirChipModal>,
+            ),
+        >,
+        Query<
+            (&BotonModoVhdl, &mut BackgroundColor),
+            (
+                Without<BotonAbrirSelectorChips>,
+                Without<BotonVolverInspeccion>,
+                Without<BotonCantidadChips>,
+                Without<BotonElegirChipModal>,
+            ),
+        >,
+        Query<
+            (&BotonElegirChipModal, &mut BackgroundColor),
+            (
+                Without<BotonAbrirSelectorChips>,
+                Without<BotonVolverInspeccion>,
+                Without<BotonCantidadChips>,
+                Without<BotonModoVhdl>,
             ),
         >,
     ),
     mut commands: Commands,
     config: Res<ConfigApp>,
 ) {
-    let Ok(window) = q_windows.single() else { return; };
+    let Ok(window) = q_windows.single() else {
+        return;
+    };
+    let Ok((_, cam_trf)) = q_camera.single() else {
+        return;
+    };
+    let centro_cam = cam_trf.translation().truncate();
+
+    let (
+        mut q_boton_chips,
+        mut q_boton_volver,
+        mut q_botones_cant,
+        mut q_boton_vhdl,
+        mut q_botones_modal,
+    ) = q_botones_ui;
+
     let Some(pos_cursor) = window.cursor_position() else {
         return;
     };
 
-    let (
-        mut q_botones_inf, 
-        mut q_botones_scroll, 
-        mut q_boton_volver
-    ) = q_botones_ui;
+    // 0. Si el selector modal de chips está abierto
+    if let Ok(ent_sel) = q_selector_chips.single() {
+        if keys.just_pressed(KeyCode::Escape) {
+            commands.entity(ent_sel).despawn();
+            return;
+        }
 
-    for mut color_volver in q_boton_volver.iter_mut() {
-        let en_y_sup = pos_cursor.y >= 10.0 && pos_cursor.y <= 54.0;
-        let en_x_sup = pos_cursor.x >= 30.0 && pos_cursor.x <= 190.0;
+        let mut elegido = None;
+        for (btn, mut color) in q_botones_modal.iter_mut() {
+            let dentro_x =
+                (pos_cursor.x - btn.centro_mundo.x).abs()
+                    <= 72.5;
+            let dentro_y =
+                (pos_cursor.y - btn.centro_mundo.y).abs()
+                    <= 15.0;
 
-        if en_y_sup && en_x_sup {
-            if buttons.just_pressed(MouseButton::Left) {
-                *color_volver = BackgroundColor(Color::srgb(0.85, 0.40, 0.20));
-                commands.spawn(PeticionSalirChip);
-                return;
+            if dentro_x && dentro_y {
+                *color = if scroll_barra.modo_vhdl {
+                    BackgroundColor(
+                        Color::srgb(0.85, 0.50, 0.18),
+                    )
+                } else {
+                    BackgroundColor(
+                        Color::srgb(0.35, 0.48, 0.65),
+                    )
+                };
+                if buttons.just_pressed(MouseButton::Left) {
+                    elegido = Some(btn.archivo_chp.clone());
+                }
             } else {
-                *color_volver = BackgroundColor(Color::srgb(0.80, 0.32, 0.32));
+                *color = if scroll_barra.modo_vhdl {
+                    BackgroundColor(
+                        Color::srgb(0.55, 0.30, 0.12),
+                    )
+                } else {
+                    BackgroundColor(
+                        Color::srgb(0.20, 0.34, 0.50),
+                    )
+                };
             }
-        } else {
-            *color_volver = BackgroundColor(Color::srgb(0.65, 0.25, 0.25));
         }
-    }
 
-    let alto_ventana = window.height();
-    let dentro_franja_y = pos_cursor.y >= (alto_ventana - 52.0) 
-        && pos_cursor.y <= (alto_ventana - 10.0);
-
-    let mut cambio_scroll = None;
-    for (btn_sc, mut color_sc) in q_botones_scroll.iter_mut() {
-        let dentro_x = pos_cursor.x >= btn_sc.x_min 
-            && pos_cursor.x <= btn_sc.x_max;
-        if dentro_franja_y && dentro_x {
-            if buttons.just_pressed(MouseButton::Left) {
-                cambio_scroll = Some(btn_sc.delta);
-            }
-            *color_sc = BackgroundColor(Color::srgb(0.28, 0.36, 0.48));
-        } else {
-            *color_sc = BackgroundColor(Color::srgb(0.16, 0.20, 0.28));
-        }
-    }
-
-    if let Some(delta) = cambio_scroll {
-        let total_chips = listar_archivos_por_ext("chips", "chp").len();
-        if delta < 0 {
-            scroll_barra.indice_inicio = 
-                scroll_barra.indice_inicio.saturating_sub(1);
-        } else if scroll_barra.indice_inicio + 1 < total_chips {
-            scroll_barra.indice_inicio += 1;
-        }
-        reconstruir_barra_inferior_chips(
-            &mut commands,
-            &q_barra_inf,
-            scroll_barra.indice_inicio,
-        );
-        return;
-    }
-
-    let centro_cam = q_camera
-        .single()
-        .map(|t| t.translation.truncate())
-        .unwrap_or(Vec2::ZERO);
-
-    let shift = keys.pressed(KeyCode::ShiftLeft) 
-        || keys.pressed(KeyCode::ShiftRight);
-    let ctrl = keys.pressed(KeyCode::ControlLeft) 
-        || keys.pressed(KeyCode::ControlRight);
-
-    let cantidad = if shift {
-        4
-    } else if ctrl {
-        2
-    } else {
-        1
-    };
-
-    for (btn_chip, mut color_fondo) in q_botones_inf.iter_mut() {
-        let dentro_x = pos_cursor.x >= btn_chip.x_min 
-            && pos_cursor.x <= btn_chip.x_max;
-
-        if dentro_franja_y && dentro_x {
-            if buttons.just_pressed(MouseButton::Left) {
-                *color_fondo = BackgroundColor(
-                    Color::srgb(0.15, 0.65, 0.35)
-                );
-                if let Some(datos) = 
-                    leer_datos_chip_desde_chp(&btn_chip.archivo_chp) 
+        if buttons.just_pressed(MouseButton::Left) {
+            if let Some(ruta_chp) = elegido {
+                if scroll_barra.modo_vhdl {
+                    println!(
+                        "Exportando VHDL: {}",
+                        ruta_chp
+                    );
+                    match exportar_chip_a_vhdl(Path::new(
+                        &ruta_chp,
+                    )) {
+                        Ok(fich) => {
+                            println!(
+                                "VHDL generado: {}",
+                                fich
+                            );
+                        }
+                        Err(err) => {
+                            println!(
+                                "Error exportando VHDL: {}",
+                                err
+                            );
+                        }
+                    }
+                } else if let Some(datos) =
+                    leer_datos_chip_desde_chp(&ruta_chp)
                 {
+                    let shift =
+                        keys.pressed(KeyCode::ShiftLeft)
+                            || keys
+                                .pressed(KeyCode::ShiftRight);
+                    let ctrl =
+                        keys.pressed(KeyCode::ControlLeft)
+                            || keys.pressed(
+                                KeyCode::ControlRight,
+                            );
+                    let cantidad = if shift {
+                        4
+                    } else if ctrl {
+                        2
+                    } else {
+                        scroll_barra.cantidad_copias
+                    };
+
                     let paso = config.paso_snap_puerta;
                     let max_pines = datos
                         .pines_entrada
                         .len()
                         .max(datos.pines_salida.len())
                         .max(1);
-                    let alto_est = (
-                        max_pines as f32 * config.sep_pines_chip + 36.0
-                    ).max(100.0);
-                    let sep_vertical = (alto_est / paso).ceil() * paso;
+                    let alto_est = (max_pines as f32
+                        * config.sep_pines_chip
+                        + 36.0)
+                        .max(100.0);
+                    let sep_vertical =
+                        (alto_est / paso).ceil() * paso;
 
                     for i in 0..cantidad {
-                        let offset_y = -(i as f32 * sep_vertical);
+                        let offset_y =
+                            -(i as f32 * sep_vertical);
                         let pos_inicial = Vec2::new(
                             centro_cam.x,
                             centro_cam.y + offset_y,
                         );
-                        let (ent_chip, _, _) = crear_chip_personalizado(
-                            &mut commands,
-                            pos_inicial,
-                            datos.clone(),
-                            &config,
-                        );
+                        let (ent_chip, _, _) =
+                            crear_chip_personalizado(
+                                &mut commands,
+                                pos_inicial,
+                                datos.clone(),
+                                &config,
+                            );
                         commands
                             .entity(ent_chip)
-                            .insert(Arrastrando { 
-                                offset: Vec2::new(0.0, offset_y) 
+                            .insert(Arrastrando {
+                                offset: Vec2::new(
+                                    0.0, offset_y,
+                                ),
                             });
                     }
                 }
+            }
+            commands.entity(ent_sel).despawn();
+        }
+        return;
+    }
+
+    for mut color_volver in q_boton_volver.iter_mut() {
+        let en_y_sup =
+            pos_cursor.y >= 10.0 && pos_cursor.y <= 54.0;
+        let en_x_sup =
+            pos_cursor.x >= 30.0 && pos_cursor.x <= 190.0;
+
+        if en_y_sup && en_x_sup {
+            if buttons.just_pressed(MouseButton::Left) {
+                *color_volver = BackgroundColor(
+                    Color::srgb(0.85, 0.40, 0.20),
+                );
+                commands.spawn(PeticionSalirChip);
+                return;
             } else {
-                *color_fondo = BackgroundColor(
-                    Color::srgb(0.28, 0.46, 0.68)
+                *color_volver = BackgroundColor(
+                    Color::srgb(0.80, 0.32, 0.32),
                 );
             }
         } else {
-            *color_fondo = BackgroundColor(
-                Color::srgb(0.20, 0.34, 0.50)
+            *color_volver = BackgroundColor(
+                Color::srgb(0.65, 0.25, 0.25),
+            );
+        }
+    }
+
+    let alto_ventana = window.height();
+    let dentro_franja_y =
+        pos_cursor.y >= (alto_ventana - 52.0)
+            && pos_cursor.y <= (alto_ventana - 10.0);
+
+    // 1. Botones [-] y [+] de copias
+    let mut cambio_cant = None;
+    for (btn_c, mut color_c) in q_botones_cant.iter_mut() {
+        let dentro_x = pos_cursor.x >= btn_c.x_min
+            && pos_cursor.x <= btn_c.x_max;
+        if dentro_franja_y && dentro_x {
+            if buttons.just_pressed(MouseButton::Left) {
+                cambio_cant = Some(btn_c.delta);
+            }
+            *color_c = BackgroundColor(
+                Color::srgb(0.32, 0.38, 0.50),
+            );
+        } else {
+            *color_c = BackgroundColor(
+                Color::srgb(0.22, 0.24, 0.32),
+            );
+        }
+    }
+
+    if let Some(delta) = cambio_cant {
+        let nueva = (scroll_barra.cantidad_copias as isize
+            + delta)
+            .clamp(1, 8) as usize;
+        scroll_barra.cantidad_copias = nueva;
+        reconstruir_barra_inferior_con_estado(
+            &mut commands,
+            &q_barra_inf,
+            scroll_barra.indice_inicio,
+            scroll_barra.cantidad_copias,
+            scroll_barra.modo_vhdl,
+        );
+        return;
+    }
+
+    // 2. Botón [VHDL]
+    let mut toggle_vhdl = false;
+    for (btn_v, mut color_v) in q_boton_vhdl.iter_mut() {
+        let dentro_x = pos_cursor.x >= btn_v.x_min
+            && pos_cursor.x <= btn_v.x_max;
+        if dentro_franja_y && dentro_x {
+            if buttons.just_pressed(MouseButton::Left) {
+                toggle_vhdl = true;
+            }
+            *color_v = BackgroundColor(
+                Color::srgb(0.92, 0.55, 0.18),
+            );
+        } else if scroll_barra.modo_vhdl {
+            *color_v = BackgroundColor(
+                Color::srgb(0.80, 0.45, 0.12),
+            );
+        } else {
+            *color_v = BackgroundColor(
+                Color::srgb(0.18, 0.26, 0.36),
+            );
+        }
+    }
+
+    if toggle_vhdl {
+        scroll_barra.modo_vhdl = !scroll_barra.modo_vhdl;
+        reconstruir_barra_inferior_con_estado(
+            &mut commands,
+            &q_barra_inf,
+            scroll_barra.indice_inicio,
+            scroll_barra.cantidad_copias,
+            scroll_barra.modo_vhdl,
+        );
+        return;
+    }
+
+    // 3. Botón único [CHIPS...]
+    for (btn_ch, mut color_ch) in q_boton_chips.iter_mut() {
+        let dentro_x = pos_cursor.x >= btn_ch.x_min
+            && pos_cursor.x <= btn_ch.x_max;
+        if dentro_franja_y && dentro_x {
+            if buttons.just_pressed(MouseButton::Left) {
+                abrir_selector_chips(
+                    &mut commands,
+                    centro_cam,
+                    scroll_barra.modo_vhdl,
+                );
+                return;
+            }
+            *color_ch = if scroll_barra.modo_vhdl {
+                BackgroundColor(
+                    Color::srgb(0.82, 0.48, 0.18),
+                )
+            } else {
+                BackgroundColor(
+                    Color::srgb(0.28, 0.46, 0.68),
+                )
+            };
+        } else if scroll_barra.modo_vhdl {
+            *color_ch = BackgroundColor(
+                Color::srgb(0.65, 0.36, 0.12),
+            );
+        } else {
+            *color_ch = BackgroundColor(
+                Color::srgb(0.20, 0.34, 0.50),
             );
         }
     }
