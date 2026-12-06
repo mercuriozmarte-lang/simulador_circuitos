@@ -12,25 +12,16 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="f7423c35-ee47-48ef-8773-23e9895c7480" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/modules.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/saveactions_settings.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/simulador_circuitos01.iml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/archivo.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/archivo.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/constructores.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/constructores.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/lineas.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/lineas.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/reg4.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/reg4.chp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/logica.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/logica.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/menus.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/menus.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/raton.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/raton.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/simulador.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/simulador.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/vhdl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/vhdl.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
-  <component name="ExecutionTargetManager" SELECTED_TARGET="RsBuildProfile:dev" />
+  <component name="ExecutionTargetManager" SELECTED_TARGET="RsBuildProfile:release" />
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
@@ -39,23 +30,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0" />
-      <entry key="S5" value="1.0" />
-      <entry key="S10" value="1.0" />
-      <entry key="S30" value="1.0" />
-      <entry key="S60" value="1.0" />
-      <entry key="M2" value="1.0" />
-      <entry key="M5" value="1.0" />
-      <entry key="M10" value="1.0" />
-      <entry key="M15" value="1.0" />
-      <entry key="M30" value="1.0" />
-      <entry key="H1" value="1.0" />
-      <entry key="H2" value="1.0" />
-      <entry key="H4" value="1.0" />
-      <entry key="D1" value="1.0" />
-      <entry key="W1" value="1.0" />
+      <entry key="MS100" value="1.1280113476911644" />
+      <entry key="MS500" value="2.578516590884682" />
+      <entry key="S2" value="5.051912362192592" />
+      <entry key="S5" value="8.027445587386417" />
+      <entry key="S10" value="14.206271076037646" />
+      <entry key="S30" value="29.249869878415126" />
+      <entry key="S60" value="37.906012302720846" />
+      <entry key="M2" value="44.65451282963944" />
+      <entry key="M5" value="50.567676774172675" />
+      <entry key="M10" value="53.087755828097585" />
+      <entry key="M15" value="54.01169660673834" />
+      <entry key="M30" value="55.01625923399683" />
+      <entry key="H1" value="55.67408933455207" />
+      <entry key="H2" value="56.1767241195471" />
+      <entry key="H4" value="56.53042570023722" />
+      <entry key="D1" value="56.91149425989035" />
+      <entry key="W1" value="56.98707058884475" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -77,23 +68,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="6.221889849218484E-9" />
-      <entry key="MS500" value="0.022844647631250516" />
-      <entry key="S2" value="0.38877301794127916" />
-      <entry key="S5" value="0.6852963936518716" />
-      <entry key="S10" value="0.8278263064507382" />
-      <entry key="S30" value="0.9389585214991503" />
-      <entry key="S60" value="0.9689987211029487" />
-      <entry key="M2" value="0.9843773265892245" />
-      <entry key="M5" value="0.9937213959468785" />
-      <entry key="M10" value="0.9968557548346092" />
-      <entry key="M15" value="0.9979027365432332" />
-      <entry key="M30" value="0.9989508178800562" />
-      <entry key="H1" value="0.999475271269908" />
-      <entry key="H2" value="0.9997376012083911" />
-      <entry key="H4" value="0.9998687919964254" />
-      <entry key="D1" value="0.9999781308037847" />
-      <entry key="W1" value="0.9999968757998304" />
+      <entry key="MS100" value="1.0839048174419992" />
+      <entry key="MS500" value="2.5604806041273838" />
+      <entry key="S2" value="5.042626030977468" />
+      <entry key="S5" value="8.021138890777351" />
+      <entry key="S10" value="14.200303612159715" />
+      <entry key="S30" value="29.24561006693058" />
+      <entry key="S60" value="37.903209848495756" />
+      <entry key="M2" value="44.65280157908491" />
+      <entry key="M5" value="50.56686173490975" />
+      <entry key="M10" value="53.08731731788401" />
+      <entry key="M15" value="54.01139379470518" />
+      <entry key="M30" value="55.016066882360924" />
+      <entry key="H1" value="55.673911067070435" />
+      <entry key="H2" value="56.176570149043656" />
+      <entry key="H4" value="56.53031923240625" />
+      <entry key="D1" value="56.91147054631332" />
+      <entry key="W1" value="56.98706702316382" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo"><![CDATA[{
@@ -126,7 +117,7 @@
 }]]></component>
   <component name="RunManager" selected="Cargo.Run simulador_circuitos">
     <configuration name="Run simulador_circuitos" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
-      <option name="buildProfileId" value="dev" />
+      <option name="buildProfileId" value="release" />
       <option name="command" value="run --package simulador_circuitos --bin simulador_circuitos" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />

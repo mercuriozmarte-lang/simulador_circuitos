@@ -433,6 +433,7 @@ pub fn evaluar_puertas(
     }
 }
 
+
 // ==========================================
 // Fichero: src/logica.rs
 // Bloque: Bloque 4: Simulación Recursiva con Memoria Persistente, Tri-State y Buses Internos
@@ -463,6 +464,9 @@ fn simular_red_chip(
 
     let pasadas = 8;
     for _ in 0..pasadas {
+        // Capturamos la foto de esta subpasada para que el orden de nodos en el .chp no altere la lógica
+        let snap_pasada = memoria.salidas_nodos.clone();
+
         // 1. Limpiar buses receptores (modo 1) y leer entradas de buses emisores (modo 0 o 2)
         for i in 0..n_nodos {
             let cod = datos.nodos[i].cod_tipo.as_str();
@@ -490,8 +494,7 @@ fn simular_red_chip(
                 let mut bits_in = vec![false; n_hilos];
                 for &(orig, pin_out, dest, pin_in) in datos.cables.iter() {
                     if dest == i && pin_in < n_hilos {
-                        let val_cable = memoria
-                            .salidas_nodos
+                        let val_cable = snap_pasada
                             .get(orig)
                             .and_then(|salidas| salidas.get(pin_out))
                             .copied()
@@ -520,7 +523,13 @@ fn simular_red_chip(
             }
         }
 
-        // 3. Evaluar puertas, LEDs y sub-chips con los buses ya propagados
+        let lectura_nodos = if datos.cables_bus.is_empty() {
+            snap_pasada
+        } else {
+            memoria.salidas_nodos.clone()
+        };
+
+        // 3. Evaluar puertas, LEDs y sub-chips leyendo la instantánea de esta subpasada
         for i in 0..n_nodos {
             if datos.pines_entrada.contains(&i) {
                 continue;
@@ -540,8 +549,7 @@ fn simular_red_chip(
                     if pin_in >= in_pines.len() {
                         in_pines.resize(pin_in + 1, false);
                     }
-                    let val_cable = memoria
-                        .salidas_nodos
+                    let val_cable = lectura_nodos
                         .get(orig)
                         .and_then(|salidas| salidas.get(pin_out))
                         .copied()
@@ -558,8 +566,8 @@ fn simular_red_chip(
                 }
                 if let Some(sub_mem) = &mut memoria.sub_redes[i] {
                     let sal_sub = simular_red_chip(
-                        sub_datos, 
-                        sub_mem, 
+                        sub_datos,
+                        sub_mem,
                         &in_pines
                     );
                     memoria.salidas_nodos[i] = sal_sub;
