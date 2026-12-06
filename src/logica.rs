@@ -629,7 +629,9 @@ fn decodificar_hex_7seg(valor: u8) -> [bool; 7] {
     }
 }
 
+// =======================================================================
 // --- Bloque 5: Actualización Visual de Conectores (Huecos vs Conectados) ---
+// =======================================================================
 pub fn actualizar_visuales_conectores(
     q_cables: Query<&Cable>,
     mut q_conectores: Query<(

@@ -12,7 +12,6 @@ use std::path::{Path, PathBuf};
 use bevy::prelude::*;
 
 // ==========================================
-// Fichero: src/vhdl.rs
 // Bloque 2: Estructuras Auxiliares de Lectura
 // ==========================================
 struct NodoChp {
@@ -42,7 +41,6 @@ struct InfoChipVhdl {
 }
 
 // ==========================================
-// Fichero: src/vhdl.rs
 // Bloque 3: Utilidades de Nombres, Busqueda y Buses
 // ==========================================
 pub fn sanitizar_entidad_vhdl(nombre: &str) -> String {
@@ -109,7 +107,6 @@ fn unir_nodos(
 }
 
 // ==========================================
-// Fichero: src/vhdl.rs
 // Bloque 4: Generacion Recursiva de Entidades VHDL
 // ==========================================
 fn generar_vhdl_recursivo(
@@ -579,7 +576,6 @@ pub fn exportar_chip_a_vhdl(
 }
 
 // ==========================================
-// Fichero: src/vhdl.rs
 // Bloque 5: Sistema Bevy para Exportar con F8 (o Ctrl+V)
 // ==========================================
 pub fn gestionar_exportacion_vhdl(

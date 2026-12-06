@@ -98,7 +98,9 @@ pub fn ancho_caja_etiqueta(texto: &str) -> f32 {
     (texto.len() as f32 * 9.5 + 14.0).max(28.0)
 }
 
+// =======================================================================
 // --- Bloque 3: Geometría Vectorial para Puertas Lógicas ---
+// =======================================================================
 fn crear_malla_poligono(
     centro: Vec2, 
     puntos: &[Vec2]

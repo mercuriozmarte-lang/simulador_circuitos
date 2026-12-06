@@ -853,7 +853,9 @@ pub fn detectar_clic_nodo(
     caja_sel.actual = pos_mundo;
 }
 
+// =======================================================================
 // --- Bloque 3: Soltar Ratón, Cerrar Rectángulo de Selección, Snap e Imantar a Barras ---
+// =======================================================================
 pub fn soltar_nodo(
     buttons: Res<ButtonInput<MouseButton>>,
     q_nodos_todos: Query<
@@ -1106,7 +1108,9 @@ pub fn soltar_nodo(
     }
 }
 
+// =======================================================================
 // --- Bloque 4: Mover Nodo(s), Codos de Cable/Bus, Barras o Actualizar Rectángulo de Selección ---
+// =======================================================================
 pub fn mover_nodo_arrastrado(
     keys: Res<ButtonInput<KeyCode>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
@@ -1325,7 +1329,9 @@ pub fn mover_nodo_arrastrado(
     }
 }
 
+// =======================================================================
 // --- Bloque 5: Borrar Nodo, Codo, Cable/CableBus, Insertar Punto (P + Clic Der) o Abrir Menú ---
+// =======================================================================
 pub fn borrar_con_clic_derecho(
     buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,

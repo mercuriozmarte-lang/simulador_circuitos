@@ -70,7 +70,9 @@ fn dibujar_cinta_bus(
     }
 }
 
+// =======================================================================
 // --- Bloque 2: Creación y Seguimiento de la Cuadrícula Infinita de Fondo ---
+// =======================================================================
 pub fn crear_cuadricula_fondo(
     commands: &mut Commands,
     config_store: &mut ResMut<GizmoConfigStore>,
@@ -130,7 +132,9 @@ pub fn actualizar_cuadricula_infinita(
     }
 }
 
+// =======================================================================
 // --- Bloque 3: Renderizado de la Línea o Bus Temporal (Mientras se traza) ---
+// =======================================================================
 pub fn dibuja_linea_temporal(
     keys: Res<ButtonInput<KeyCode>>,
     estado_app: Res<State<ModoApp>>,

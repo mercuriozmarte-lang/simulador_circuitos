@@ -65,7 +65,9 @@ pub fn listar_archivos_por_ext(
     lista.sort();
     lista
 }
+// =======================================================================
 // --- Bloque 2: Peticiones Asíncronas de Guardado, Carga e Inspección ---
+// =======================================================================
 #[derive(Component)]
 pub struct PeticionGuardar {
     pub ruta: String,
@@ -81,7 +83,9 @@ pub struct PeticionEntrarChip(pub String);
 #[derive(Component)]
 pub struct PeticionSalirChip;
 
+// =======================================================================
 // --- Bloque 3: Creación de Ventanas Modales (Guardar, Cargar y Nombrar Pin) ---
+// =======================================================================
 pub fn abrir_dialogo_archivo(
     commands: &mut Commands, 
     pos_camara: Vec2,
@@ -495,7 +499,9 @@ pub fn gestionar_nombrado_pin(
     }
 }
 
+// =======================================================================
 // --- Bloque 5: Gestión de Teclado en el Cuadro de Guardado de Archivos ---
+// =======================================================================
 pub fn gestionar_teclado_archivo(
     keys: Res<ButtonInput<KeyCode>>,
     mut q_dialogo: Query<(Entity, &mut DialogoArchivo)>,
@@ -591,7 +597,9 @@ pub fn gestionar_teclado_archivo(
     }
 }
 
+// =======================================================================
 // --- Bloque 6: Gestión de Clics en el Selector de Carga (.cir) ---
+// =======================================================================
 pub fn gestionar_clic_selector_carga(
     buttons: Res<ButtonInput<MouseButton>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,

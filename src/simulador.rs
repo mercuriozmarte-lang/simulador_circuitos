@@ -7,7 +7,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 // ==========================================
-// Fichero: src/simulador.rs
 // Bloque 2: Estructuras del Circuito
 // ==========================================
 struct NodoSim {
@@ -43,7 +42,6 @@ pub struct Circuito {
 }
 
 // ==========================================
-// Fichero: src/simulador.rs
 // Bloque 3: Busqueda de Ficheros de Sub-chips
 // ==========================================
 fn buscar_fichero_chip(
@@ -88,7 +86,6 @@ fn ancho_bus(cod_tipo: &str) -> usize {
 }
 
 // ==========================================
-// Fichero: src/simulador.rs
 // Bloque 4: Carga Recursiva desde .chp
 // ==========================================
 impl Circuito {
@@ -243,7 +240,6 @@ impl Circuito {
     }
 
 // ==========================================
-// Fichero: src/simulador.rs
 // Bloque 5: Consulta de Nombres de Pines
 // ==========================================
     pub fn nombres_entradas(&self) -> Vec<String> {
@@ -261,7 +257,6 @@ impl Circuito {
     }
 
 // ==========================================
-// Fichero: src/simulador.rs
 // Bloque 6: Evaluacion con Estado Persistente
 // ==========================================
     pub fn evaluar(
@@ -415,7 +410,6 @@ impl Circuito {
 }
 
 // ==========================================
-// Fichero: src/simulador.rs
 // Bloque 7: Lectura de Pines de Entrada
 // ==========================================
 fn leer_pin(

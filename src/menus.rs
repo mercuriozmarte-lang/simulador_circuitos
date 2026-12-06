@@ -572,7 +572,6 @@ fn abrir_submenu(
 }
 
 // ==========================================
-// Fichero: src/menus.rs
 // Bloque 4: Construcción de las Barras Flotantes UI
 //           (Inferior con Scroll, Copias y VHDL, y Superior)
 // ==========================================
@@ -590,7 +589,6 @@ pub fn reconstruir_barra_inferior_chips(
     );
 }
 // ==========================================
-// Fichero: src/menus.rs
 // Bloque 4: Función reconstruir_barra_inferior_con_estado
 // ==========================================
 pub fn reconstruir_barra_inferior_con_estado(
@@ -815,7 +813,6 @@ pub fn reconstruir_barra_inferior_con_estado(
 }
 
 // ==========================================
-// Fichero: src/menus.rs
 // Bloque 4: Función abrir_selector_chips
 // ==========================================
 pub fn abrir_selector_chips(
@@ -1087,7 +1084,6 @@ pub fn reconstruir_barra_superior_inspeccion(
 }
 
 // ==========================================
-// Fichero: src/menus.rs
 // Bloque 5: Interacción con las Barras Flotantes UI
 //           y Selector Modal de Chips
 // ==========================================
