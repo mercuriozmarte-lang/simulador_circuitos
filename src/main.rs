@@ -83,7 +83,7 @@ use logica::*;
 use archivo::*;
 pub use vhdl::*;
 
-// ==========================================
+/*// ==========================================
 // Fichero: src/main.rs
 // Bloque: Bloque 3: Función Principal (main)
 // ==========================================
@@ -139,6 +139,67 @@ fn main() {
                 ).chain(),
             ).chain()
 
+        )
+        .add_systems(
+            Update, gestionar_exportacion_vhdl
+        )
+        .run();
+}*/
+// ==========================================
+// Fichero: src/main.rs
+// Bloque: Bloque 3: Función Principal (main)
+// ==========================================
+fn main() {
+    let config_inicial = ConfigApp::default();
+    let color_fondo = config_inicial.col_fondo;
+
+    App::new()
+        .add_plugins(DefaultPlugins.set(WindowPlugin {
+            primary_window: Some(Window {
+                title: "Simulador Lógico Moderno".into(),
+                resolution: (1280, 720).into(),
+                ..default()
+            }),
+            ..default()
+        }))
+        .insert_resource(ClearColor(color_fondo))
+        .insert_resource(config_inicial)
+        .init_resource::<EstadoCrearLinea>()
+        .init_resource::<CodoArrastrado>()
+        .init_resource::<EstadoArrastreBarra>()
+        .init_resource::<CajaSeleccion>()
+        .init_resource::<PilaInspeccion>()
+        .init_resource::<HistorialUndo>()
+        .init_resource::<DesplazamientoBarraChips>()
+        .init_state::<ModoApp>()
+        .add_systems(Startup, setup_entorno)
+        .add_systems(
+            Update,
+            (
+                (
+                    controlar_camara,
+                    actualizar_cuadricula_infinita,
+                    gestionar_teclado_archivo,
+                    gestionar_nombrado_pin,
+                    gestionar_clic_selector_carga,
+                    gestionar_clic_barras_ui,
+                    gestionar_clic_menu,
+                    detectar_clic_nodo,
+                    soltar_nodo,
+                    mover_nodo_arrastrado,
+                    borrar_con_clic_derecho,
+                    procesar_guardado_y_carga,
+                ).chain(),
+                (
+                    limpiar_cables_huerfanos,
+                    actualizar_relojes,
+                    propagar_cables,
+                    evaluar_puertas,
+                    logica::actualizar_visuales_conectores,
+                    dibuja_linea_temporal,
+                    dibuja_cables_permanentes,
+                ).chain(),
+            ).chain()
         )
         .add_systems(
             Update, gestionar_exportacion_vhdl

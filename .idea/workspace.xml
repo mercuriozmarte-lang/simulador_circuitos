@@ -13,8 +13,9 @@
   <component name="ChangeListManager">
     <list default="true" id="f7423c35-ee47-48ef-8773-23e9895c7480" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/reg4.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/reg4.chp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/logica.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/logica.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/updownct2222.chp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/archivo.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/archivo.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -30,23 +31,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.1280113476911644" />
-      <entry key="MS500" value="2.578516590884682" />
-      <entry key="S2" value="5.051912362192592" />
-      <entry key="S5" value="8.027445587386417" />
-      <entry key="S10" value="14.206271076037646" />
-      <entry key="S30" value="29.249869878415126" />
-      <entry key="S60" value="37.906012302720846" />
-      <entry key="M2" value="44.65451282963944" />
-      <entry key="M5" value="50.567676774172675" />
-      <entry key="M10" value="53.087755828097585" />
-      <entry key="M15" value="54.01169660673834" />
-      <entry key="M30" value="55.01625923399683" />
-      <entry key="H1" value="55.67408933455207" />
-      <entry key="H2" value="56.1767241195471" />
-      <entry key="H4" value="56.53042570023722" />
-      <entry key="D1" value="56.91149425989035" />
-      <entry key="W1" value="56.98707058884475" />
+      <entry key="MS100" value="1.1561521815516462" />
+      <entry key="MS500" value="2.8296732522104424" />
+      <entry key="S2" value="7.825478898262903" />
+      <entry key="S5" value="14.372878347532696" />
+      <entry key="S10" value="19.890899165346035" />
+      <entry key="S30" value="25.8980966841313" />
+      <entry key="S60" value="27.838425847088402" />
+      <entry key="M2" value="28.889867249652358" />
+      <entry key="M5" value="29.54867514330568" />
+      <entry key="M10" value="29.77310600480067" />
+      <entry key="M15" value="29.84847203824387" />
+      <entry key="M30" value="29.9475989687994" />
+      <entry key="H1" value="31.112800112492682" />
+      <entry key="H2" value="38.05757793296049" />
+      <entry key="H4" value="51.425216570314326" />
+      <entry key="D1" value="78.4163120013959" />
+      <entry key="W1" value="85.68610511644856" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -68,53 +69,54 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.0839048174419992" />
-      <entry key="MS500" value="2.5604806041273838" />
-      <entry key="S2" value="5.042626030977468" />
-      <entry key="S5" value="8.021138890777351" />
-      <entry key="S10" value="14.200303612159715" />
-      <entry key="S30" value="29.24561006693058" />
-      <entry key="S60" value="37.903209848495756" />
-      <entry key="M2" value="44.65280157908491" />
-      <entry key="M5" value="50.56686173490975" />
-      <entry key="M10" value="53.08731731788401" />
-      <entry key="M15" value="54.01139379470518" />
-      <entry key="M30" value="55.016066882360924" />
-      <entry key="H1" value="55.673911067070435" />
-      <entry key="H2" value="56.176570149043656" />
-      <entry key="H4" value="56.53031923240625" />
-      <entry key="D1" value="56.91147054631332" />
-      <entry key="W1" value="56.98706702316382" />
+      <entry key="MS100" value="1.1319807468233702" />
+      <entry key="MS500" value="2.8134895587972397" />
+      <entry key="S2" value="7.811875861867432" />
+      <entry key="S5" value="14.361918337489728" />
+      <entry key="S10" value="19.88291592520519" />
+      <entry key="S30" value="25.89448737117034" />
+      <entry key="S60" value="27.836464663342042" />
+      <entry key="M2" value="28.888843951084613" />
+      <entry key="M5" value="29.548255080066397" />
+      <entry key="M10" value="29.772894139736287" />
+      <entry key="M15" value="29.84833038414933" />
+      <entry key="M30" value="29.947527853451984" />
+      <entry key="H1" value="31.112760859417175" />
+      <entry key="H2" value="38.057537999398704" />
+      <entry key="H4" value="51.42516729898246" />
+      <entry key="D1" value="78.4162903428066" />
+      <entry key="W1" value="85.68610142013252" />
     </decayedShown>
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "customColor": "",
-  "associatedIndex": 5
-}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 5
+}</component>
   <component name="ProjectId" id="3N64FRpfpI2BEtPCrYIDtND3ABr" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Cargo.Run simulador_circuitos.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.rust.reset.selective.auto.import": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "git-widget-placeholder": "main",
-    "last_opened_file_path": "/run/media/luis/WNFN/Proyectos_Programacion/Rust/Simulador_Circuitos_conIA/simulador_circuitos02/Cargo.toml",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "org.rust.cargo.project.model.PROJECT_DISCOVERY": "true",
-    "org.rust.first.attach.projects": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Cargo.Run simulador_circuitos.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/run/media/luis/WNFN/Proyectos_Programacion/Rust/Simulador_Circuitos_conIA/simulador_circuitos02/Cargo.toml&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;org.rust.cargo.project.model.PROJECT_DISCOVERY&quot;: &quot;true&quot;,
+    &quot;org.rust.first.attach.projects&quot;: &quot;true&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;reference.settingsdialog.IDE.editor.colors.com.intellij.openapi.options.colors.pages.GeneralColorsPage&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager" selected="Cargo.Run simulador_circuitos">
     <configuration name="Run simulador_circuitos" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
       <option name="buildProfileId" value="release" />

@@ -786,7 +786,7 @@ pub fn leer_datos_chip_desde_chp(
     })
 }
 
-// ==========================================
+/*// ==========================================
 // Fichero: src/archivo.rs
 // Bloque: Bloque 8: Procesador de Guardado, Carga, Inspección y Deshacer (Ctrl + Z)
 // ==========================================
@@ -996,9 +996,244 @@ pub fn procesar_guardado_y_carga(
         }
         commands.entity(ent_pet).despawn();
     }
-}
+}*/
 
 // ==========================================
+// Fichero: src/archivo.rs
+// Bloque: Bloque 8: Procesador de Guardado, Carga, Inspección y Deshacer (Ctrl + Z)
+// ==========================================
+pub fn procesar_guardado_y_carga(
+    keys: Res<ButtonInput<KeyCode>>,
+    buttons: Res<ButtonInput<MouseButton>>,
+    q_guardar: Query<(Entity, &PeticionGuardar)>,
+    q_cargar: Query<(Entity, &PeticionCargar)>,
+    q_entrar_chip: Query<(Entity, &PeticionEntrarChip)>,
+    q_salir_chip: Query<Entity, With<PeticionSalirChip>>,
+    q_ui_barras: (
+        Query<Entity, With<BarraInferiorChips>>,
+        Query<Entity, With<BarraSuperiorInspeccion>>,
+        Query<Entity, With<BarraChip>>,
+    ),
+    q_nodos: Query<(
+        Entity,
+        &Transform,
+        &NodoLogico,
+        &Children,
+        Option<&PegadoABarra>,
+        Option<&InstanciaChip>,
+        Option<&DatosConectorBus>,
+        Option<&EtiquetaNodo>,
+    )>,
+    q_cables: Query<(Entity, &Cable)>,
+    q_cables_bus: Query<(Entity, &CableBus)>,
+    q_componentes_internos: (
+        Query<&BotonInterruptor>,
+        Query<&ControlReloj>,
+        Query<&TipoConector>,
+        Query<&PinEntrada>,
+        Query<&PinSalida>,
+    ),
+    mut pila_inspeccion: ResMut<PilaInspeccion>,
+    mut historial_undo: ResMut<HistorialUndo>,
+    scroll_barra: Res<DesplazamientoBarraChips>,
+    mut recursos_escena: (
+        Commands,
+        ResMut<Assets<Mesh>>,
+        ResMut<Assets<ColorMaterial>>,
+    ),
+    config: Res<ConfigApp>,
+) {
+    let (
+        ref q_barra_inf,
+        ref q_barra_sup,
+        ref q_barras
+    ) = q_ui_barras;
+    let (
+        ref q_botones,
+        ref q_relojes,
+        ref q_conectores,
+        ref q_pines_in,
+        ref q_pines_out,
+    ) = q_componentes_internos;
+    let (
+        ref mut commands,
+        ref mut meshes,
+        ref mut materials
+    ) = recursos_escena;
+
+    let ctrl_presionado = keys.pressed(KeyCode::ControlLeft)
+        || keys.pressed(KeyCode::ControlRight);
+
+    if ctrl_presionado && keys.just_pressed(KeyCode::KeyZ) {
+        if historial_undo.estados.len() > 1 {
+            historial_undo.estados.pop();
+            if let Some(estado_previo) =
+                historial_undo.estados.last().cloned()
+            {
+                reconstruir_circuito_desde_texto(
+                    &estado_previo,
+                    &q_nodos,
+                    &q_cables,
+                    &q_cables_bus,
+                    q_barras,
+                    commands,
+                    meshes,
+                    materials,
+                    &config,
+                );
+            }
+        }
+        return;
+    }
+
+    let hay_peticiones = !q_guardar.is_empty()
+        || !q_cargar.is_empty()
+        || !q_entrar_chip.is_empty()
+        || !q_salir_chip.is_empty();
+    let hubo_interaccion = buttons.any_just_pressed([
+        MouseButton::Left,
+        MouseButton::Right,
+        MouseButton::Middle,
+    ]) || buttons.any_just_released([
+        MouseButton::Left,
+        MouseButton::Right,
+        MouseButton::Middle,
+    ]) || !keys.get_just_pressed().len().eq(&0);
+
+    if historial_undo.estados.is_empty()
+        || hay_peticiones
+        || hubo_interaccion
+    {
+        let instantanea_actual = serializar_circuito_a_texto(
+            &q_nodos,
+            &q_cables,
+            &q_cables_bus,
+            q_botones,
+            q_relojes,
+            q_conectores,
+            q_pines_in,
+            q_pines_out,
+        );
+
+        if historial_undo
+            .estados
+            .last()
+            .map(|s| s != &instantanea_actual)
+            .unwrap_or(true)
+        {
+            historial_undo.estados.push(instantanea_actual);
+            if historial_undo.estados.len() > 40 {
+                historial_undo.estados.remove(0);
+            }
+        }
+    }
+
+    for (ent_pet, peticion) in q_guardar.iter() {
+        guardar_en_disco(
+            &peticion.ruta,
+            &q_nodos,
+            &q_cables,
+            &q_cables_bus,
+            q_botones,
+            q_relojes,
+            q_conectores,
+            q_pines_in,
+            q_pines_out,
+        );
+        if peticion.es_chip {
+            reconstruir_barra_inferior_chips(
+                commands,
+                q_barra_inf,
+                scroll_barra.indice_inicio
+            );
+        }
+        commands.entity(ent_pet).despawn();
+    }
+
+    for (ent_pet, peticion) in q_cargar.iter() {
+        pila_inspeccion.niveles.clear();
+        historial_undo.estados.clear();
+        reconstruir_barra_superior_inspeccion(
+            commands,
+            q_barra_sup,
+            &pila_inspeccion
+        );
+        cargar_desde_disco(
+            &peticion.0,
+            &q_nodos,
+            &q_cables,
+            &q_cables_bus,
+            q_barras,
+            commands,
+            meshes,
+            materials,
+            &config,
+        );
+        commands.entity(ent_pet).despawn();
+    }
+
+    for (ent_pet, pet_entrar) in q_entrar_chip.iter() {
+        let estado_padre = serializar_circuito_a_texto(
+            &q_nodos,
+            &q_cables,
+            &q_cables_bus,
+            q_botones,
+            q_relojes,
+            q_conectores,
+            q_pines_in,
+            q_pines_out,
+        );
+        pila_inspeccion.niveles.push((
+            pet_entrar.0.clone(),
+            estado_padre
+        ));
+        historial_undo.estados.clear();
+
+        reconstruir_barra_superior_inspeccion(
+            commands,
+            q_barra_sup,
+            &pila_inspeccion
+        );
+        cargar_desde_disco(
+            &pet_entrar.0,
+            &q_nodos,
+            &q_cables,
+            &q_cables_bus,
+            q_barras,
+            commands,
+            meshes,
+            materials,
+            &config,
+        );
+        commands.entity(ent_pet).despawn();
+    }
+
+    for ent_pet in q_salir_chip.iter() {
+        if let Some((_, estado_padre)) = pila_inspeccion.niveles.pop() {
+            historial_undo.estados.clear();
+            reconstruir_barra_superior_inspeccion(
+                commands,
+                q_barra_sup,
+                &pila_inspeccion
+            );
+            reconstruir_circuito_desde_texto(
+                &estado_padre,
+                &q_nodos,
+                &q_cables,
+                &q_cables_bus,
+                q_barras,
+                commands,
+                meshes,
+                materials,
+                &config,
+            );
+        }
+        commands.entity(ent_pet).despawn();
+    }
+}
+
+
+/*// ==========================================
 // Fichero: src/archivo.rs
 // Bloque: Bloque 9: Lógica de Serialización a Texto
 // ==========================================
@@ -1200,9 +1435,9 @@ pub fn serializar_circuito_a_texto(
 
     lineas_nodos.extend(lineas_cables);
     lineas_nodos.join("\n")
-}
+}*/
 
-fn guardar_en_disco(
+/*fn guardar_en_disco(
     ruta_archivo: &str,
     q_nodos: &Query<(
         Entity, 
@@ -1239,9 +1474,323 @@ fn guardar_en_disco(
     } else {
         println!("Guardado correctamente en {}", ruta_archivo);
     }
+}*/
+// ==========================================
+// Fichero: src/archivo.rs
+// Bloque: Bloque 9: Lógica de Serialización a Texto
+// ==========================================
+pub fn serializar_circuito_a_texto(
+    q_nodos: &Query<(
+        Entity,
+        &Transform,
+        &NodoLogico,
+        &Children,
+        Option<&PegadoABarra>,
+        Option<&InstanciaChip>,
+        Option<&DatosConectorBus>,
+        Option<&EtiquetaNodo>,
+    )>,
+    q_cables: &Query<(Entity, &Cable)>,
+    q_cables_bus: &Query<(Entity, &CableBus)>,
+    q_botones: &Query<&BotonInterruptor>,
+    q_relojes: &Query<&ControlReloj>,
+    q_conectores: &Query<&TipoConector>,
+    q_pines_in: &Query<&PinEntrada>,
+    q_pines_out: &Query<&PinSalida>,
+) -> String {
+    let mut lineas_nodos = Vec::new();
+    let mut mapa_salidas: std::collections::HashMap<
+        Entity,
+        (usize, usize),
+    > = std::collections::HashMap::new();
+    let mut mapa_entradas: std::collections::HashMap<
+        Entity,
+        (usize, usize),
+    > = std::collections::HashMap::new();
+    let mut indice_por_entidad: std::collections::HashMap<
+        Entity,
+        usize,
+    > = std::collections::HashMap::new();
+
+    let mut nodos_ordenados: Vec<_> = q_nodos.iter().collect();
+    nodos_ordenados.sort_by_key(|(ent, _, _, _, _, _, _, _)| *ent);
+
+    for (idx_nodo, (
+        ent_nodo,
+        trf,
+        nodo,
+        hijos,
+        opt_pegado,
+        opt_chip,
+        opt_bus,
+        opt_etq,
+    )) in nodos_ordenados.into_iter().enumerate()
+    {
+        let mut estado_bool = 0;
+        let mut indice_frec = 1;
+
+        for hijo in hijos.iter() {
+            if let Ok(btn) = q_botones.get(hijo) {
+                if btn.estado {
+                    estado_bool = 1;
+                }
+            }
+            if let Ok(rel) = q_relojes.get(hijo) {
+                indice_frec = rel.indice_frec;
+            }
+            if let Ok(tipo_con) = q_conectores.get(hijo) {
+                match tipo_con {
+                    TipoConector::Salida => {
+                        let pin_s = q_pines_out
+                            .get(hijo)
+                            .map(|p| p.0)
+                            .unwrap_or(0);
+                        mapa_salidas.insert(
+                            hijo,
+                            (idx_nodo, pin_s),
+                        );
+                    }
+                    TipoConector::Entrada => {
+                        let pin_e = q_pines_in
+                            .get(hijo)
+                            .map(|p| p.0)
+                            .unwrap_or(0);
+                        mapa_entradas.insert(
+                            hijo,
+                            (idx_nodo, pin_e),
+                        );
+                    }
+                }
+            }
+        }
+
+        let cod_tipo = match nodo.tipo {
+            TipoPuerta::And => "AND".to_string(),
+            TipoPuerta::Or => "OR".to_string(),
+            TipoPuerta::Not => "NOT".to_string(),
+            TipoPuerta::Nand => "NAND".to_string(),
+            TipoPuerta::Nor => "NOR".to_string(),
+            TipoPuerta::Xor => "XOR".to_string(),
+            TipoPuerta::Xnor => "XNOR".to_string(),
+            TipoPuerta::TriState => "TRI".to_string(),
+            TipoPuerta::Interruptor => "INT".to_string(),
+            TipoPuerta::Led => "LED".to_string(),
+            TipoPuerta::Reloj => "CLK".to_string(),
+            TipoPuerta::Display7Seg => "D7S".to_string(),
+            TipoPuerta::Display4Bits => "D4B".to_string(),
+            TipoPuerta::ConectorBus => {
+                let db = opt_bus.copied().unwrap_or(
+                    DatosConectorBus {
+                        num_hilos: 8,
+                        rotacion: 0,
+                        modo: ModoDireccionBus::HaciaBus,
+                    },
+                );
+                format!(
+                    "BUS:{}:{}:{}",
+                    db.num_hilos,
+                    db.rotacion,
+                    db.modo.a_u8()
+                )
+            }
+            TipoPuerta::Chip => {
+                let nom = opt_chip
+                    .map(|c| c.datos.nombre.clone())
+                    .unwrap_or_else(|| "CHIP".to_string());
+                format!("CHIP:{}", nom)
+            }
+        };
+
+        let x = trf.translation.x;
+        let y = trf.translation.y;
+
+        let tag_barra = match opt_pegado {
+            Some(PegadoABarra(BarraChip::IzquierdaEntradas)) => {
+                "PIN_IN"
+            }
+            Some(PegadoABarra(BarraChip::DerechaSalidas)) => {
+                "PIN_OUT"
+            }
+            None => {
+                if cod_tipo == "INT" && (x - (-500.0)).abs() < 20.0 {
+                    "PIN_IN"
+                } else if cod_tipo == "LED"
+                    && (x - 500.0).abs() < 20.0
+                {
+                    "PIN_OUT"
+                } else {
+                    "LIBRE"
+                }
+            }
+        };
+
+        let texto_etq = opt_etq.map(|e| e.0.as_str()).unwrap_or("");
+
+        let linea = format!(
+            "NODO|{}|{}|{}|{}|{}|{}|{}",
+            cod_tipo,
+            x,
+            y,
+            estado_bool,
+            indice_frec,
+            tag_barra,
+            texto_etq
+        );
+        lineas_nodos.push(linea);
+        indice_por_entidad.insert(ent_nodo, idx_nodo);
+    }
+
+    let mut lineas_cables = Vec::new();
+    let mut cables_ordenados: Vec<_> = q_cables.iter().collect();
+    cables_ordenados.sort_by_key(|(ent, _)| *ent);
+
+    for (_, cable) in cables_ordenados {
+        let orig_info = mapa_salidas.get(&cable.origen).copied();
+        let dest_info = mapa_entradas.get(&cable.destino).copied();
+
+        if let (
+            Some((orig, pin_origen)),
+            Some((dest, pin_destino)),
+        ) = (orig_info, dest_info)
+        {
+            let codos_str: Vec<String> = cable
+                .puntos_intermedios
+                .iter()
+                .map(|p| format!("{},{}", p.x, p.y))
+                .collect();
+
+            let linea = format!(
+                "CABLE|{}|{}|{}|{}|{}",
+                orig,
+                dest,
+                pin_destino,
+                codos_str.join(";"),
+                pin_origen
+            );
+            lineas_cables.push(linea);
+        }
+    }
+
+    let mut cables_bus_ordenados: Vec<_> =
+        q_cables_bus.iter().collect();
+    cables_bus_ordenados.sort_by_key(|(ent, _)| *ent);
+
+    for (_, cb) in cables_bus_ordenados {
+        let idx_orig = indice_por_entidad
+            .get(&cb.origen_nodo)
+            .copied();
+        let idx_dest = indice_por_entidad
+            .get(&cb.destino_nodo)
+            .copied();
+
+        if let (Some(o), Some(d)) = (idx_orig, idx_dest) {
+            let codos_str: Vec<String> = cb
+                .puntos_intermedios
+                .iter()
+                .map(|p| format!("{},{}", p.x, p.y))
+                .collect();
+
+            let linea_cb = format!(
+                "CABLE_BUS|{}|{}|{}|{}",
+                o,
+                d,
+                codos_str.join(";"),
+                cb.num_hilos
+            );
+            lineas_cables.push(linea_cb);
+        }
+    }
+
+    lineas_nodos.extend(lineas_cables);
+    lineas_nodos.join("\n")
 }
 
-// ==========================================
+fn guardar_en_disco(
+    ruta_archivo: &str,
+    q_nodos: &Query<(
+        Entity,
+        &Transform,
+        &NodoLogico,
+        &Children,
+        Option<&PegadoABarra>,
+        Option<&InstanciaChip>,
+        Option<&DatosConectorBus>,
+        Option<&EtiquetaNodo>,
+    )>,
+    q_cables: &Query<(Entity, &Cable)>,
+    q_cables_bus: &Query<(Entity, &CableBus)>,
+    q_botones: &Query<&BotonInterruptor>,
+    q_relojes: &Query<&ControlReloj>,
+    q_conectores: &Query<&TipoConector>,
+    q_pines_in: &Query<&PinEntrada>,
+    q_pines_out: &Query<&PinSalida>,
+) {
+    asegurar_carpetas();
+    let contenido = serializar_circuito_a_texto(
+        q_nodos,
+        q_cables,
+        q_cables_bus,
+        q_botones,
+        q_relojes,
+        q_conectores,
+        q_pines_in,
+        q_pines_out,
+    );
+
+    if let Err(err) = fs::write(ruta_archivo, contenido) {
+        println!("Error al guardar {}: {}", ruta_archivo, err);
+    } else {
+        println!("Guardado correctamente en {}", ruta_archivo);
+    }
+}
+// ==============================================================
+// --- Bloque : Actualización Visual de Conectores (Huecos vs Conectados) ---
+// =======================================================================
+pub fn actualizar_visuales_conectores(
+    q_cables: Query<&Cable>,
+    mut q_conectores: Query<(
+        Entity,
+        &ValorSeñal,
+        &mut Sprite,
+        &Children
+    )>,
+    mut q_huecos: Query<&mut Visibility, With<CentroHueco>>,
+    config: Res<ConfigApp>,
+) {
+    let mut conectados: std::collections::HashSet<Entity> =
+        std::collections::HashSet::new();
+    for c in q_cables.iter() {
+        conectados.insert(c.origen);
+        conectados.insert(c.destino);
+    }
+
+    for (ent_con, val_senal, mut sprite_con, hijos) in
+        q_conectores.iter_mut()
+    {
+        let esta_conectado = conectados.contains(&ent_con);
+
+        if esta_conectado {
+            if val_senal.0 {
+                sprite_con.color = config.col_estado_1;
+            } else {
+                sprite_con.color = config.col_estado_0;
+            }
+        } else {
+            sprite_con.color = config.col_con_hueco;
+        }
+
+        for hijo in hijos.iter() {
+            if let Ok(mut vis_hueco) = q_huecos.get_mut(hijo) {
+                if esta_conectado {
+                    *vis_hueco = Visibility::Hidden;
+                } else {
+                    *vis_hueco = Visibility::Inherited;
+                }
+            }
+        }
+    }
+}
+
 // Fichero: src/archivo.rs
 // Bloque: Bloque 10: Lógica de Lectura y Reconstrucción en Lienzo
 // ==========================================
