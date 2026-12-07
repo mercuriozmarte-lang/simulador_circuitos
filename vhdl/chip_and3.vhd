@@ -1,4 +1,8 @@
--- Generado automaticamente desde el simulador Rust
+-- Generado automaticamente desde el simulador
+
+------------------------------------------
+-- Entidad: chip_and3 (desde and3)
+------------------------------------------
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
 
@@ -34,3 +38,4 @@ begin
     salidas(0) <= n_4;
 
 end Behavioral;
+
