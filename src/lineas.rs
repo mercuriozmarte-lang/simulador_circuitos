@@ -9,7 +9,7 @@ use crate::componentes::*;
 use crate::configuracion::ConfigApp;
 
 pub fn ajustar_ortogonal_90(
-    origen: Vec2, 
+    origen: Vec2,
     destino: Vec2
 ) -> Vec2 {
     let dx = (destino.x - origen.x).abs();
@@ -21,7 +21,20 @@ pub fn ajustar_ortogonal_90(
     }
 }
 
-// Dibuja un cable de Bus de N hilos con envolvente negra y N líneas paralelas verde/rojo
+fn perpendicular_estable(a: Vec2, b: Vec2) -> Option<Vec2> {
+    let delta = b - a;
+    if delta.length_squared() < 0.0001 {
+        return None;
+    }
+    if delta.x.abs() >= delta.y.abs() {
+        let signo_x = if delta.x >= 0.0 { 1.0 } else { -1.0 };
+        Some(Vec2::new(0.0, signo_x))
+    } else {
+        let signo_y = if delta.y >= 0.0 { 1.0 } else { -1.0 };
+        Some(Vec2::new(-signo_y, 0.0))
+    }
+}
+
 fn dibujar_cinta_bus(
     gizmos: &mut Gizmos,
     puntos: &[Vec2],
@@ -37,18 +50,14 @@ fn dibujar_cinta_bus(
     for ventana in puntos.windows(2) {
         let a = ventana[0];
         let b = ventana[1];
-        let dir = (b - a).normalize_or_zero();
-        if dir == Vec2::ZERO {
+        let Some(perp) = perpendicular_estable(a, b) else {
             continue;
-        }
-        let perp = Vec2::new(-dir.y, dir.x);
+        };
 
-        // 1. Envolvente negra exterior a ambos lados de la cinta del Bus
         let off_ext = perp * (semiancho + 2.2);
         gizmos.line_2d(a + off_ext, b + off_ext, col_borde_bus);
         gizmos.line_2d(a - off_ext, b - off_ext, col_borde_bus);
 
-        // 2. Las N pistas paralelas interiores coloreadas en verde (1) o rojo (0)
         for i in 0..n {
             let desp = semiancho - (i as f32 * paso_hilo);
             let off_i = perp * desp;
@@ -62,7 +71,6 @@ fn dibujar_cinta_bus(
         }
     }
 
-    // 3. Anillos circulares en los codos de unión del Bus (como en tu boceto)
     let radio_codo = (semiancho + 3.5).max(6.5);
     for &codo in puntos.iter().skip(1).take(puntos.len().saturating_sub(2)) {
         gizmos.circle_2d(codo, radio_codo, col_borde_bus);
@@ -90,29 +98,29 @@ pub fn crear_cuadricula_fondo(
         Visibility::default(),
         CuadriculaFondo,
     ))
-    .with_children(|padre| {
-        for i in -num_lineas..=num_lineas {
-            let coord = (i as f32) * paso;
+        .with_children(|padre| {
+            for i in -num_lineas..=num_lineas {
+                let coord = (i as f32) * paso;
 
-            padre.spawn((
-                Sprite {
-                    color: config.col_cuadricula,
-                    custom_size: Some(Vec2::new(1.0, longitud)),
-                    ..default()
-                },
-                Transform::from_xyz(coord, 0.0, 0.0),
-            ));
+                padre.spawn((
+                    Sprite {
+                        color: config.col_cuadricula,
+                        custom_size: Some(Vec2::new(1.0, longitud)),
+                        ..default()
+                    },
+                    Transform::from_xyz(coord, 0.0, 0.0),
+                ));
 
-            padre.spawn((
-                Sprite {
-                    color: config.col_cuadricula,
-                    custom_size: Some(Vec2::new(longitud, 1.0)),
-                    ..default()
-                },
-                Transform::from_xyz(0.0, coord, 0.0),
-            ));
-        }
-    });
+                padre.spawn((
+                    Sprite {
+                        color: config.col_cuadricula,
+                        custom_size: Some(Vec2::new(longitud, 1.0)),
+                        ..default()
+                    },
+                    Transform::from_xyz(0.0, coord, 0.0),
+                ));
+            }
+        });
 }
 
 pub fn actualizar_cuadricula_infinita(
@@ -141,7 +149,7 @@ pub fn dibuja_linea_temporal(
     estado_linea: Res<EstadoCrearLinea>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
     q_camera: Query<
-        (&Camera, &GlobalTransform), 
+        (&Camera, &GlobalTransform),
         With<CamaraPrincipal>
     >,
     mut gizmos: Gizmos,
@@ -151,16 +159,16 @@ pub fn dibuja_linea_temporal(
         return;
     }
 
-    let Ok(window) = q_windows.single() else { 
-        return; 
+    let Ok(window) = q_windows.single() else {
+        return;
     };
-    let Ok((cam, cam_trf)) = q_camera.single() else { 
-        return; 
+    let Ok((cam, cam_trf)) = q_camera.single() else {
+        return;
     };
 
     if let Some(pos_pantalla) = window.cursor_position() {
         if let Ok(pos_mundo) = cam.viewport_to_world_2d(
-            cam_trf, 
+            cam_trf,
             pos_pantalla
         ) {
             let mut puntos = Vec::with_capacity(
@@ -184,25 +192,25 @@ pub fn dibuja_linea_temporal(
                 let n = estado_linea.num_hilos_bus.max(2);
                 let estados_tmp = vec![false; n];
                 dibujar_cinta_bus(
-                    &mut gizmos, 
-                    &puntos, 
-                    &estados_tmp, 
-                    n, 
+                    &mut gizmos,
+                    &puntos,
+                    &estados_tmp,
+                    n,
                     &config
                 );
             } else {
                 for ventana in puntos.windows(2) {
                     gizmos.line_2d(
-                        ventana[0], 
-                        ventana[1], 
+                        ventana[0],
+                        ventana[1],
                         config.col_cable_tmp
                     );
                 }
 
                 for &codo in estado_linea.puntos_intermedios.iter() {
                     gizmos.circle_2d(
-                        codo, 
-                        4.5, 
+                        codo,
+                        4.5,
                         config.col_cable_tmp
                     );
                 }
@@ -220,8 +228,8 @@ fn punto_dentro_de_menus(
     rects_menu: &[(Vec2, Vec2)],
 ) -> bool {
     for &(centro, semitam) in rects_menu.iter() {
-        if (p.x - centro.x).abs() <= semitam.x 
-            && (p.y - centro.y).abs() <= semitam.y 
+        if (p.x - centro.x).abs() <= semitam.x
+            && (p.y - centro.y).abs() <= semitam.y
         {
             return true;
         }
@@ -241,7 +249,6 @@ fn trazar_segmento_sin_tapar_menu(
         return;
     }
 
-    // Subdividimos en pequeños pasos solo cuando hay un menú o diálogo abierto para recortar lo que queda debajo
     let pasos = 24;
     for s in 0..pasos {
         let t0 = (s as f32) / (pasos as f32);
@@ -282,12 +289,11 @@ pub fn dibuja_cables_permanentes(
             .unwrap_or(Vec2::new(360.0, 220.0));
         let semitam = tam * 0.5 + Vec2::splat(4.0);
         rects_menu.push((
-            trf_m.translation.truncate(), 
+            trf_m.translation.truncate(),
             semitam
         ));
     }
 
-    // 1. Dibujar cables normales y sus codos (sin tapar menús ni diálogos)
     for cable in q_cables.iter() {
         let Ok((trf_ori, val_ori)) = q_conectores.get(cable.origen) else {
             continue;
@@ -328,7 +334,6 @@ pub fn dibuja_cables_permanentes(
         }
     }
 
-    // 2. Dibujar todos los Buses (CableBus) con sus N pistas verdes/rojas (sin tapar menús ni diálogos)
     for cb in q_cables_bus.iter() {
         let mut pos_ori = None;
         let mut pos_des = None;
@@ -368,11 +373,9 @@ pub fn dibuja_cables_permanentes(
                 for ventana in puntos.windows(2) {
                     let a = ventana[0];
                     let b = ventana[1];
-                    let dir = (b - a).normalize_or_zero();
-                    if dir == Vec2::ZERO {
+                    let Some(perp) = perpendicular_estable(a, b) else {
                         continue;
-                    }
-                    let perp = Vec2::new(-dir.y, dir.x);
+                    };
                     let off_ext = perp * (semiancho + 2.2);
                     trazar_segmento_sin_tapar_menu(
                         &mut gizmos,
@@ -414,14 +417,13 @@ pub fn dibuja_cables_permanentes(
         }
     }
 
-    // 3. Dibujar marco celeste alrededor de los nodos seleccionados
     let col_sel = Color::srgb(0.15, 0.65, 1.0);
     for trf_sel in q_seleccionados.iter() {
         let c = trf_sel.translation.truncate();
         if !punto_dentro_de_menus(c, &rects_menu) {
             gizmos.rect_2d(
-                c, 
-                Vec2::new(92.0, 56.0), 
+                c,
+                Vec2::new(92.0, 56.0),
                 col_sel
             );
         }
@@ -433,4 +435,3 @@ pub fn dibuja_cables_permanentes(
         gizmos.rect_2d(centro, tam, col_sel);
     }
 }
-
