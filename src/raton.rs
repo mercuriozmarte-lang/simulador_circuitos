@@ -2,7 +2,10 @@
 // Fichero: src/raton.rs
 // ==========================================
 
-// --- Bloque 1: Importaciones ---
+// ==========================================
+// Fichero: src/raton.rs
+// Bloque: Bloque 1: Importaciones
+// ==========================================
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use crate::componentes::*;
@@ -20,40 +23,44 @@ use crate::{
     crear_conector_bus,
 };
 
-// --- Bloque 2: Detectar Clic Izquierdo, Trazado de Cables y Buses, Conector de Bus y Selección ---
+// ==========================================
+// Fichero: src/raton.rs
+// Bloque: Bloque 2: Detectar Clic Izquierdo, Atajos de Teclado y Trazado de Cables
+// ==========================================
 pub fn detectar_clic_nodo(
     buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
     q_camera: Query<
-        (&Camera, &GlobalTransform), 
+        (&Camera, &GlobalTransform),
         With<CamaraPrincipal>
     >,
     q_ui_abierta: Query<
-        Entity, 
+        Entity,
         Or<(
-            With<MenuContextual>, 
-            With<DialogoArchivo>, 
+            With<MenuContextual>,
+            With<DialogoArchivo>,
             With<DialogoEtiquetaPin>,
-            With<SelectorCarga>
+            With<SelectorCarga>,
+            With<SelectorChips>
         )>
     >,
     consultas_circuito: (
         Query<
             (
-                Entity, 
-                &Transform, 
-                &NodoLogico, 
+                Entity,
+                &Transform,
+                &NodoLogico,
                 Option<&InstanciaChip>,
                 Option<&DatosConectorBus>,
                 Option<&Arrastrando>,
                 Option<&Seleccionado>,
-            ), 
+            ),
             With<NodoLogico>
         >,
         Query<(
-            Entity, 
-            &GlobalTransform, 
+            Entity,
+            &GlobalTransform,
             &TipoConector,
             Option<&ConectorBidireccional>,
         )>,
@@ -102,7 +109,7 @@ pub fn detectar_clic_nodo(
         return;
     };
     let Ok(pos_mundo) = cam.viewport_to_world_2d(
-        cam_trf, 
+        cam_trf,
         pos_pantalla
     ) else {
         return;
@@ -117,8 +124,8 @@ pub fn detectar_clic_nodo(
     ) = consultas_circuito;
 
     let (
-        ref mut commands, 
-        ref mut meshes, 
+        ref mut commands,
+        ref mut meshes,
         ref mut materials
     ) = recursos_render;
     let (
@@ -129,9 +136,9 @@ pub fn detectar_clic_nodo(
         ref mut next_state,
     ) = estados_edicion;
 
-    // 0. BORRAR BLOQUE SELECCIONADO CON TECLA [DELETE / SUPR] O [BACKSPACE]
-    if keys.just_pressed(KeyCode::Delete) 
-        || keys.just_pressed(KeyCode::Backspace) 
+    // Borrar bloque seleccionado con tecla Delete o Backspace
+    if keys.just_pressed(KeyCode::Delete)
+        || keys.just_pressed(KeyCode::Backspace)
     {
         let mut borrado = false;
         for (ent, _, _, _, _, _, opt_sel) in q_nodos.iter() {
@@ -145,7 +152,7 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // 0A. ATAJOS SOBRE CONECTOR DE BUS (En mano o bajo el cursor)
+    // Atajos de teclado sobre Conector de Bus (en mano o bajo el cursor)
     let cambio_r = keys.just_pressed(KeyCode::KeyR);
     let cambio_f = keys.just_pressed(KeyCode::KeyF);
     let subir_n = keys.just_pressed(KeyCode::ArrowUp)
@@ -165,7 +172,7 @@ pub fn detectar_clic_nodo(
             let Some(&datos_b) = opt_bus else { continue; };
             let centro = trf.translation.truncate();
             let radio_bus = (datos_b.num_hilos as f32 * 14.0).max(65.0);
-            let es_objetivo = opt_arr.is_some() 
+            let es_objetivo = opt_arr.is_some()
                 || pos_mundo.distance(centro) < radio_bus;
 
             if es_objetivo {
@@ -177,11 +184,11 @@ pub fn detectar_clic_nodo(
                     nuevos_datos.modo = nuevos_datos.modo.siguiente();
                 }
                 if subir_n {
-                    nuevos_datos.num_hilos = 
+                    nuevos_datos.num_hilos =
                         (nuevos_datos.num_hilos + 1).min(16);
                 }
                 if bajar_n {
-                    nuevos_datos.num_hilos = 
+                    nuevos_datos.num_hilos =
                         nuevos_datos.num_hilos.saturating_sub(1).max(2);
                 }
 
@@ -203,8 +210,8 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // 0B. SI YA LLEVAMOS PIEZAS ENGANCHADAS AL CURSOR
-    let mut en_mano: Vec<(Entity, TipoPuerta, Option<DatosChip>, f32)> = 
+    // Gestión de piezas enganchadas al cursor
+    let mut en_mano: Vec<(Entity, TipoPuerta, Option<DatosChip>, f32)> =
         Vec::new();
     for (ent, _, nodo, opt_chip, _, opt_arr, _) in q_nodos.iter() {
         if let Some(arr) = opt_arr {
@@ -218,8 +225,8 @@ pub fn detectar_clic_nodo(
     }
 
     if !en_mano.is_empty() {
-        if keys.just_pressed(KeyCode::KeyD) 
-            || keys.just_pressed(KeyCode::ArrowUp) 
+        if keys.just_pressed(KeyCode::KeyD)
+            || keys.just_pressed(KeyCode::ArrowUp)
         {
             let (_, tipo_base, datos_base, min_offset) = en_mano
                 .iter()
@@ -244,7 +251,7 @@ pub fn detectar_clic_nodo(
 
             let nuevo_offset = min_offset - sep_vertical;
             let pos_nueva = Vec2::new(
-                pos_mundo.x, 
+                pos_mundo.x,
                 pos_mundo.y + nuevo_offset
             );
 
@@ -258,8 +265,8 @@ pub fn detectar_clic_nodo(
                     );
                     commands
                         .entity(ent_nuevo)
-                        .insert(Arrastrando { 
-                            offset: Vec2::new(0.0, nuevo_offset) 
+                        .insert(Arrastrando {
+                            offset: Vec2::new(0.0, nuevo_offset)
                         });
                 }
             }
@@ -284,13 +291,13 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // 0C. Duplicar pieza bajo el cursor con tecla [D]
+    // Duplicar pieza fija bajo el cursor con tecla D
     if en_mano.is_empty() && keys.just_pressed(KeyCode::KeyD) {
         for (_, trf, nodo, opt_chip, opt_bus, _, _) in q_nodos.iter() {
             let centro = trf.translation.truncate();
             if pos_mundo.distance(centro) < config.rad_clic_nodo {
                 let nueva_pos = Vec2::new(
-                    centro.x, 
+                    centro.x,
                     centro.y - config.sep_pines_chip
                 );
                 match nodo.tipo {
@@ -344,17 +351,17 @@ pub fn detectar_clic_nodo(
                     }
                     TipoPuerta::Display4Bits => {
                         crear_display(
-                            commands, 
-                            Vec2::new(centro.x, centro.y - 100.0), 
-                            true, 
+                            commands,
+                            Vec2::new(centro.x, centro.y - 100.0),
+                            true,
                             &config
                         );
                     }
                     TipoPuerta::Display7Seg => {
                         crear_display(
-                            commands, 
-                            Vec2::new(centro.x, centro.y - 200.0), 
-                            false, 
+                            commands,
+                            Vec2::new(centro.x, centro.y - 200.0),
+                            false,
                             &config
                         );
                     }
@@ -390,29 +397,27 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    if keys.pressed(KeyCode::Space) 
-        || !buttons.just_pressed(MouseButton::Left) 
-    {
-        return;
-    }
-
-    if pos_pantalla.y >= (window.height() - 56.0) {
-        return;
-    }
-
-    if !en_mano.is_empty() {
+    if !buttons.just_pressed(MouseButton::Left) {
         return;
     }
 
     let (
-        mut q_botones, 
-        mut q_relojes, 
+        mut q_botones,
+        mut q_relojes,
         q_botones_ver_chip,
         q_flechas_bus,
         q_regulador_bus,
         q_asas_mover,
         q_asas_alto,
     ) = controles_nodos;
+
+    if keys.pressed(KeyCode::Space) {
+        return;
+    }
+
+    if !en_mano.is_empty() {
+        return;
+    }
 
     if *estado_app.get() == ModoApp::CreandoLinea {
         let pto_previo = estado_linea
@@ -443,11 +448,11 @@ pub fn detectar_clic_nodo(
                                     .clone();
                                 if keys.pressed(KeyCode::KeyL) {
                                     let esquina = ajustar_ortogonal_90(
-                                        pto_previo, 
+                                        pto_previo,
                                         pos_puerto
                                     );
-                                    if esquina.distance(pto_previo) > 1.0 
-                                        && esquina.distance(pos_puerto) > 1.0 
+                                    if esquina.distance(pto_previo) > 1.0
+                                        && esquina.distance(pos_puerto) > 1.0
                                     {
                                         codos.push(esquina);
                                     }
@@ -476,7 +481,7 @@ pub fn detectar_clic_nodo(
                 for (idx_codo, &pos_codo) in cb_existente
                     .puntos_intermedios
                     .iter()
-                    .enumerate() 
+                    .enumerate()
                 {
                     if pos_mundo.distance(pos_codo) < 14.0 {
                         if let Some(orig_nodo) = estado_linea.origen_entidad {
@@ -485,11 +490,11 @@ pub fn detectar_clic_nodo(
                                 .clone();
                             if keys.pressed(KeyCode::KeyL) {
                                 let esquina = ajustar_ortogonal_90(
-                                    pto_previo, 
+                                    pto_previo,
                                     pos_codo
                                 );
-                                if esquina.distance(pto_previo) > 1.0 
-                                    && esquina.distance(pos_codo) > 1.0 
+                                if esquina.distance(pto_previo) > 1.0
+                                    && esquina.distance(pos_codo) > 1.0
                                 {
                                     nuevos_codos.push(esquina);
                                 }
@@ -525,7 +530,7 @@ pub fn detectar_clic_nodo(
                                 let duplicado = q_cables
                                     .iter()
                                     .any(|(_, c)| {
-                                        c.origen == orig 
+                                        c.origen == orig
                                             && c.destino == ent_destino
                                     });
 
@@ -535,11 +540,11 @@ pub fn detectar_clic_nodo(
                                         .clone();
                                     if keys.pressed(KeyCode::KeyL) {
                                         let esquina = ajustar_ortogonal_90(
-                                            pto_previo, 
+                                            pto_previo,
                                             pos_conector
                                         );
-                                        if esquina.distance(pto_previo) > 1.0 
-                                            && esquina.distance(pos_conector) > 1.0 
+                                        if esquina.distance(pto_previo) > 1.0
+                                            && esquina.distance(pos_conector) > 1.0
                                         {
                                             codos.push(esquina);
                                         }
@@ -591,13 +596,13 @@ pub fn detectar_clic_nodo(
         return;
     }
 
-    // 0D. PRIORIDAD AGARRADEROS DE SELECCIÓN MÚLTIPLE
+    // Prioridad agarraderos de selección múltiple
     let clic_en_agarradero_seleccionado = q_nodos
         .iter()
         .any(|(_, trf, _, _, _, _, opt_sel)| {
             if opt_sel.is_some() {
                 let c = trf.translation.truncate();
-                (pos_mundo.x - c.x).abs() <= 46.0 
+                (pos_mundo.x - c.x).abs() <= 46.0
                     && (pos_mundo.y - c.y).abs() <= 28.0
             } else {
                 false
@@ -616,12 +621,12 @@ pub fn detectar_clic_nodo(
         return;
     }
 
-    // 0E-0. Clic sobre el anillo circular (PuertoTroncoBus) de un Conector de Bus
+    // Clic sobre el anillo circular de un Conector de Bus
     for (g_trf, puerto_bus) in q_puertos_bus.iter() {
         let pos_puerto = g_trf.translation().truncate();
         if pos_mundo.distance(pos_puerto) < 14.0 {
-            if let Ok((_, _, _, _, Some(&datos_b), _, _)) = 
-                q_nodos.get(puerto_bus.nodo_padre) 
+            if let Ok((_, _, _, _, Some(&datos_b), _, _)) =
+                q_nodos.get(puerto_bus.nodo_padre)
             {
                 estado_linea.origen_entidad = Some(puerto_bus.nodo_padre);
                 estado_linea.origen_pos = pos_puerto;
@@ -634,23 +639,23 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // 0E-1. Clic sobre los botones [+] / [-] del Conector de Bus
+    // Clic sobre los botones [+] / [-] del Conector de Bus
     for (g_trf, btn_reg) in q_regulador_bus.iter() {
         let pos_btn = g_trf.translation().truncate();
         if pos_mundo.distance(pos_btn) < 10.0 {
-            if let Ok((ent_b, trf_b, _, _, Some(&datos_b), _, _)) = 
-                q_nodos.get(btn_reg.nodo_padre) 
+            if let Ok((ent_b, trf_b, _, _, Some(&datos_b), _, _)) =
+                q_nodos.get(btn_reg.nodo_padre)
             {
                 let centro = trf_b.translation.truncate();
                 let mut nuevos_datos = datos_b;
                 let n_actual = nuevos_datos.num_hilos as isize;
-                nuevos_datos.num_hilos = 
+                nuevos_datos.num_hilos =
                     (n_actual + btn_reg.delta).clamp(2, 16) as usize;
                 commands.entity(ent_b).despawn();
                 crear_conector_bus(
-                    commands, 
-                    centro, 
-                    nuevos_datos, 
+                    commands,
+                    centro,
+                    nuevos_datos,
                     &config
                 );
                 return;
@@ -658,21 +663,21 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // 0E-2. Clic sobre el cuello/flecha de un Conector de Bus
+    // Clic sobre el cuello/flecha de un Conector de Bus
     for (g_trf, ctrl_flecha) in q_flechas_bus.iter() {
         let pos_flecha = g_trf.translation().truncate();
         if pos_mundo.distance(pos_flecha) < 16.0 {
-            if let Ok((ent_b, trf_b, _, _, Some(&datos_b), _, _)) = 
-                q_nodos.get(ctrl_flecha.nodo_padre) 
+            if let Ok((ent_b, trf_b, _, _, Some(&datos_b), _, _)) =
+                q_nodos.get(ctrl_flecha.nodo_padre)
             {
                 let centro = trf_b.translation.truncate();
                 let mut nuevos_datos = datos_b;
                 nuevos_datos.modo = nuevos_datos.modo.siguiente();
                 commands.entity(ent_b).despawn();
                 crear_conector_bus(
-                    commands, 
-                    centro, 
-                    nuevos_datos, 
+                    commands,
+                    centro,
+                    nuevos_datos,
                     &config
                 );
                 return;
@@ -680,14 +685,14 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // 0F. Clic sobre Asas de Barras
+    // Clic sobre Asas de Barras
     for (g_trf, asa_m) in q_asas_mover.iter() {
         let pos_asa = g_trf.translation().truncate();
-        if (pos_mundo.x - pos_asa.x).abs() < 45.0 
-            && (pos_mundo.y - pos_asa.y).abs() < 13.0 
+        if (pos_mundo.x - pos_asa.x).abs() < 45.0
+            && (pos_mundo.y - pos_asa.y).abs() < 13.0
         {
             arrastre_barra.activo = Some((
-                asa_m.0, 
+                asa_m.0,
                 ModoAjusteBarra::MoverHorizontal
             ));
             return;
@@ -696,18 +701,18 @@ pub fn detectar_clic_nodo(
 
     for (g_trf, asa_a) in q_asas_alto.iter() {
         let pos_asa = g_trf.translation().truncate();
-        if (pos_mundo.x - pos_asa.x).abs() < 43.0 
-            && (pos_mundo.y - pos_asa.y).abs() < 13.0 
+        if (pos_mundo.x - pos_asa.x).abs() < 43.0
+            && (pos_mundo.y - pos_asa.y).abs() < 13.0
         {
             arrastre_barra.activo = Some((
-                asa_a.0, 
+                asa_a.0,
                 ModoAjusteBarra::CambiarAltura
             ));
             return;
         }
     }
 
-    // 1. Prioridad 1: Clic en conector de Salida (o Bidireccional "<->") para empezar un cable normal
+    // Prioridad 1: Clic en conector de Salida o Bidireccional para empezar cable
     for (ent_conector, g_trf, tipo, opt_bi) in q_conectores.iter() {
         let pos_conector = g_trf.translation().truncate();
         if pos_mundo.distance(pos_conector) < config.rad_clic_con {
@@ -717,12 +722,12 @@ pub fn detectar_clic_nodo(
                 estado_linea.puntos_intermedios.clear();
                 estado_linea.es_bus = false;
                 next_state.set(ModoApp::CreandoLinea);
-                return; 
+                return;
             }
         }
     }
 
-    // 1B. Clic sobre un codo de cable normal o de CableBus
+    // Clic sobre un codo de cable normal o de CableBus
     let mut codos_bus_en_punto = Vec::new();
     for (ent_cb, cb) in q_cables_bus.iter() {
         for (idx, &pos_codo) in cb.puntos_intermedios.iter().enumerate() {
@@ -745,11 +750,11 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // 2. Clic en cuadrado de cambio de estado (0 / 1)
+    // Clic en cuadrado de cambio de estado (0 / 1)
     for (g_trf, mut boton, mut sprite) in q_botones.iter_mut() {
         let pos_boton = g_trf.translation().truncate();
-        if (pos_mundo.x - pos_boton.x).abs() < 11.0 
-            && (pos_mundo.y - pos_boton.y).abs() < (config.alto_io / 2.0 + 1.0) 
+        if (pos_mundo.x - pos_boton.x).abs() < 11.0
+            && (pos_mundo.y - pos_boton.y).abs() < (config.alto_io / 2.0 + 1.0)
         {
             boton.estado = !boton.estado;
             if boton.estado {
@@ -761,14 +766,14 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // 2B. Clic en control de frecuencia del Reloj
+    // Clic en control de frecuencia del Reloj
     let etiquetas_frec = ["OFF", "1Hz", "2Hz", "5Hz", "10Hz"];
     for (g_trf, mut reloj, mut sprite, hijos) in q_relojes.iter_mut() {
         let pos_ctrl = g_trf.translation().truncate();
-        if (pos_mundo.x - pos_ctrl.x).abs() < 17.0 
-            && (pos_mundo.y - pos_ctrl.y).abs() < 13.0 
+        if (pos_mundo.x - pos_ctrl.x).abs() < 17.0
+            && (pos_mundo.y - pos_ctrl.y).abs() < 13.0
         {
-            reloj.indice_frec = 
+            reloj.indice_frec =
                 (reloj.indice_frec + 1) % etiquetas_frec.len();
             reloj.acumulador = 0.0;
 
@@ -779,7 +784,7 @@ pub fn detectar_clic_nodo(
 
             for hijo in hijos.iter() {
                 if let Ok(mut txt) = q_textos_reloj.get_mut(hijo) {
-                    txt.0 = 
+                    txt.0 =
                         etiquetas_frec[reloj.indice_frec].to_string();
                 }
             }
@@ -787,29 +792,29 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // 2C. Clic en botón [VER] de un Chip
+    // Clic en botón [VER] de un Chip
     for (g_trf, btn_ver) in q_botones_ver_chip.iter() {
         let pos_btn = g_trf.translation().truncate();
-        if (pos_mundo.x - pos_btn.x).abs() < 21.0 
-            && (pos_mundo.y - pos_btn.y).abs() < 9.0 
-        {
+        let dx = (pos_mundo.x - pos_btn.x).abs();
+        let dy = (pos_mundo.y - pos_btn.y).abs();
+        if dx < 28.0 && dy < 14.0 {
             commands.spawn(PeticionEntrarChip(btn_ver.archivo_chp.clone()));
             return;
         }
     }
 
-    // 3. Prioridad 3: Clic en la zona de agarre de un nodo para arrastrarlo
+    // Clic en la zona de agarre de un nodo para arrastrarlo
     let mut nodo_clicado = None;
     for (entidad, trf, nodo, _, opt_bus, _, _) in q_nodos.iter() {
         let centro_nodo = trf.translation.truncate();
         let clic_dentro = if matches!(
-            nodo.tipo, 
+            nodo.tipo,
             TipoPuerta::Interruptor | TipoPuerta::Led
         ) {
-            (pos_mundo.x - centro_nodo.x).abs() 
+            (pos_mundo.x - centro_nodo.x).abs()
                 <= (config.ancho_agarre_io / 2.0 + 4.0)
-                && (pos_mundo.y - centro_nodo.y).abs() 
-                    <= (config.alto_io / 2.0 + 2.0)
+                && (pos_mundo.y - centro_nodo.y).abs()
+                <= (config.alto_io / 2.0 + 2.0)
         } else if nodo.tipo == TipoPuerta::ConectorBus {
             let n_hilos = opt_bus.map(|b| b.num_hilos).unwrap_or(8);
             let rot = opt_bus.map(|b| b.rotacion % 4).unwrap_or(0);
@@ -820,6 +825,11 @@ pub fn detectar_clic_nodo(
             } else {
                 delta.y.abs() <= 14.0 && delta.x.abs() <= semialto
             }
+        } else if nodo.tipo == TipoPuerta::Chip {
+            (pos_mundo.x - centro_nodo.x).abs()
+                <= config.rad_clic_nodo.max(55.0)
+                && (pos_mundo.y - centro_nodo.y).abs()
+                <= config.rad_clic_nodo.max(45.0)
         } else {
             pos_mundo.distance(centro_nodo) < config.rad_clic_nodo
         };
@@ -842,7 +852,7 @@ pub fn detectar_clic_nodo(
         return;
     }
 
-    // 4. CLIC EN ZONA VACÍA DEL LIENZO: Deseleccionamos y abrimos Rectángulo de Selección
+    // Clic en zona vacía del lienzo: abrir rectángulo de selección
     for (ent, _, _, _, _, _, opt_sel) in q_nodos.iter() {
         if opt_sel.is_some() {
             commands.entity(ent).remove::<Seleccionado>();
@@ -851,29 +861,36 @@ pub fn detectar_clic_nodo(
     caja_sel.activa = true;
     caja_sel.inicio = pos_mundo;
     caja_sel.actual = pos_mundo;
+
+    // Respetar barra inferior si el clic fue sobre ella y no cayó en un elemento del lienzo
+    if pos_pantalla.y >= (window.height() - 56.0) {
+        caja_sel.activa = false;
+    }
 }
 
+
 // =======================================================================
-// --- Bloque 3: Soltar Ratón, Cerrar Rectángulo de Selección, Snap e Imantar a Barras ---
+// Fichero: src/raton.rs
+// Bloque: Bloque 3: Soltar Ratón, Cerrar Selección, Snap e Imantar a Barras
 // =======================================================================
 pub fn soltar_nodo(
     buttons: Res<ButtonInput<MouseButton>>,
     q_nodos_todos: Query<
-        (Entity, &Transform, Option<&DatosConectorBus>), 
+        (Entity, &Transform, Option<&DatosConectorBus>),
         (With<NodoLogico>, Without<Arrastrando>)
     >,
     mut q_arrastrando: Query<
-        (Entity, &mut Transform, &NodoLogico), 
+        (Entity, &mut Transform, &NodoLogico),
         With<Arrastrando>
     >,
     q_barras: Query<
-        (&Transform, &Sprite, &BarraChip), 
+        (&Transform, &Sprite, &BarraChip),
         Without<Arrastrando>
     >,
     mut consultas_cables: (
         Query<(
-            Entity, 
-            &GlobalTransform, 
+            Entity,
+            &GlobalTransform,
             &TipoConector,
             Option<&ConectorBidireccional>,
         )>,
@@ -883,7 +900,7 @@ pub fn soltar_nodo(
     ),
     q_windows: Query<&Window, With<PrimaryWindow>>,
     q_camera: Query<
-        (&Camera, &GlobalTransform), 
+        (&Camera, &GlobalTransform),
         With<CamaraPrincipal>
     >,
     estado_app: Res<State<ModoApp>>,
@@ -926,10 +943,10 @@ pub fn soltar_nodo(
         if (max_x - min_x) > 6.0 || (max_y - min_y) > 6.0 {
             for (ent, trf, _) in q_nodos_todos.iter() {
                 let p = trf.translation.truncate();
-                if p.x >= min_x 
-                    && p.x <= max_x 
-                    && p.y >= min_y 
-                    && p.y <= max_y 
+                if p.x >= min_x
+                    && p.x <= max_x
+                    && p.y >= min_y
+                    && p.y <= max_y
                 {
                     commands.entity(ent).insert(Seleccionado);
                 }
@@ -975,10 +992,10 @@ pub fn soltar_nodo(
 
     for (entidad, mut trf, nodo) in q_arrastrando.iter_mut() {
         let paso = if matches!(
-            nodo.tipo, 
-            TipoPuerta::Interruptor 
-            | TipoPuerta::Led 
-            | TipoPuerta::Display4Bits 
+            nodo.tipo,
+            TipoPuerta::Interruptor
+            | TipoPuerta::Led
+            | TipoPuerta::Display4Bits
             | TipoPuerta::Display7Seg
             | TipoPuerta::ConectorBus
         ) {
@@ -1001,19 +1018,19 @@ pub fn soltar_nodo(
             let dist_x = (trf.translation.x - x_barra).abs();
             let dentro_alto = y_final.abs() <= (alto_b / 2.0 + 10.0);
 
-            if dentro_alto 
-                && *tipo_barra == BarraChip::IzquierdaEntradas 
-                && nodo.tipo == TipoPuerta::Interruptor 
-                && dist_x < 60.0 
+            if dentro_alto
+                && *tipo_barra == BarraChip::IzquierdaEntradas
+                && nodo.tipo == TipoPuerta::Interruptor
+                && dist_x < 60.0
             {
                 x_final = x_barra;
                 barra_pegada = Some(BarraChip::IzquierdaEntradas);
             }
 
-            if dentro_alto 
-                && *tipo_barra == BarraChip::DerechaSalidas 
-                && nodo.tipo == TipoPuerta::Led 
-                && dist_x < 60.0 
+            if dentro_alto
+                && *tipo_barra == BarraChip::DerechaSalidas
+                && nodo.tipo == TipoPuerta::Led
+                && dist_x < 60.0
             {
                 x_final = x_barra;
                 barra_pegada = Some(BarraChip::DerechaSalidas);
@@ -1029,17 +1046,18 @@ pub fn soltar_nodo(
             commands.entity(entidad).remove::<PegadoABarra>();
         }
 
+        println!("[DBG SOLTAR] soltado {:?}", entidad);
         commands.entity(entidad).remove::<Arrastrando>();
     }
 
-    if *estado_app.get() == ModoApp::CreandoLinea 
-        && estado_linea.puntos_intermedios.is_empty() 
+    if *estado_app.get() == ModoApp::CreandoLinea
+        && estado_linea.puntos_intermedios.is_empty()
     {
         let Ok((cam, cam_trf)) = q_camera.single() else { return; };
 
         if let Some(pos_pantalla) = window.cursor_position() {
             if let Ok(pos_mundo) = cam.viewport_to_world_2d(
-                cam_trf, 
+                cam_trf,
                 pos_pantalla
             ) {
                 if estado_linea.es_bus {
@@ -1083,7 +1101,7 @@ pub fn soltar_nodo(
                                         let duplicado = q_cables
                                             .iter()
                                             .any(|c| {
-                                                c.origen == orig 
+                                                c.origen == orig
                                                     && c.destino == ent_destino
                                             });
 
@@ -1109,17 +1127,18 @@ pub fn soltar_nodo(
 }
 
 // =======================================================================
-// --- Bloque 4: Mover Nodo(s), Codos de Cable/Bus, Barras o Actualizar Rectángulo de Selección ---
+// Fichero: src/raton.rs
+// Bloque: Bloque 4: Mover Nodo(s), Codos de Cable/Bus, Barras o Selección
 // =======================================================================
 pub fn mover_nodo_arrastrado(
     keys: Res<ButtonInput<KeyCode>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
     q_camera: Query<
-        (&Camera, &GlobalTransform), 
+        (&Camera, &GlobalTransform),
         With<CamaraPrincipal>
     >,
     q_global_trf: Query<
-        &GlobalTransform, 
+        &GlobalTransform,
         Without<CamaraPrincipal>
     >,
     arrastre_barra: Res<EstadoArrastreBarra>,
@@ -1131,20 +1150,20 @@ pub fn mover_nodo_arrastrado(
         >,
         Query<
             (
-                &mut Transform, 
-                &mut Sprite, 
-                &BarraChip, 
+                &mut Transform,
+                &mut Sprite,
+                &BarraChip,
                 &Children
             ),
             (
-                Without<Arrastrando>, 
+                Without<Arrastrando>,
                 Without<PegadoABarra>
             ),
         >,
         Query<
             (&mut Transform, &PegadoABarra),
             (
-                Without<BarraChip>, 
+                Without<BarraChip>,
                 Without<Arrastrando>
             ),
         >,
@@ -1177,7 +1196,7 @@ pub fn mover_nodo_arrastrado(
         return;
     };
     let Ok(pos_mundo) = cam.viewport_to_world_2d(
-        cam_trf, 
+        cam_trf,
         pos_pantalla
     ) else {
         return;
@@ -1196,8 +1215,8 @@ pub fn mover_nodo_arrastrado(
     ) = q_barras_y_nodos;
 
     if let Some((barra_obj, modo_ajuste)) = arrastre_barra.activo {
-        for (mut trf_b, mut spr_b, tipo_b, hijos_b) in 
-            q_barras.iter_mut() 
+        for (mut trf_b, mut spr_b, tipo_b, hijos_b) in
+            q_barras.iter_mut()
         {
             if *tipo_b != barra_obj {
                 continue;
@@ -1206,7 +1225,7 @@ pub fn mover_nodo_arrastrado(
             match modo_ajuste {
                 ModoAjusteBarra::MoverHorizontal => {
                     let paso = 25.0;
-                    let mut nuevo_x = (pos_mundo.x / paso).round() 
+                    let mut nuevo_x = (pos_mundo.x / paso).round()
                         * paso;
                     if barra_obj == BarraChip::IzquierdaEntradas {
                         nuevo_x = nuevo_x.min(-100.0);
@@ -1215,8 +1234,8 @@ pub fn mover_nodo_arrastrado(
                     }
                     trf_b.translation.x = nuevo_x;
 
-                    for (mut trf_pin, pegado) in 
-                        q_pegados.iter_mut() 
+                    for (mut trf_pin, pegado) in
+                        q_pegados.iter_mut()
                     {
                         if pegado.0 == barra_obj {
                             trf_pin.translation.x = nuevo_x;
@@ -1235,19 +1254,19 @@ pub fn mover_nodo_arrastrado(
 
                     for hijo in hijos_b.iter() {
                         if let Ok((
-                            mut trf_h, 
-                            opt_alto, 
-                            opt_mover, 
-                            opt_etq
-                        )) = q_hijos_barra.get_mut(hijo) {
+                                      mut trf_h,
+                                      opt_alto,
+                                      opt_mover,
+                                      opt_etq
+                                  )) = q_hijos_barra.get_mut(hijo) {
                             if opt_alto.is_some() {
-                                trf_h.translation.y = 
+                                trf_h.translation.y =
                                     nuevo_alto / 2.0 + 12.0;
                             } else if opt_mover.is_some() {
-                                trf_h.translation.y = 
+                                trf_h.translation.y =
                                     -nuevo_alto / 2.0 - 12.0;
                             } else if opt_etq.is_some() {
-                                trf_h.translation.y = 
+                                trf_h.translation.y =
                                     nuevo_alto / 2.0 + 38.0;
                             }
                         }
@@ -1264,8 +1283,8 @@ pub fn mover_nodo_arrastrado(
     }
 
     if !codo_arrastrado.seleccion_bus.is_empty() {
-        for &(ent_cb, idx) in 
-            codo_arrastrado.seleccion_bus.iter() 
+        for &(ent_cb, idx) in
+            codo_arrastrado.seleccion_bus.iter()
         {
             if let Ok(mut cb) = q_cables_bus.get_mut(ent_cb) {
                 let pto_ref = if idx > 0 {
@@ -1275,13 +1294,13 @@ pub fn mover_nodo_arrastrado(
                 } else {
                     None
                 };
-                if let Some(codo) = 
-                    cb.puntos_intermedios.get_mut(idx) 
+                if let Some(codo) =
+                    cb.puntos_intermedios.get_mut(idx)
                 {
                     if keys.pressed(KeyCode::KeyL) {
                         if let Some(base) = pto_ref {
                             *codo = ajustar_ortogonal_90(
-                                base, 
+                                base,
                                 pos_mundo
                             );
                         } else {
@@ -1309,13 +1328,13 @@ pub fn mover_nodo_arrastrado(
                     .map(|t| t.translation().truncate())
             };
 
-            if let Some(codo) = 
-                cable.puntos_intermedios.get_mut(idx) 
+            if let Some(codo) =
+                cable.puntos_intermedios.get_mut(idx)
             {
                 if keys.pressed(KeyCode::KeyL) {
                     if let Some(base) = pto_ref {
                         *codo = ajustar_ortogonal_90(
-                            base, 
+                            base,
                             pos_mundo
                         );
                     } else {
@@ -1330,19 +1349,20 @@ pub fn mover_nodo_arrastrado(
 }
 
 // =======================================================================
-// --- Bloque 5: Borrar Nodo, Codo, Cable/CableBus, Insertar Punto (P + Clic Der) o Abrir Menú ---
+// Fichero: src/raton.rs
+// Bloque: Bloque 5: Borrar Elementos con Clic Derecho, Insertar Codos y Menú
 // =======================================================================
 pub fn borrar_con_clic_derecho(
     buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
     q_camera: Query<
-        (&Camera, &GlobalTransform), 
+        (&Camera, &GlobalTransform),
         With<CamaraPrincipal>
     >,
     q_arrastrando: Query<Entity, With<Arrastrando>>,
     q_nodos: Query<
-        (Entity, &Transform, Option<&Seleccionado>), 
+        (Entity, &Transform, Option<&Seleccionado>),
         With<NodoLogico>
     >,
     mut consultas_cables_borrar: (
@@ -1409,7 +1429,7 @@ pub fn borrar_con_clic_derecho(
 
     if let Some(pos_pantalla) = window.cursor_position() {
         if let Ok(pos_mundo) = cam.viewport_to_world_2d(
-            cam_trf, 
+            cam_trf,
             pos_pantalla
         ) {
             if keys.pressed(KeyCode::KeyP) {
@@ -1425,8 +1445,8 @@ pub fn borrar_con_clic_derecho(
                         }
                         puntos.push(p_des);
 
-                        for (idx_seg, ventana_pts) in 
-                            puntos.windows(2).enumerate() 
+                        for (idx_seg, ventana_pts) in
+                            puntos.windows(2).enumerate()
                         {
                             let a = ventana_pts[0];
                             let b = ventana_pts[1];
@@ -1463,8 +1483,8 @@ pub fn borrar_con_clic_derecho(
                         }
                         puntos.push(trf_des.translation().truncate());
 
-                        for (idx_seg, ventana_pts) in 
-                            puntos.windows(2).enumerate() 
+                        for (idx_seg, ventana_pts) in
+                            puntos.windows(2).enumerate()
                         {
                             let a = ventana_pts[0];
                             let b = ventana_pts[1];

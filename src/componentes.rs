@@ -59,6 +59,17 @@ impl Default for DesplazamientoBarraChips {
     }
 }
 
+#[derive(Resource)]
+pub struct ModoEmulacion {
+    pub activa: bool,
+}
+
+impl Default for ModoEmulacion {
+    fn default() -> Self {
+        Self { activa: true }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ModoAjusteBarra {
     MoverHorizontal,
@@ -70,7 +81,6 @@ pub struct EstadoArrastreBarra {
     pub activo: Option<(BarraChip, ModoAjusteBarra)>,
 }
 
-// Controla el rectángulo de selección múltiple con arrastre de ratón izquierdo
 #[derive(Resource, Default)]
 pub struct CajaSeleccion {
     pub activa: bool,
@@ -445,6 +455,15 @@ pub struct BotonModoVhdl {
     pub x_min: f32,
     pub x_max: f32,
 }
+
+
+
+#[derive(Component)]
+pub struct BotonModoEmulacion {
+    pub x_min: f32,
+    pub x_max: f32,
+}
+
 
 #[derive(Component)]
 pub struct BotonAbrirSelectorChips {

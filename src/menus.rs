@@ -239,7 +239,7 @@ pub fn gestionar_clic_menu(
                                 num_hilos: 8,
                                 rotacion: 0,
                                 modo:
-                                    ModoDireccionBus::HaciaBus,
+                                ModoDireccionBus::HaciaBus,
                             },
                             &config,
                         );
@@ -396,9 +396,9 @@ pub fn abrir_menu_contextual(
                             Text2d::new(*etiqueta),
                             TextFont {
                                 font_size:
-                                    bevy::text::FontSize::Px(
-                                        14.0,
-                                    ),
+                                bevy::text::FontSize::Px(
+                                    14.0,
+                                ),
                                 ..default()
                             },
                             TextColor(Color::WHITE),
@@ -558,9 +558,9 @@ fn abrir_submenu(
                             Text2d::new(*etiqueta),
                             TextFont {
                                 font_size:
-                                    bevy::text::FontSize::Px(
-                                        14.0,
-                                    ),
+                                bevy::text::FontSize::Px(
+                                    14.0,
+                                ),
                                 ..default()
                             },
                             TextColor(Color::WHITE),
@@ -572,8 +572,8 @@ fn abrir_submenu(
 }
 
 // ==========================================
-// Bloque 4: Construcción de las Barras Flotantes UI
-//           (Inferior con Scroll, Copias y VHDL, y Superior)
+// Fichero: src/menus.rs
+// Bloque 4: Construcción de Barras UI y Selector de Chips
 // ==========================================
 pub fn reconstruir_barra_inferior_chips(
     commands: &mut Commands,
@@ -586,11 +586,10 @@ pub fn reconstruir_barra_inferior_chips(
         indice_inicio,
         1,
         false,
+        true,
     );
 }
-// ==========================================
-// Bloque 4: Función reconstruir_barra_inferior_con_estado
-// ==========================================
+
 pub fn reconstruir_barra_inferior_con_estado(
     commands: &mut Commands,
     q_barra_previa: &Query<
@@ -600,6 +599,7 @@ pub fn reconstruir_barra_inferior_con_estado(
     _indice_inicio: usize,
     cantidad_copias: usize,
     modo_vhdl: bool,
+    emulacion_activa: bool,
 ) {
     for ent in q_barra_previa.iter() {
         commands.entity(ent).despawn();
@@ -628,7 +628,6 @@ pub fn reconstruir_barra_inferior_con_estado(
         .with_children(|barra| {
             let mut cursor_x = 30.0;
 
-            // Botón [-] para restar copias
             let w_cant = 26.0;
             barra
                 .spawn((
@@ -636,7 +635,7 @@ pub fn reconstruir_barra_inferior_con_estado(
                         width: Val::Px(w_cant),
                         height: Val::Px(30.0),
                         justify_content:
-                            JustifyContent::Center,
+                        JustifyContent::Center,
                         align_items: AlignItems::Center,
                         ..default()
                     },
@@ -654,9 +653,9 @@ pub fn reconstruir_barra_inferior_con_estado(
                         Text::new("-"),
                         TextFont {
                             font_size:
-                                bevy::text::FontSize::Px(
-                                    15.0,
-                                ),
+                            bevy::text::FontSize::Px(
+                                15.0,
+                            ),
                             ..default()
                         },
                         TextColor(Color::WHITE),
@@ -664,7 +663,6 @@ pub fn reconstruir_barra_inferior_con_estado(
                 });
             cursor_x += w_cant + 8.0;
 
-            // Indicador de copias (1x, 2x, ...)
             let w_num = 28.0;
             barra
                 .spawn((
@@ -672,7 +670,7 @@ pub fn reconstruir_barra_inferior_con_estado(
                         width: Val::Px(w_num),
                         height: Val::Px(30.0),
                         justify_content:
-                            JustifyContent::Center,
+                        JustifyContent::Center,
                         align_items: AlignItems::Center,
                         ..default()
                     },
@@ -688,9 +686,9 @@ pub fn reconstruir_barra_inferior_con_estado(
                         )),
                         TextFont {
                             font_size:
-                                bevy::text::FontSize::Px(
-                                    12.5,
-                                ),
+                            bevy::text::FontSize::Px(
+                                12.5,
+                            ),
                             ..default()
                         },
                         TextColor(
@@ -700,14 +698,13 @@ pub fn reconstruir_barra_inferior_con_estado(
                 });
             cursor_x += w_num + 8.0;
 
-            // Botón [+] para sumar copias
             barra
                 .spawn((
                     Node {
                         width: Val::Px(w_cant),
                         height: Val::Px(30.0),
                         justify_content:
-                            JustifyContent::Center,
+                        JustifyContent::Center,
                         align_items: AlignItems::Center,
                         ..default()
                     },
@@ -725,9 +722,9 @@ pub fn reconstruir_barra_inferior_con_estado(
                         Text::new("+"),
                         TextFont {
                             font_size:
-                                bevy::text::FontSize::Px(
-                                    15.0,
-                                ),
+                            bevy::text::FontSize::Px(
+                                15.0,
+                            ),
                             ..default()
                         },
                         TextColor(Color::WHITE),
@@ -735,7 +732,6 @@ pub fn reconstruir_barra_inferior_con_estado(
                 });
             cursor_x += w_cant + 8.0;
 
-            // Botón único [CHIPS...] para abrir el selector
             let w_chips = 92.0;
             let col_chips = if modo_vhdl {
                 Color::srgb(0.65, 0.36, 0.12)
@@ -748,7 +744,7 @@ pub fn reconstruir_barra_inferior_con_estado(
                         width: Val::Px(w_chips),
                         height: Val::Px(30.0),
                         justify_content:
-                            JustifyContent::Center,
+                        JustifyContent::Center,
                         align_items: AlignItems::Center,
                         ..default()
                     },
@@ -763,9 +759,9 @@ pub fn reconstruir_barra_inferior_con_estado(
                         Text::new("CHIPS..."),
                         TextFont {
                             font_size:
-                                bevy::text::FontSize::Px(
-                                    12.5,
-                                ),
+                            bevy::text::FontSize::Px(
+                                12.5,
+                            ),
                             ..default()
                         },
                         TextColor(Color::WHITE),
@@ -773,7 +769,6 @@ pub fn reconstruir_barra_inferior_con_estado(
                 });
             cursor_x += w_chips + 8.0;
 
-            // Botón [VHDL] para activar/desactivar exportación
             let w_vhdl = 56.0;
             let col_vhdl = if modo_vhdl {
                 Color::srgb(0.80, 0.45, 0.12)
@@ -786,7 +781,7 @@ pub fn reconstruir_barra_inferior_con_estado(
                         width: Val::Px(w_vhdl),
                         height: Val::Px(30.0),
                         justify_content:
-                            JustifyContent::Center,
+                        JustifyContent::Center,
                         align_items: AlignItems::Center,
                         ..default()
                     },
@@ -801,9 +796,52 @@ pub fn reconstruir_barra_inferior_con_estado(
                         Text::new("VHDL"),
                         TextFont {
                             font_size:
-                                bevy::text::FontSize::Px(
-                                    12.5,
-                                ),
+                            bevy::text::FontSize::Px(
+                                12.5,
+                            ),
+                            ..default()
+                        },
+                        TextColor(Color::WHITE),
+                    ));
+                });
+            cursor_x += w_vhdl + 8.0;
+
+            let w_emu = 96.0;
+            let (texto_emu, col_emu) = if emulacion_activa {
+                (
+                    "EMULACION",
+                    Color::srgb(0.16, 0.48, 0.26),
+                )
+            } else {
+                (
+                    "EDICION",
+                    Color::srgb(0.58, 0.42, 0.12),
+                )
+            };
+            barra
+                .spawn((
+                    Node {
+                        width: Val::Px(w_emu),
+                        height: Val::Px(30.0),
+                        justify_content:
+                        JustifyContent::Center,
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                    BackgroundColor(col_emu),
+                    BotonModoEmulacion {
+                        x_min: cursor_x,
+                        x_max: cursor_x + w_emu,
+                    },
+                ))
+                .with_children(|b| {
+                    b.spawn((
+                        Text::new(texto_emu),
+                        TextFont {
+                            font_size:
+                            bevy::text::FontSize::Px(
+                                12.0,
+                            ),
                             ..default()
                         },
                         TextColor(Color::WHITE),
@@ -812,9 +850,6 @@ pub fn reconstruir_barra_inferior_con_estado(
         });
 }
 
-// ==========================================
-// Bloque 4: Función abrir_selector_chips
-// ==========================================
 pub fn abrir_selector_chips(
     commands: &mut Commands,
     _pos_camara: Vec2,
@@ -870,9 +905,9 @@ pub fn abrir_selector_chips(
                         Text::new(titulo),
                         TextFont {
                             font_size:
-                                bevy::text::FontSize::Px(
-                                    14.0,
-                                ),
+                            bevy::text::FontSize::Px(
+                                14.0,
+                            ),
                             ..default()
                         },
                         TextColor(Color::srgb(
@@ -888,9 +923,9 @@ pub fn abrir_selector_chips(
                     ),
                     TextFont {
                         font_size:
-                            bevy::text::FontSize::Px(
-                                13.0,
-                            ),
+                        bevy::text::FontSize::Px(
+                            13.0,
+                        ),
                         ..default()
                     },
                     TextColor(
@@ -901,7 +936,7 @@ pub fn abrir_selector_chips(
                 panel
                     .spawn(Node {
                         flex_direction:
-                            FlexDirection::Column,
+                        FlexDirection::Column,
                         row_gap: Val::Px(gap),
                         ..default()
                     })
@@ -912,7 +947,7 @@ pub fn abrir_selector_chips(
                             rejilla
                                 .spawn(Node {
                                     flex_direction:
-                                        FlexDirection::Row,
+                                    FlexDirection::Row,
                                     column_gap: Val::Px(gap),
                                     ..default()
                                 })
@@ -933,11 +968,11 @@ pub fn abrir_selector_chips(
 
                                         let cx = x_grid_izq
                                             + col as f32
-                                                * (w_btn + gap)
+                                            * (w_btn + gap)
                                             + w_btn / 2.0;
                                         let cy = y_grid_sup
                                             + fila as f32
-                                                * (h_btn + gap)
+                                            * (h_btn + gap)
                                             + h_btn / 2.0;
 
                                         f_ui.spawn((
@@ -949,9 +984,9 @@ pub fn abrir_selector_chips(
                                                     h_btn,
                                                 ),
                                                 justify_content:
-                                                    JustifyContent::Center,
+                                                JustifyContent::Center,
                                                 align_items:
-                                                    AlignItems::Center,
+                                                AlignItems::Center,
                                                 ..default()
                                             },
                                             BackgroundColor(
@@ -959,30 +994,30 @@ pub fn abrir_selector_chips(
                                             ),
                                             BotonElegirChipModal {
                                                 archivo_chp:
-                                                    ruta.clone(),
+                                                ruta.clone(),
                                                 centro_mundo:
-                                                    Vec2::new(
-                                                        cx, cy,
-                                                    ),
+                                                Vec2::new(
+                                                    cx, cy,
+                                                ),
                                             },
                                         ))
-                                        .with_children(|btn| {
-                                            btn.spawn((
-                                                Text::new(
-                                                    nombre,
-                                                ),
-                                                TextFont {
-                                                    font_size:
+                                            .with_children(|btn| {
+                                                btn.spawn((
+                                                    Text::new(
+                                                        nombre,
+                                                    ),
+                                                    TextFont {
+                                                        font_size:
                                                         bevy::text::FontSize::Px(
                                                             12.5,
                                                         ),
-                                                    ..default()
-                                                },
-                                                TextColor(
-                                                    Color::WHITE,
-                                                ),
-                                            ));
-                                        });
+                                                        ..default()
+                                                    },
+                                                    TextColor(
+                                                        Color::WHITE,
+                                                    ),
+                                                ));
+                                            });
                                     }
                                 });
                         }
@@ -990,6 +1025,7 @@ pub fn abrir_selector_chips(
             }
         });
 }
+
 pub fn reconstruir_barra_superior_inspeccion(
     commands: &mut Commands,
     q_barra_sup: &Query<
@@ -1051,7 +1087,7 @@ pub fn reconstruir_barra_superior_inspeccion(
                         width: Val::Px(160.0),
                         height: Val::Px(30.0),
                         justify_content:
-                            JustifyContent::Center,
+                        JustifyContent::Center,
                         align_items: AlignItems::Center,
                         ..default()
                     },
@@ -1065,7 +1101,7 @@ pub fn reconstruir_barra_superior_inspeccion(
                         Text::new("<< VOLVER AL CIRCUITO"),
                         TextFont {
                             font_size:
-                                bevy::text::FontSize::Px(12.0),
+                            bevy::text::FontSize::Px(12.0),
                             ..default()
                         },
                         TextColor(Color::WHITE),
@@ -1084,8 +1120,8 @@ pub fn reconstruir_barra_superior_inspeccion(
 }
 
 // ==========================================
-// Bloque 5: Interacción con las Barras Flotantes UI
-//           y Selector Modal de Chips
+// Fichero: src/menus.rs
+// Bloque 5: Interacción con las Barras Flotantes UI y Selector Modal
 // ==========================================
 pub fn gestionar_clic_barras_ui(
     buttons: Res<ButtonInput<MouseButton>>,
@@ -1098,6 +1134,7 @@ pub fn gestionar_clic_barras_ui(
     q_barra_inf: Query<Entity, With<BarraInferiorChips>>,
     q_selector_chips: Query<Entity, With<SelectorChips>>,
     mut scroll_barra: ResMut<DesplazamientoBarraChips>,
+    mut emulacion: ResMut<ModoEmulacion>,
     q_botones_ui: (
         Query<
             (&BotonAbrirSelectorChips, &mut BackgroundColor),
@@ -1105,6 +1142,7 @@ pub fn gestionar_clic_barras_ui(
                 Without<BotonVolverInspeccion>,
                 Without<BotonCantidadChips>,
                 Without<BotonModoVhdl>,
+                Without<BotonModoEmulacion>,
                 Without<BotonElegirChipModal>,
             ),
         >,
@@ -1115,6 +1153,7 @@ pub fn gestionar_clic_barras_ui(
                 Without<BotonAbrirSelectorChips>,
                 Without<BotonCantidadChips>,
                 Without<BotonModoVhdl>,
+                Without<BotonModoEmulacion>,
                 Without<BotonElegirChipModal>,
             ),
         >,
@@ -1124,6 +1163,7 @@ pub fn gestionar_clic_barras_ui(
                 Without<BotonAbrirSelectorChips>,
                 Without<BotonVolverInspeccion>,
                 Without<BotonModoVhdl>,
+                Without<BotonModoEmulacion>,
                 Without<BotonElegirChipModal>,
             ),
         >,
@@ -1133,6 +1173,17 @@ pub fn gestionar_clic_barras_ui(
                 Without<BotonAbrirSelectorChips>,
                 Without<BotonVolverInspeccion>,
                 Without<BotonCantidadChips>,
+                Without<BotonModoEmulacion>,
+                Without<BotonElegirChipModal>,
+            ),
+        >,
+        Query<
+            (&BotonModoEmulacion, &mut BackgroundColor),
+            (
+                Without<BotonAbrirSelectorChips>,
+                Without<BotonVolverInspeccion>,
+                Without<BotonCantidadChips>,
+                Without<BotonModoVhdl>,
                 Without<BotonElegirChipModal>,
             ),
         >,
@@ -1143,6 +1194,7 @@ pub fn gestionar_clic_barras_ui(
                 Without<BotonVolverInspeccion>,
                 Without<BotonCantidadChips>,
                 Without<BotonModoVhdl>,
+                Without<BotonModoEmulacion>,
             ),
         >,
     ),
@@ -1162,14 +1214,27 @@ pub fn gestionar_clic_barras_ui(
         mut q_boton_volver,
         mut q_botones_cant,
         mut q_boton_vhdl,
+        mut q_boton_emu,
         mut q_botones_modal,
     ) = q_botones_ui;
+
+    if keys.just_pressed(KeyCode::Tab) {
+        emulacion.activa = !emulacion.activa;
+        reconstruir_barra_inferior_con_estado(
+            &mut commands,
+            &q_barra_inf,
+            scroll_barra.indice_inicio,
+            scroll_barra.cantidad_copias,
+            scroll_barra.modo_vhdl,
+            emulacion.activa,
+        );
+        return;
+    }
 
     let Some(pos_cursor) = window.cursor_position() else {
         return;
     };
 
-    // 0. Si el selector modal de chips está abierto
     if let Ok(ent_sel) = q_selector_chips.single() {
         if keys.just_pressed(KeyCode::Escape) {
             commands.entity(ent_sel).despawn();
@@ -1240,12 +1305,12 @@ pub fn gestionar_clic_barras_ui(
                     let shift =
                         keys.pressed(KeyCode::ShiftLeft)
                             || keys
-                                .pressed(KeyCode::ShiftRight);
+                            .pressed(KeyCode::ShiftRight);
                     let ctrl =
                         keys.pressed(KeyCode::ControlLeft)
                             || keys.pressed(
-                                KeyCode::ControlRight,
-                            );
+                            KeyCode::ControlRight,
+                        );
                     let cantidad = if shift {
                         4
                     } else if ctrl {
@@ -1326,7 +1391,6 @@ pub fn gestionar_clic_barras_ui(
         pos_cursor.y >= (alto_ventana - 52.0)
             && pos_cursor.y <= (alto_ventana - 10.0);
 
-    // 1. Botones [-] y [+] de copias
     let mut cambio_cant = None;
     for (btn_c, mut color_c) in q_botones_cant.iter_mut() {
         let dentro_x = pos_cursor.x >= btn_c.x_min
@@ -1356,11 +1420,11 @@ pub fn gestionar_clic_barras_ui(
             scroll_barra.indice_inicio,
             scroll_barra.cantidad_copias,
             scroll_barra.modo_vhdl,
+            emulacion.activa,
         );
         return;
     }
 
-    // 2. Botón [VHDL]
     let mut toggle_vhdl = false;
     for (btn_v, mut color_v) in q_boton_vhdl.iter_mut() {
         let dentro_x = pos_cursor.x >= btn_v.x_min
@@ -1391,11 +1455,46 @@ pub fn gestionar_clic_barras_ui(
             scroll_barra.indice_inicio,
             scroll_barra.cantidad_copias,
             scroll_barra.modo_vhdl,
+            emulacion.activa,
         );
         return;
     }
 
-    // 3. Botón único [CHIPS...]
+    let mut toggle_emu = false;
+    for (btn_e, mut color_e) in q_boton_emu.iter_mut() {
+        let dentro_x = pos_cursor.x >= btn_e.x_min
+            && pos_cursor.x <= btn_e.x_max;
+        if dentro_franja_y && dentro_x {
+            if buttons.just_pressed(MouseButton::Left) {
+                toggle_emu = true;
+            }
+            *color_e = if emulacion.activa {
+                BackgroundColor(Color::srgb(0.22, 0.62, 0.34))
+            } else {
+                BackgroundColor(Color::srgb(0.75, 0.55, 0.16))
+            };
+        } else {
+            *color_e = if emulacion.activa {
+                BackgroundColor(Color::srgb(0.16, 0.48, 0.26))
+            } else {
+                BackgroundColor(Color::srgb(0.58, 0.42, 0.12))
+            };
+        }
+    }
+
+    if toggle_emu {
+        emulacion.activa = !emulacion.activa;
+        reconstruir_barra_inferior_con_estado(
+            &mut commands,
+            &q_barra_inf,
+            scroll_barra.indice_inicio,
+            scroll_barra.cantidad_copias,
+            scroll_barra.modo_vhdl,
+            emulacion.activa,
+        );
+        return;
+    }
+
     for (btn_ch, mut color_ch) in q_boton_chips.iter_mut() {
         let dentro_x = pos_cursor.x >= btn_ch.x_min
             && pos_cursor.x <= btn_ch.x_max;
