@@ -1379,11 +1379,6 @@ pub fn crear_chip_personalizado(
     (entidad_chip, salidas, entradas)
 }
 
-// ==========================================
-// Fichero: src/constructores.rs
-// Bloque: Bloque 10 (Función crear_conector_bus)
-// ==========================================
-// Constructor del Conector de Bus (N patillas a 25px, zona de agarre, punto rojo en Pin 0, giro 0..3, flecha y regulador +/-)
 pub fn crear_conector_bus(
     commands: &mut Commands,
     pos: Vec2,
@@ -1391,15 +1386,17 @@ pub fn crear_conector_bus(
     config: &ConfigApp,
 ) -> (Entity, Vec<Entity>, Vec<Entity>) {
     let n = datos_bus.num_hilos.clamp(2, 16);
-    let sep = config.sep_pines_chip; // 25.0px
+    let sep = config.sep_pines_chip;
     let alto_barra = (n as f32) * sep;
     let ancho_barra = 22.0;
     let inicio_y = (alto_barra / 2.0) - (sep * 0.5);
 
     let rot = datos_bus.rotacion % 4;
-    // Si está girado 180° (2) o 270° (3), invertimos el eje Y local para que el Pin 0 (punto rojo)
-    // siga quedando arriba/izquierda en pantalla y los cables no se crucen.
-    let signo_y = if rot == 2 || rot == 3 { -1.0 } else { 1.0 };
+    let signo_y = if rot == 2 || rot == 3 {
+        -1.0
+    } else {
+        1.0
+    };
 
     let angulo = (rot as f32) * std::f32::consts::FRAC_PI_2;
     let mut trf_padre = Transform::from_xyz(pos.x, pos.y, 1.0);
@@ -1411,150 +1408,171 @@ pub fn crear_conector_bus(
     let tipo_patilla = match datos_bus.modo {
         ModoDireccionBus::HaciaBus => TipoConector::Entrada,
         ModoDireccionBus::DesdeBus => TipoConector::Salida,
-        ModoDireccionBus::Bidireccional => TipoConector::Salida,
+        ModoDireccionBus::Bidireccional => {
+            TipoConector::Salida
+        }
     };
-    let es_bidireccional = 
+    let es_bidireccional =
         datos_bus.modo == ModoDireccionBus::Bidireccional;
 
-    let grosor_cuello = ((n as f32) * 2.0 + 4.0).clamp(12.0, 28.0);
-    let largo_cuello = 36.0;
-    let x_centro_cuello = ancho_barra / 2.0 + largo_cuello / 2.0;
+    let grosor_cuello =
+        ((n as f32) * 2.0 + 4.0).clamp(12.0, 28.0);
+    let largo_cuello = 39.0;
+    let x_centro_cuello =
+        ancho_barra / 2.0 + largo_cuello / 2.0;
     let x_fin_cuello = ancho_barra / 2.0 + largo_cuello;
 
-    let ent_padre = commands.spawn((
-        Sprite {
-            color: Color::srgb(0.12, 0.14, 0.18),
-            custom_size: Some(Vec2::new(ancho_barra, alto_barra)),
-            ..default()
-        },
-        trf_padre,
-        NodoLogico {
-            tipo: TipoPuerta::ConectorBus,
-        },
-        DatosConectorBus {
-            num_hilos: n,
-            rotacion: rot,
-            modo: datos_bus.modo,
-        },
-    ))
-    .id();
+    let ent_padre = commands
+        .spawn((
+            Sprite {
+                color: Color::srgb(0.12, 0.14, 0.18),
+                custom_size: Some(Vec2::new(
+                    ancho_barra,
+                    alto_barra,
+                )),
+                ..default()
+            },
+            trf_padre,
+            NodoLogico {
+                tipo: TipoPuerta::ConectorBus,
+            },
+            DatosConectorBus {
+                num_hilos: n,
+                rotacion: rot,
+                modo: datos_bus.modo,
+            },
+        ))
+        .id();
 
     commands.entity(ent_padre).with_children(|padre| {
-        // 1. Interior blanco del cuerpo rectangular
         padre.spawn((
             Sprite {
                 color: Color::srgb(0.95, 0.96, 0.98),
                 custom_size: Some(Vec2::new(
-                    ancho_barra - 4.0, 
-                    alto_barra - 4.0
+                    ancho_barra - 4.0,
+                    alto_barra - 4.0,
                 )),
                 ..default()
             },
             Transform::from_xyz(0.0, 0.0, 0.05),
         ));
 
-        // 1B. ZONA DE AGARRE DIFERENCIADA
         let alto_agarre = (alto_barra - 22.0).max(24.0);
-        padre.spawn((
-            Sprite {
-                color: Color::srgb(0.72, 0.78, 0.86),
-                custom_size: Some(Vec2::new(10.0, alto_agarre)),
-                ..default()
-            },
-            Transform::from_xyz(3.0, 0.0, 0.09),
-        ))
-        .with_children(|agarre| {
-            for dy in [-6.0f32, 0.0, 6.0] {
-                agarre.spawn((
-                    Sprite {
-                        color: Color::srgb(0.32, 0.38, 0.46),
-                        custom_size: Some(Vec2::new(6.0, 2.0)),
-                        ..default()
-                    },
-                    Transform::from_xyz(0.0, dy, 0.02),
-                ));
-            }
-        });
+        padre
+            .spawn((
+                Sprite {
+                    color: Color::srgb(0.72, 0.78, 0.86),
+                    custom_size: Some(Vec2::new(
+                        10.0,
+                        alto_agarre,
+                    )),
+                    ..default()
+                },
+                Transform::from_xyz(3.0, 0.0, 0.09),
+            ))
+            .with_children(|agarre| {
+                for dy in [-6.0f32, 0.0, 6.0] {
+                    agarre.spawn((
+                        Sprite {
+                            color: Color::srgb(
+                                0.32, 0.38, 0.46,
+                            ),
+                            custom_size: Some(Vec2::new(
+                                6.0, 2.0,
+                            )),
+                            ..default()
+                        },
+                        Transform::from_xyz(0.0, dy, 0.02),
+                    ));
+                }
+            });
 
-        // 2. Punto ROJO indicador del Hilo 1 (Pin 0) siempre en el extremo del Pin 0
         padre.spawn((
             Sprite {
                 color: Color::srgb(0.92, 0.15, 0.15),
                 custom_size: Some(Vec2::new(7.0, 7.0)),
                 ..default()
             },
-            Transform::from_xyz(3.0, inicio_y * signo_y, 0.15),
+            Transform::from_xyz(
+                3.0,
+                inicio_y * signo_y,
+                0.15,
+            ),
         ));
 
-        // 3. Las N patillas en el borde con paso de 25px
         for i in 0..n {
-            let y = (inicio_y - (i as f32 * sep)) * signo_y;
-            let pos_pin = Vec3::new(-ancho_barra / 2.0 - 4.0, y, 0.20);
+            let y =
+                (inicio_y - (i as f32 * sep)) * signo_y;
+            let pos_pin =
+                Vec3::new(-ancho_barra / 2.0 - 4.0, y, 0.20);
 
             if tipo_patilla == TipoConector::Entrada {
-                let e_in = padre.spawn((
-                    bundle_conector(
-                        pos_pin, 
-                        TipoConector::Entrada, 
-                        config
-                    ),
-                    PinEntrada(i),
-                ))
-                .with_children(|con| {
-                    poblar_interior_conector(
-                        con, 
-                        TipoConector::Entrada, 
-                        config
-                    );
-                })
-                .id();
+                let e_in = padre
+                    .spawn((
+                        bundle_conector(
+                            pos_pin,
+                            TipoConector::Entrada,
+                            config,
+                        ),
+                        PinEntrada(i),
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Entrada,
+                            config,
+                        );
+                    })
+                    .id();
                 entradas.push(e_in);
             } else if es_bidireccional {
-                let e_bi = padre.spawn((
-                    bundle_conector(
-                        pos_pin, 
-                        TipoConector::Salida, 
-                        config
-                    ),
-                    PinEntrada(i),
-                    PinSalida(i),
-                    ConectorBidireccional,
-                ))
-                .with_children(|con| {
-                    poblar_interior_conector(
-                        con, 
-                        TipoConector::Salida, 
-                        config
-                    );
-                })
-                .id();
+                let e_bi = padre
+                    .spawn((
+                        bundle_conector(
+                            pos_pin,
+                            TipoConector::Salida,
+                            config,
+                        ),
+                        PinEntrada(i),
+                        PinSalida(i),
+                        ConectorBidireccional,
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Salida,
+                            config,
+                        );
+                    })
+                    .id();
                 salidas.push(e_bi);
                 entradas.push(e_bi);
             } else {
-                let e_out = padre.spawn((
-                    bundle_conector(
-                        pos_pin, 
-                        TipoConector::Salida, 
-                        config
-                    ),
-                    PinSalida(i),
-                ))
-                .with_children(|con| {
-                    poblar_interior_conector(
-                        con, 
-                        TipoConector::Salida, 
-                        config
-                    );
-                })
-                .id();
+                let e_out = padre
+                    .spawn((
+                        bundle_conector(
+                            pos_pin,
+                            TipoConector::Salida,
+                            config,
+                        ),
+                        PinSalida(i),
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Salida,
+                            config,
+                        );
+                    })
+                    .id();
                 salidas.push(e_out);
             }
         }
 
-        // 4. Cuello negro de salida hacia el Bus (con flecha de dirección)
-        let mut trf_texto_flecha = Transform::from_xyz(-3.0, 0.0, 0.20);
+        let mut trf_texto_flecha =
+            Transform::from_xyz(-3.0, 0.0, 0.20);
         if rot == 2 {
-            trf_texto_flecha.rotation = 
+            trf_texto_flecha.rotation =
                 Quat::from_rotation_z(std::f32::consts::PI);
         }
         let txt_flecha = if rot == 2 {
@@ -1567,57 +1585,70 @@ pub fn crear_conector_bus(
             datos_bus.modo.texto_flecha()
         };
 
-        padre.spawn((
-            Sprite {
-                color: Color::srgb(0.10, 0.12, 0.15),
-                custom_size: Some(Vec2::new(
-                    largo_cuello, 
-                    grosor_cuello
-                )),
-                ..default()
-            },
-            Transform::from_xyz(x_centro_cuello, 0.0, 0.08),
-            ControlFlechaBus {
-                nodo_padre: ent_padre,
-            },
-        ))
-        .with_children(|cuello| {
-            cuello.spawn((
-                Text2d::new(txt_flecha),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(13.0),
+        padre
+            .spawn((
+                Sprite {
+                    color: Color::srgb(0.10, 0.12, 0.15),
+                    custom_size: Some(Vec2::new(
+                        largo_cuello,
+                        grosor_cuello,
+                    )),
                     ..default()
                 },
-                TextColor(Color::srgb(0.95, 0.85, 0.25)),
-                trf_texto_flecha,
-            ));
-        });
+                Transform::from_xyz(
+                    x_centro_cuello,
+                    0.0,
+                    0.08,
+                ),
+                ControlFlechaBus {
+                    nodo_padre: ent_padre,
+                },
+            ))
+            .with_children(|cuello| {
+                cuello.spawn((
+                    Text2d::new(txt_flecha),
+                    TextFont {
+                        font_size:
+                        bevy::text::FontSize::Px(13.0),
+                        ..default()
+                    },
+                    TextColor(Color::srgb(
+                        0.95, 0.85, 0.25,
+                    )),
+                    trf_texto_flecha,
+                ));
+            });
 
-        // 5. Regulador interactivo [+] y [-]
         let y_reg = (grosor_cuello / 2.0 + 11.0) * signo_y;
-        padre.spawn((
-            Sprite {
-                color: Color::srgb(0.20, 0.45, 0.30),
-                custom_size: Some(Vec2::new(14.0, 14.0)),
-                ..default()
-            },
-            Transform::from_xyz(x_centro_cuello + 5.0, y_reg, 0.25),
-            BotonReguladorBus {
-                nodo_padre: ent_padre,
-                delta: 1,
-            },
-        ))
-        .with_children(|b| {
-            b.spawn((
-                Text2d::new("+"),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(13.0),
+        padre
+            .spawn((
+                Sprite {
+                    color: Color::srgb(0.20, 0.45, 0.30),
+                    custom_size: Some(Vec2::new(14.0, 14.0)),
                     ..default()
                 },
-                TextColor(Color::WHITE),
-                Transform::from_xyz(0.0, 0.0, 0.1),
-            ));
-        });
+                Transform::from_xyz(
+                    x_centro_cuello + 5.0,
+                    y_reg,
+                    0.25,
+                ),
+                BotonReguladorBus {
+                    nodo_padre: ent_padre,
+                    delta: 1,
+                },
+            ))
+            .with_children(|b| {
+                b.spawn((
+                    Text2d::new("+"),
+                    TextFont {
+                        font_size:
+                        bevy::text::FontSize::Px(13.0),
+                        ..default()
+                    },
+                    TextColor(Color::WHITE),
+                    Transform::from_xyz(0.0, 0.0, 0.1),
+                ));
+            });
 
         padre.spawn((
             Text2d::new(format!("{}", n)),
@@ -1626,63 +1657,83 @@ pub fn crear_conector_bus(
                 ..default()
             },
             TextColor(Color::srgb(0.15, 0.20, 0.30)),
-            Transform::from_xyz(x_centro_cuello - 9.0, y_reg, 0.25),
+            Transform::from_xyz(
+                x_centro_cuello - 9.0,
+                y_reg,
+                0.25,
+            ),
         ));
 
-        padre.spawn((
-            Sprite {
-                color: Color::srgb(0.50, 0.22, 0.22),
-                custom_size: Some(Vec2::new(14.0, 14.0)),
-                ..default()
-            },
-            Transform::from_xyz(x_centro_cuello + 5.0, -y_reg, 0.25),
-            BotonReguladorBus {
-                nodo_padre: ent_padre,
-                delta: -1,
-            },
-        ))
-        .with_children(|b| {
-            b.spawn((
-                Text2d::new("-"),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(13.0),
-                    ..default()
-                },
-                TextColor(Color::WHITE),
-                Transform::from_xyz(0.0, 0.0, 0.1),
-            ));
-        });
-
-        // 6. Anillo circular de conexión al tronco del Bus
-        padre.spawn((
-            Sprite {
-                color: Color::srgb(0.10, 0.12, 0.15),
-                custom_size: Some(Vec2::new(16.0, 16.0)),
-                ..default()
-            },
-            Transform::from_xyz(x_fin_cuello, 0.0, 0.22),
-            PuertoTroncoBus {
-                nodo_padre: ent_padre,
-            },
-        ))
-        .with_children(|puerto| {
-            puerto.spawn((
+        padre
+            .spawn((
                 Sprite {
-                    color: Color::WHITE,
-                    custom_size: Some(Vec2::new(10.0, 10.0)),
+                    color: Color::srgb(0.50, 0.22, 0.22),
+                    custom_size: Some(Vec2::new(14.0, 14.0)),
                     ..default()
                 },
-                Transform::from_xyz(0.0, 0.0, 0.05),
-            ));
-            puerto.spawn((
+                Transform::from_xyz(
+                    x_centro_cuello + 5.0,
+                    -y_reg,
+                    0.25,
+                ),
+                BotonReguladorBus {
+                    nodo_padre: ent_padre,
+                    delta: -1,
+                },
+            ))
+            .with_children(|b| {
+                b.spawn((
+                    Text2d::new("-"),
+                    TextFont {
+                        font_size:
+                        bevy::text::FontSize::Px(13.0),
+                        ..default()
+                    },
+                    TextColor(Color::WHITE),
+                    Transform::from_xyz(0.0, 0.0, 0.1),
+                ));
+            });
+
+        padre
+            .spawn((
                 Sprite {
                     color: Color::srgb(0.10, 0.12, 0.15),
-                    custom_size: Some(Vec2::new(5.0, 5.0)),
+                    custom_size: Some(Vec2::new(16.0, 16.0)),
                     ..default()
                 },
-                Transform::from_xyz(0.0, 0.0, 0.10),
-            ));
-        });
+                Transform::from_xyz(
+                    x_fin_cuello,
+                    0.0,
+                    0.22,
+                ),
+                PuertoTroncoBus {
+                    nodo_padre: ent_padre,
+                },
+            ))
+            .with_children(|puerto| {
+                puerto.spawn((
+                    Sprite {
+                        color: Color::WHITE,
+                        custom_size: Some(Vec2::new(
+                            10.0, 10.0,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(0.0, 0.0, 0.05),
+                ));
+                puerto.spawn((
+                    Sprite {
+                        color: Color::srgb(
+                            0.10, 0.12, 0.15,
+                        ),
+                        custom_size: Some(Vec2::new(
+                            5.0, 5.0,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(0.0, 0.0, 0.10),
+                ));
+            });
     });
 
     (ent_padre, salidas, entradas)

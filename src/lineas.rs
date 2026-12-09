@@ -219,18 +219,23 @@ pub fn dibuja_linea_temporal(
     }
 }
 
+
 // ==========================================
 // Fichero: src/lineas.rs
-// Bloque: Bloque 4: Renderizado de Cables Permanentes, Buses Multicolor (Recortados bajo Menús y Diálogos) y Selección
+// Bloque 4: Renderizado de Cables Permanentes,
+// Buses Multicolor (Recortados bajo Menús y
+// Diálogos) y Selección
 // ==========================================
 fn punto_dentro_de_menus(
     p: Vec2,
     rects_menu: &[(Vec2, Vec2)],
 ) -> bool {
     for &(centro, semitam) in rects_menu.iter() {
-        if (p.x - centro.x).abs() <= semitam.x
-            && (p.y - centro.y).abs() <= semitam.y
-        {
+        let dentro_x =
+            (p.x - centro.x).abs() <= semitam.x;
+        let dentro_y =
+            (p.y - centro.y).abs() <= semitam.y;
+        if dentro_x && dentro_y {
             return true;
         }
     }
@@ -265,9 +270,14 @@ fn trazar_segmento_sin_tapar_menu(
 pub fn dibuja_cables_permanentes(
     q_cables: Query<&Cable>,
     q_cables_bus: Query<&CableBus>,
-    q_puertos_bus: Query<(&GlobalTransform, &PuertoTroncoBus)>,
+    q_puertos_bus: Query<
+        (&GlobalTransform, &PuertoTroncoBus),
+    >,
     q_conectores: Query<(&GlobalTransform, &ValorSeñal)>,
-    q_seleccionados: Query<&Transform, With<Seleccionado>>,
+    q_seleccionados: Query<
+        &Transform,
+        With<Seleccionado>,
+    >,
     q_menus_activos: Query<
         (&Transform, &Sprite),
         Or<(
@@ -290,15 +300,19 @@ pub fn dibuja_cables_permanentes(
         let semitam = tam * 0.5 + Vec2::splat(4.0);
         rects_menu.push((
             trf_m.translation.truncate(),
-            semitam
+            semitam,
         ));
     }
 
     for cable in q_cables.iter() {
-        let Ok((trf_ori, val_ori)) = q_conectores.get(cable.origen) else {
+        let Ok((trf_ori, val_ori)) =
+            q_conectores.get(cable.origen)
+        else {
             continue;
         };
-        let Ok((trf_des, _)) = q_conectores.get(cable.destino) else {
+        let Ok((trf_des, _)) =
+            q_conectores.get(cable.destino)
+        else {
             continue;
         };
 
@@ -309,7 +323,7 @@ pub fn dibuja_cables_permanentes(
         };
 
         let mut puntos = Vec::with_capacity(
-            cable.puntos_intermedios.len() + 2
+            cable.puntos_intermedios.len() + 2,
         );
         puntos.push(trf_ori.translation().truncate());
         for &codo in cable.puntos_intermedios.iter() {
@@ -339,22 +353,38 @@ pub fn dibuja_cables_permanentes(
         let mut pos_des = None;
         for (g_trf, p) in q_puertos_bus.iter() {
             if p.nodo_padre == cb.origen_nodo {
-                pos_ori = Some(g_trf.translation().truncate());
+                pos_ori = Some(
+                    g_trf.translation().truncate(),
+                );
             }
             if p.nodo_padre == cb.destino_nodo {
-                pos_des = Some(g_trf.translation().truncate());
+                pos_des = Some(
+                    g_trf.translation().truncate(),
+                );
             }
         }
 
         if let (Some(p_a), Some(p_b)) = (pos_ori, pos_des) {
             let mut puntos = Vec::with_capacity(
-                cb.puntos_intermedios.len() + 2
+                cb.puntos_intermedios.len() + 2,
             );
             puntos.push(p_a);
             for &codo in cb.puntos_intermedios.iter() {
                 puntos.push(codo);
             }
             puntos.push(p_b);
+
+            for idx in 1..puntos.len() {
+                let prev = puntos[idx - 1];
+                let curr = puntos[idx];
+                let dx = (curr.x - prev.x).abs();
+                let dy = (curr.y - prev.y).abs();
+                if dx < 4.0 && dy >= 4.0 {
+                    puntos[idx].x = prev.x;
+                } else if dy < 4.0 && dx >= 4.0 {
+                    puntos[idx].y = prev.y;
+                }
+            }
 
             if rects_menu.is_empty() {
                 dibujar_cinta_bus(
@@ -367,13 +397,17 @@ pub fn dibuja_cables_permanentes(
             } else {
                 let n = cb.num_hilos.max(2);
                 let paso_hilo = 2.0f32;
-                let semiancho = ((n - 1) as f32 * paso_hilo) / 2.0;
-                let col_borde_bus = Color::srgb(0.08, 0.10, 0.14);
+                let semiancho =
+                    ((n - 1) as f32 * paso_hilo) / 2.0;
+                let col_borde_bus =
+                    Color::srgb(0.08, 0.10, 0.14);
 
                 for ventana in puntos.windows(2) {
                     let a = ventana[0];
                     let b = ventana[1];
-                    let Some(perp) = perpendicular_estable(a, b) else {
+                    let Some(perp) =
+                        perpendicular_estable(a, b)
+                    else {
                         continue;
                     };
                     let off_ext = perp * (semiancho + 2.2);
@@ -392,7 +426,8 @@ pub fn dibuja_cables_permanentes(
                         &rects_menu,
                     );
                     for i in 0..n {
-                        let desp = semiancho - (i as f32 * paso_hilo);
+                        let desp = semiancho
+                            - (i as f32 * paso_hilo);
                         let off_i = perp * desp;
                         let bit_activo = cb
                             .estados
@@ -424,14 +459,16 @@ pub fn dibuja_cables_permanentes(
             gizmos.rect_2d(
                 c,
                 Vec2::new(92.0, 56.0),
-                col_sel
+                col_sel,
             );
         }
     }
 
     if caja_sel.activa {
-        let centro = (caja_sel.inicio + caja_sel.actual) / 2.0;
-        let tam = (caja_sel.actual - caja_sel.inicio).abs();
+        let centro =
+            (caja_sel.inicio + caja_sel.actual) / 2.0;
+        let tam =
+            (caja_sel.actual - caja_sel.inicio).abs();
         gizmos.rect_2d(centro, tam, col_sel);
     }
 }
