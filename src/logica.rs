@@ -2,7 +2,16 @@
 // Fichero: src/logica.rs
 // ==========================================
 
-// --- Bloque 1: Importaciones y Temporizador de Relojes ---
+// ==========================================
+// Fichero: src/logica.rs
+// Bloque 1: Importaciones y Temporizador de Relojes
+// ==========================================
+use std::collections::HashMap;
+use std::hash::Hash;
+use std::hash::Hasher;
+use std::sync::Arc;
+use std::sync::Mutex;
+use std::sync::OnceLock;
 use bevy::prelude::*;
 use crate::componentes::*;
 use crate::configuracion::ConfigApp;
@@ -16,7 +25,10 @@ pub fn actualizar_relojes(
     let dt = time.delta_secs();
 
     for (mut reloj, mut sprite) in q_relojes.iter_mut() {
-        let f = freqs.get(reloj.indice_frec).copied().unwrap_or(0.0);
+        let f = freqs
+            .get(reloj.indice_frec)
+            .copied()
+            .unwrap_or(0.0);
         if f <= 0.0 {
             reloj.estado = false;
             sprite.color = config.col_estado_0;
@@ -40,7 +52,7 @@ pub fn actualizar_relojes(
 
 // ==========================================
 // Fichero: src/logica.rs
-// Bloque: Bloque 2: Propagación de Señales y Redes de Bus Multipunto
+// Bloque 2: Propagación de Señales y Redes de Bus Multipunto
 // ==========================================
 pub fn limpiar_cables_huerfanos(
     q_cables: Query<(Entity, &Cable)>,
@@ -50,17 +62,17 @@ pub fn limpiar_cables_huerfanos(
     mut commands: Commands,
 ) {
     for (ent_cable, cable) in q_cables.iter() {
-        if !q_conectores.contains(cable.origen) 
-            || !q_conectores.contains(cable.destino) 
-        {
+        let orig_ok = q_conectores.contains(cable.origen);
+        let dest_ok = q_conectores.contains(cable.destino);
+        if !orig_ok || !dest_ok {
             commands.entity(ent_cable).despawn();
         }
     }
 
     for (ent_cb, cb) in q_cables_bus.iter() {
-        if !q_nodos.contains(cb.origen_nodo) 
-            || !q_nodos.contains(cb.destino_nodo) 
-        {
+        let orig_ok = q_nodos.contains(cb.origen_nodo);
+        let dest_ok = q_nodos.contains(cb.destino_nodo);
+        if !orig_ok || !dest_ok {
             commands.entity(ent_cb).despawn();
         }
     }
@@ -73,7 +85,7 @@ pub fn propagar_cables(
     q_pines_in: Query<&PinEntrada>,
     q_pines_out: Query<&PinSalida>,
     mut q_conectores: Query<(
-        &TipoConector, 
+        &TipoConector,
         &mut ValorSeñal,
         Option<&ConectorBidireccional>,
     )>,
@@ -89,7 +101,9 @@ pub fn propagar_cables(
     //     para que no retengan el estado '1' de fotogramas anteriores
     for (_, _, hijos) in q_nodos_bus.iter() {
         for hijo in hijos.iter() {
-            if let Ok((_, mut val_pin, _)) = q_conectores.get_mut(hijo) {
+            if let Ok((_, mut val_pin, _)) =
+                q_conectores.get_mut(hijo)
+            {
                 val_pin.0 = false;
             }
         }
@@ -110,16 +124,16 @@ pub fn propagar_cables(
             .map(|(_, v, _)| v.0)
             .unwrap_or(false);
 
-        if let Ok((_, mut val_destino, _)) = 
-            q_conectores.get_mut(cable.destino) 
+        if let Ok((_, mut val_destino, _)) =
+            q_conectores.get_mut(cable.destino)
         {
             val_destino.0 |= valor_origen;
         }
     }
 
     // 3. Recolectar las N señales que cada Conector de Bus inyecta al Bus (Modo "->" o "<->")
-    let mut mapa_aportacion: std::collections::HashMap<Entity, Vec<bool>> = 
-        std::collections::HashMap::new();
+    let mut mapa_aportacion: HashMap<Entity, Vec<bool>> =
+        HashMap::new();
 
     for (ent_bus, datos_b, hijos) in q_nodos_bus.iter() {
         let n = datos_b.num_hilos.max(2);
@@ -161,14 +175,17 @@ pub fn propagar_cables(
                 combinado[i] = va || vb;
             }
 
-            mapa_aportacion.insert(cb.origen_nodo, combinado.clone());
+            mapa_aportacion
+                .insert(cb.origen_nodo, combinado.clone());
             mapa_aportacion.insert(cb.destino_nodo, combinado);
         }
     }
 
     // 5. Actualizar los colores verde/rojo de cada CableBus y volcar a las patillas de salida ("<-" y "<->")
     for mut cb in q_cables_bus.iter_mut() {
-        if let Some(estados_red) = mapa_aportacion.get(&cb.origen_nodo) {
+        if let Some(estados_red) =
+            mapa_aportacion.get(&cb.origen_nodo)
+        {
             cb.estados = estados_red.clone();
         }
     }
@@ -177,7 +194,8 @@ pub fn propagar_cables(
         if datos_b.modo == ModoDireccionBus::HaciaBus {
             continue;
         }
-        let Some(estados_red) = mapa_aportacion.get(&ent_bus) else {
+        let Some(estados_red) = mapa_aportacion.get(&ent_bus)
+        else {
             continue;
         };
         for hijo in hijos.iter() {
@@ -186,7 +204,9 @@ pub fn propagar_cables(
                     .get(pin_out.0)
                     .copied()
                     .unwrap_or(false);
-                if let Ok((_, mut val_pin, _)) = q_conectores.get_mut(hijo) {
+                if let Ok((_, mut val_pin, _)) =
+                    q_conectores.get_mut(hijo)
+                {
                     val_pin.0 |= bit;
                 }
             }
@@ -200,8 +220,8 @@ pub fn propagar_cables(
             .map(|(_, v, _)| v.0)
             .unwrap_or(false);
 
-        if let Ok((_, mut val_destino, _)) = 
-            q_conectores.get_mut(cable.destino) 
+        if let Ok((_, mut val_destino, _)) =
+            q_conectores.get_mut(cable.destino)
         {
             val_destino.0 |= valor_origen;
         }
@@ -210,12 +230,12 @@ pub fn propagar_cables(
 
 // ==========================================
 // Fichero: src/logica.rs
-// Bloque: Bloque 3: Evaluación de Puertas Lógicas, Tri-State, Displays y Chips
+// Bloque 3: Evaluación de Puertas Lógicas, Tri-State, Displays y Chips
 // ==========================================
 pub fn evaluar_puertas(
     mut q_puertas: Query<
-        (Entity, &NodoLogico, Option<&mut InstanciaChip>), 
-        With<NodoLogico>
+        (Entity, &NodoLogico, Option<&mut InstanciaChip>),
+        With<NodoLogico>,
     >,
     q_children: Query<&Children>,
     q_botones: Query<&BotonInterruptor>,
@@ -224,22 +244,24 @@ pub fn evaluar_puertas(
     q_pines_out: Query<&PinSalida>,
     mut q_conectores: Query<(&TipoConector, &mut ValorSeñal)>,
     mut q_leds: Query<
-        &mut Sprite, 
+        &mut Sprite,
         (
-            With<IndicadorLed>, 
-            Without<TipoConector>, 
-            Without<SegmentoDisplay>
-        )
+            With<IndicadorLed>,
+            Without<TipoConector>,
+            Without<SegmentoDisplay>,
+        ),
     >,
     mut q_segmentos: Query<
         (&SegmentoDisplay, &mut Sprite),
-        (Without<TipoConector>, Without<IndicadorLed>)
+        (Without<TipoConector>, Without<IndicadorLed>),
     >,
     config: Res<ConfigApp>,
 ) {
-    for (entidad_puerta, puerta, opt_chip) in q_puertas.iter_mut() {
-        let Ok(hijos) = q_children.get(entidad_puerta) else { 
-            continue; 
+    for (entidad_puerta, puerta, opt_chip) in
+        q_puertas.iter_mut()
+    {
+        let Ok(hijos) = q_children.get(entidad_puerta) else {
+            continue;
         };
 
         let mut valores_entradas = Vec::new();
@@ -255,8 +277,10 @@ pub fn evaluar_puertas(
                     TipoConector::Entrada => {
                         valores_entradas.push(val.0);
                         if let Ok(pin) = q_pines_in.get(hijo) {
-                            if pin.0 >= entradas_ordenadas.len() {
-                                entradas_ordenadas.resize(pin.0 + 1, false);
+                            if pin.0 >= entradas_ordenadas.len()
+                            {
+                                entradas_ordenadas
+                                    .resize(pin.0 + 1, false);
                             }
                             entradas_ordenadas[pin.0] = val.0;
                         }
@@ -282,9 +306,9 @@ pub fn evaluar_puertas(
 
         if puerta.tipo == TipoPuerta::Chip {
             if let Some(mut chip) = opt_chip {
-                let InstanciaChip { 
-                    ref datos, 
-                    ref mut memoria 
+                let InstanciaChip {
+                    ref datos,
+                    ref mut memoria,
                 } = *chip;
 
                 let resultados_chip = simular_red_chip(
@@ -303,8 +327,8 @@ pub fn evaluar_puertas(
                         .copied()
                         .unwrap_or(false);
 
-                    if let Ok((_, mut val_salida)) = 
-                        q_conectores.get_mut(id_salida) 
+                    if let Ok((_, mut val_salida)) =
+                        q_conectores.get_mut(id_salida)
                     {
                         val_salida.0 = val_pin;
                     }
@@ -319,21 +343,18 @@ pub fn evaluar_puertas(
 
         let resultado = match puerta.tipo {
             TipoPuerta::And => {
-                !valores_entradas.is_empty() 
+                !valores_entradas.is_empty()
                     && valores_entradas.iter().all(|&v| v)
             }
             TipoPuerta::Or => {
                 valores_entradas.iter().any(|&v| v)
             }
-            TipoPuerta::Not => {
-                !valores_entradas.first().copied().unwrap_or(false)
-            }
-            TipoPuerta::Nand => {
-                !(
-                    !valores_entradas.is_empty() 
-                        && valores_entradas.iter().all(|&v| v)
-                )
-            }
+            TipoPuerta::Not => !valores_entradas
+                .first()
+                .copied()
+                .unwrap_or(false),
+            TipoPuerta::Nand => !( !valores_entradas.is_empty()
+                && valores_entradas.iter().all(|&v| v) ),
             TipoPuerta::Nor => {
                 !valores_entradas.iter().any(|&v| v)
             }
@@ -357,28 +378,30 @@ pub fn evaluar_puertas(
             TipoPuerta::Interruptor | TipoPuerta::Reloj => {
                 estado_emisor
             }
-            TipoPuerta::Led => {
-                valores_entradas.first().copied().unwrap_or(false)
-            }
-            TipoPuerta::Display7Seg 
-            | TipoPuerta::Display4Bits 
+            TipoPuerta::Led => valores_entradas
+                .first()
+                .copied()
+                .unwrap_or(false),
+            TipoPuerta::Display7Seg
+            | TipoPuerta::Display4Bits
             | TipoPuerta::ConectorBus
-            | TipoPuerta::Chip => {
-                false
-            }
+            | TipoPuerta::Chip => false,
         };
 
         for id_salida in salidas {
-            if let Ok((_, mut val_salida)) = q_conectores.get_mut(id_salida) {
+            if let Ok((_, mut val_salida)) =
+                q_conectores.get_mut(id_salida)
+            {
                 val_salida.0 = resultado;
             }
         }
 
-        let estado_indicador = if puerta.tipo == TipoPuerta::TriState {
-            entradas_ordenadas[0]
-        } else {
-            resultado
-        };
+        let estado_indicador =
+            if puerta.tipo == TipoPuerta::TriState {
+                entradas_ordenadas[0]
+            } else {
+                resultado
+            };
 
         for id_led in leds {
             if let Ok(mut sprite_led) = q_leds.get_mut(id_led) {
@@ -404,10 +427,18 @@ pub fn evaluar_puertas(
                 ],
                 TipoPuerta::Display4Bits => {
                     let mut valor_hex = 0u8;
-                    if entradas_ordenadas[0] { valor_hex += 8; }
-                    if entradas_ordenadas[1] { valor_hex += 4; }
-                    if entradas_ordenadas[2] { valor_hex += 2; }
-                    if entradas_ordenadas[3] { valor_hex += 1; }
+                    if entradas_ordenadas[0] {
+                        valor_hex += 8;
+                    }
+                    if entradas_ordenadas[1] {
+                        valor_hex += 4;
+                    }
+                    if entradas_ordenadas[2] {
+                        valor_hex += 2;
+                    }
+                    if entradas_ordenadas[3] {
+                        valor_hex += 1;
+                    }
                     let seg7 = decodificar_hex_7seg(valor_hex);
                     [
                         seg7[0], seg7[1], seg7[2], seg7[3],
@@ -419,8 +450,8 @@ pub fn evaluar_puertas(
 
             let col_apagado = Color::srgb(0.18, 0.18, 0.20);
             for id_seg in segmentos {
-                if let Ok((seg_idx, mut sprite_seg)) = 
-                    q_segmentos.get_mut(id_seg) 
+                if let Ok((seg_idx, mut sprite_seg)) =
+                    q_segmentos.get_mut(id_seg)
                 {
                     if seg_idx.0 < 8 && mascara_seg[seg_idx.0] {
                         sprite_seg.color = config.col_estado_1;
@@ -436,8 +467,175 @@ pub fn evaluar_puertas(
 
 // ==========================================
 // Fichero: src/logica.rs
-// Bloque: Bloque 4: Simulación Recursiva con Memoria Persistente, Tri-State y Buses Internos
+// Bloque 4: Compilación Interna en Memoria y Simulación Recursiva
 // ==========================================
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TipoNodoCompilado {
+    And,
+    Or,
+    Not,
+    Nand,
+    Nor,
+    Xor,
+    Xnor,
+    TriState,
+    Led,
+    Bus { num_hilos: usize, modo_u8: u8 },
+    SubChip,
+    Otro,
+}
+
+#[derive(Clone, Copy)]
+struct ConexionEntrante {
+    orig: usize,
+    pin_out: usize,
+    pin_in: usize,
+}
+
+struct ChipCompilado {
+    tipos: Vec<TipoNodoCompilado>,
+    entrantes_por_nodo: Vec<Vec<ConexionEntrante>>,
+    indices_bus: Vec<usize>,
+    es_pin_entrada: Vec<bool>,
+}
+
+static CACHE_CHIPS_COMPILADOS: OnceLock<
+    Mutex<HashMap<u64, Arc<ChipCompilado>>>,
+> = OnceLock::new();
+
+fn cache_chips() -> &'static Mutex<HashMap<u64, Arc<ChipCompilado>>> {
+    CACHE_CHIPS_COMPILADOS
+        .get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn huella_datos_chip(datos: &DatosChip) -> u64 {
+    let mut hasher =
+        std::collections::hash_map::DefaultHasher::new();
+    datos.nombre.hash(&mut hasher);
+    datos.nodos.len().hash(&mut hasher);
+    datos.cables.len().hash(&mut hasher);
+    datos.cables_bus.len().hash(&mut hasher);
+    datos.pines_entrada.len().hash(&mut hasher);
+    datos.pines_salida.len().hash(&mut hasher);
+    hasher.finish()
+}
+
+fn clasificar_cod_tipo(
+    cod: &str,
+    tiene_subchip: bool,
+) -> TipoNodoCompilado {
+    if tiene_subchip {
+        return TipoNodoCompilado::SubChip;
+    }
+    if let Some(cfg_bus) = cod.strip_prefix("BUS:") {
+        let mut partes = cfg_bus.split(':');
+        let num_hilos = partes
+            .next()
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(8)
+            .max(2);
+        let _rotacion = partes.next();
+        let modo_u8 = partes
+            .next()
+            .and_then(|s| s.parse::<u8>().ok())
+            .unwrap_or(0);
+        return TipoNodoCompilado::Bus { num_hilos, modo_u8 };
+    }
+    match cod {
+        "AND" => TipoNodoCompilado::And,
+        "OR" => TipoNodoCompilado::Or,
+        "NOT" => TipoNodoCompilado::Not,
+        "NAND" => TipoNodoCompilado::Nand,
+        "NOR" => TipoNodoCompilado::Nor,
+        "XOR" => TipoNodoCompilado::Xor,
+        "XNOR" => TipoNodoCompilado::Xnor,
+        "TRI" => TipoNodoCompilado::TriState,
+        "LED" => TipoNodoCompilado::Led,
+        _ => TipoNodoCompilado::Otro,
+    }
+}
+
+fn compilar_chip(datos: &DatosChip) -> ChipCompilado {
+    let n_nodos = datos.nodos.len();
+    let mut tipos = Vec::with_capacity(n_nodos);
+    let mut indices_bus = Vec::new();
+    let mut es_pin_entrada = vec![false; n_nodos];
+
+    for &idx_in in datos.pines_entrada.iter() {
+        if idx_in < n_nodos {
+            es_pin_entrada[idx_in] = true;
+        }
+    }
+
+    for (i, nodo) in datos.nodos.iter().enumerate() {
+        let tipo = clasificar_cod_tipo(
+            nodo.cod_tipo.as_str(),
+            nodo.sub_chip.is_some(),
+        );
+        if matches!(tipo, TipoNodoCompilado::Bus { .. }) {
+            indices_bus.push(i);
+        }
+        tipos.push(tipo);
+    }
+
+    let mut entrantes_por_nodo = vec![Vec::new(); n_nodos];
+    for &(orig, pin_out, dest, pin_in) in datos.cables.iter() {
+        if dest < n_nodos {
+            entrantes_por_nodo[dest].push(ConexionEntrante {
+                orig,
+                pin_out,
+                pin_in,
+            });
+        }
+    }
+
+    ChipCompilado {
+        tipos,
+        entrantes_por_nodo,
+        indices_bus,
+        es_pin_entrada,
+    }
+}
+
+pub fn precompilar_chip(datos: &DatosChip) {
+    let clave = huella_datos_chip(datos);
+    if let Ok(mut mapa) = cache_chips().lock() {
+        mapa.entry(clave)
+            .or_insert_with(|| Arc::new(compilar_chip(datos)));
+    }
+}
+
+fn obtener_o_compilar_chip(
+    datos: &DatosChip,
+) -> Arc<ChipCompilado> {
+    let clave = huella_datos_chip(datos);
+    if let Ok(mapa) = cache_chips().lock() {
+        if let Some(existente) = mapa.get(&clave) {
+            return Arc::clone(existente);
+        }
+    }
+    let compilado = Arc::new(compilar_chip(datos));
+    if let Ok(mut mapa) = cache_chips().lock() {
+        mapa.insert(clave, Arc::clone(&compilado));
+    }
+    compilado
+}
+
+fn copiar_matriz_bool(
+    dst: &mut Vec<Vec<bool>>,
+    src: &[Vec<bool>],
+) {
+    if dst.len() != src.len() {
+        dst.resize_with(src.len(), Vec::new);
+    }
+    for (d, s) in dst.iter_mut().zip(src.iter()) {
+        if d.len() != s.len() {
+            d.resize(s.len(), false);
+        }
+        d.copy_from_slice(s.as_slice());
+    }
+}
+
 fn simular_red_chip(
     datos: &DatosChip,
     memoria: &mut EstadoRedChip,
@@ -448,7 +646,11 @@ fn simular_red_chip(
         *memoria = EstadoRedChip::nuevo_desde_datos(datos);
     }
 
-    for (idx_pin, &idx_nodo) in datos.pines_entrada.iter().enumerate() {
+    let plan = obtener_o_compilar_chip(datos);
+
+    for (idx_pin, &idx_nodo) in
+        datos.pines_entrada.iter().enumerate()
+    {
         let v = entradas_ext
             .get(idx_pin)
             .copied()
@@ -462,51 +664,51 @@ fn simular_red_chip(
         }
     }
 
+    let mut snap_pasada: Vec<Vec<bool>> = Vec::new();
+    let mut lectura_nodos: Vec<Vec<bool>> = Vec::new();
+    let mut in_pines = vec![false; 32];
+
     let pasadas = 8;
     for _ in 0..pasadas {
-        // Capturamos la foto de esta subpasada para que el orden de nodos en el .chp no altere la lógica
-        let snap_pasada = memoria.salidas_nodos.clone();
+        copiar_matriz_bool(
+            &mut snap_pasada,
+            &memoria.salidas_nodos,
+        );
 
-        // 1. Limpiar buses receptores (modo 1) y leer entradas de buses emisores (modo 0 o 2)
-        for i in 0..n_nodos {
-            let cod = datos.nodos[i].cod_tipo.as_str();
-            let Some(cfg_bus) = cod.strip_prefix("BUS:") else {
+        for &i in plan.indices_bus.iter() {
+            let TipoNodoCompilado::Bus {
+                num_hilos,
+                modo_u8,
+            } = plan.tipos[i]
+            else {
                 continue;
             };
 
-            let p_b: Vec<&str> = cfg_bus.split(':').collect();
-            let n_hilos: usize = p_b
-                .first()
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(8);
-            let modo_u8: u8 = p_b
-                .get(2)
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(0);
-
-            if memoria.salidas_nodos[i].len() < n_hilos {
-                memoria.salidas_nodos[i].resize(n_hilos, false);
+            if memoria.salidas_nodos[i].len() < num_hilos {
+                memoria.salidas_nodos[i]
+                    .resize(num_hilos, false);
             }
 
             if modo_u8 == 1 {
                 memoria.salidas_nodos[i].fill(false);
             } else {
-                let mut bits_in = vec![false; n_hilos];
-                for &(orig, pin_out, dest, pin_in) in datos.cables.iter() {
-                    if dest == i && pin_in < n_hilos {
+                memoria.salidas_nodos[i].fill(false);
+                for con in plan.entrantes_por_nodo[i].iter() {
+                    if con.pin_in < num_hilos {
                         let val_cable = snap_pasada
-                            .get(orig)
-                            .and_then(|salidas| salidas.get(pin_out))
+                            .get(con.orig)
+                            .and_then(|salidas| {
+                                salidas.get(con.pin_out)
+                            })
                             .copied()
                             .unwrap_or(false);
-                        bits_in[pin_in] |= val_cable;
+                        memoria.salidas_nodos[i][con.pin_in] |=
+                            val_cable;
                     }
                 }
-                memoria.salidas_nodos[i] = bits_in;
             }
         }
 
-        // 2. Propagar CABLE_BUS ANTES de evaluar las puertas para que lean los bits actualizados
         for _ in 0..3 {
             for &(b_orig, b_dest) in datos.cables_bus.iter() {
                 if b_orig < n_nodos && b_dest < n_nodos {
@@ -514,61 +716,70 @@ fn simular_red_chip(
                         .len()
                         .min(memoria.salidas_nodos[b_dest].len());
                     for k in 0..len {
-                        let comb = memoria.salidas_nodos[b_orig][k]
+                        let comb = memoria.salidas_nodos
+                            [b_orig][k]
                             || memoria.salidas_nodos[b_dest][k];
-                        memoria.salidas_nodos[b_orig][k] = comb;
-                        memoria.salidas_nodos[b_dest][k] = comb;
+                        memoria.salidas_nodos[b_orig][k] =
+                            comb;
+                        memoria.salidas_nodos[b_dest][k] =
+                            comb;
                     }
                 }
             }
         }
 
-        let lectura_nodos = if datos.cables_bus.is_empty() {
-            snap_pasada
+        if datos.cables_bus.is_empty() {
+            copiar_matriz_bool(
+                &mut lectura_nodos,
+                &snap_pasada,
+            );
         } else {
-            memoria.salidas_nodos.clone()
-        };
+            copiar_matriz_bool(
+                &mut lectura_nodos,
+                &memoria.salidas_nodos,
+            );
+        }
 
-        // 3. Evaluar puertas, LEDs y sub-chips leyendo la instantánea de esta subpasada
         for i in 0..n_nodos {
-            if datos.pines_entrada.contains(&i) {
+            if plan.es_pin_entrada[i] {
                 continue;
             }
 
-            let cod = datos.nodos[i].cod_tipo.as_str();
-            if cod.starts_with("BUS:") {
+            let tipo = plan.tipos[i];
+            if matches!(tipo, TipoNodoCompilado::Bus { .. }) {
                 continue;
             }
 
-            let mut in_pines = vec![false; 32];
+            in_pines.fill(false);
             let mut tiene_cables = false;
 
-            for &(orig, pin_out, dest, pin_in) in datos.cables.iter() {
-                if dest == i {
-                    tiene_cables = true;
-                    if pin_in >= in_pines.len() {
-                        in_pines.resize(pin_in + 1, false);
-                    }
-                    let val_cable = lectura_nodos
-                        .get(orig)
-                        .and_then(|salidas| salidas.get(pin_out))
-                        .copied()
-                        .unwrap_or(false);
-                    in_pines[pin_in] |= val_cable;
+            for con in plan.entrantes_por_nodo[i].iter() {
+                tiene_cables = true;
+                if con.pin_in >= in_pines.len() {
+                    in_pines.resize(con.pin_in + 1, false);
                 }
+                let val_cable = lectura_nodos
+                    .get(con.orig)
+                    .and_then(|salidas| salidas.get(con.pin_out))
+                    .copied()
+                    .unwrap_or(false);
+                in_pines[con.pin_in] |= val_cable;
             }
 
             if let Some(sub_datos) = &datos.nodos[i].sub_chip {
                 if memoria.sub_redes[i].is_none() {
                     memoria.sub_redes[i] = Some(Box::new(
-                        EstadoRedChip::nuevo_desde_datos(sub_datos)
+                        EstadoRedChip::nuevo_desde_datos(
+                            sub_datos,
+                        ),
                     ));
                 }
-                if let Some(sub_mem) = &mut memoria.sub_redes[i] {
+                if let Some(sub_mem) = &mut memoria.sub_redes[i]
+                {
                     let sal_sub = simular_red_chip(
                         sub_datos,
                         sub_mem,
-                        &in_pines
+                        &in_pines,
                     );
                     memoria.salidas_nodos[i] = sal_sub;
                 }
@@ -578,17 +789,25 @@ fn simular_red_chip(
             let v0 = in_pines[0];
             let v1 = in_pines[1];
 
-            let res = match cod {
-                "AND" => tiene_cables && v0 && v1,
-                "OR" => v0 || v1,
-                "NOT" => !v0,
-                "NAND" => !(tiene_cables && v0 && v1),
-                "NOR" => !(v0 || v1),
-                "XOR" => v0 ^ v1,
-                "XNOR" => !(v0 ^ v1),
-                "TRI" => tiene_cables && v0 && v1,
-                "LED" => v0,
-                _ => false,
+            let res = match tipo {
+                TipoNodoCompilado::And => {
+                    tiene_cables && v0 && v1
+                }
+                TipoNodoCompilado::Or => v0 || v1,
+                TipoNodoCompilado::Not => !v0,
+                TipoNodoCompilado::Nand => {
+                    !(tiene_cables && v0 && v1)
+                }
+                TipoNodoCompilado::Nor => !(v0 || v1),
+                TipoNodoCompilado::Xor => v0 ^ v1,
+                TipoNodoCompilado::Xnor => !(v0 ^ v1),
+                TipoNodoCompilado::TriState => {
+                    tiene_cables && v0 && v1
+                }
+                TipoNodoCompilado::Led => v0,
+                TipoNodoCompilado::Bus { .. }
+                | TipoNodoCompilado::SubChip
+                | TipoNodoCompilado::Otro => false,
             };
 
             if memoria.salidas_nodos[i].is_empty() {
@@ -600,7 +819,7 @@ fn simular_red_chip(
     }
 
     let mut salidas_finales = Vec::with_capacity(
-        datos.pines_salida.len()
+        datos.pines_salida.len(),
     );
     for &idx_led in datos.pines_salida.iter() {
         let v = memoria
@@ -617,41 +836,45 @@ fn simular_red_chip(
 
 fn decodificar_hex_7seg(valor: u8) -> [bool; 7] {
     match valor {
-        0 => [true,  true,  true,  true,  true,  true,  false],
-        1 => [false, true,  true,  false, false, false, false],
-        2 => [true,  true,  false, true,  true,  false, true ],
-        3 => [true,  true,  true,  true,  false, false, true ],
-        4 => [false, true,  true,  false, false, true,  true ],
-        5 => [true,  false, true,  true,  false, true,  true ],
-        6 => [true,  false, true,  true,  true,  true,  true ],
-        7 => [true,  true,  true,  false, false, false, false],
-        8 => [true,  true,  true,  true,  true,  true,  true ],
-        9 => [true,  true,  true,  true,  false, true,  true ],
-        10 => [true, true,  true,  false, true,  true,  true ],
-        11 => [false,false, true,  true,  true,  true,  true ],
-        12 => [true, false, false, true,  true,  true,  false],
-        13 => [false,true,  true,  true,  true,  false, true ],
-        14 => [true, false, false, true,  true,  true,  true ],
-        15 => [true, false, false, false, true,  true,  true ],
+        0 => [true, true, true, true, true, true, false],
+        1 => [false, true, true, false, false, false, false],
+        2 => [true, true, false, true, true, false, true],
+        3 => [true, true, true, true, false, false, true],
+        4 => [false, true, true, false, false, true, true],
+        5 => [true, false, true, true, false, true, true],
+        6 => [true, false, true, true, true, true, true],
+        7 => [true, true, true, false, false, false, false],
+        8 => [true, true, true, true, true, true, true],
+        9 => [true, true, true, true, false, true, true],
+        10 => [true, true, true, false, true, true, true],
+        11 => [false, false, true, true, true, true, true],
+        12 => [true, false, false, true, true, true, false],
+        13 => [false, true, true, true, true, false, true],
+        14 => [true, false, false, true, true, true, true],
+        15 => [true, false, false, false, true, true, true],
         _ => [false; 7],
     }
 }
 
+
 // =======================================================================
-// --- Bloque 5: Actualización Visual de Conectores (Huecos vs Conectados) ---
+// Fichero: src/logica.rs
+// Bloque 5: Actualización Visual de Conectores (Huecos vs Conectados)
 // =======================================================================
 pub fn actualizar_visuales_conectores(
     q_cables: Query<&Cable>,
     mut q_conectores: Query<(
-        Entity, 
-        &ValorSeñal, 
-        &mut Sprite, 
-        &Children
+        Entity,
+        &ValorSeñal,
+        &mut Sprite,
+        &Children,
     )>,
     mut q_huecos: Query<&mut Visibility, With<CentroHueco>>,
     config: Res<ConfigApp>,
 ) {
-    for (ent_con, val_senal, mut sprite_con, hijos) in q_conectores.iter_mut() {
+    for (ent_con, val_senal, mut sprite_con, hijos) in
+        q_conectores.iter_mut()
+    {
         let esta_conectado = q_cables.iter().any(|c| {
             c.origen == ent_con || c.destino == ent_con
         });
