@@ -228,6 +228,7 @@ pub fn propagar_cables(
     }
 }
 
+
 // ==========================================
 // Fichero: src/logica.rs
 // Bloque 3: Evaluación de Puertas Lógicas, Tri-State, Displays y Chips
@@ -257,6 +258,12 @@ pub fn evaluar_puertas(
     >,
     config: Res<ConfigApp>,
 ) {
+    let mut valores_entradas: Vec<bool> = Vec::with_capacity(16);
+    let mut entradas_ordenadas: Vec<bool> = vec![false; 32];
+    let mut salidas: Vec<Entity> = Vec::with_capacity(8);
+    let mut leds: Vec<Entity> = Vec::with_capacity(4);
+    let mut segmentos: Vec<Entity> = Vec::with_capacity(8);
+
     for (entidad_puerta, puerta, opt_chip) in
         q_puertas.iter_mut()
     {
@@ -264,11 +271,11 @@ pub fn evaluar_puertas(
             continue;
         };
 
-        let mut valores_entradas = Vec::new();
-        let mut entradas_ordenadas = vec![false; 32];
-        let mut salidas = Vec::new();
-        let mut leds = Vec::new();
-        let mut segmentos = Vec::new();
+        valores_entradas.clear();
+        entradas_ordenadas.fill(false);
+        salidas.clear();
+        leds.clear();
+        segmentos.clear();
         let mut estado_emisor = false;
 
         for hijo in hijos.iter() {
@@ -317,7 +324,7 @@ pub fn evaluar_puertas(
                     &entradas_ordenadas,
                 );
 
-                for id_salida in salidas {
+                for id_salida in salidas.iter().copied() {
                     let idx_out = q_pines_out
                         .get(id_salida)
                         .map(|p| p.0)
@@ -388,7 +395,7 @@ pub fn evaluar_puertas(
             | TipoPuerta::Chip => false,
         };
 
-        for id_salida in salidas {
+        for id_salida in salidas.iter().copied() {
             if let Ok((_, mut val_salida)) =
                 q_conectores.get_mut(id_salida)
             {
@@ -403,7 +410,7 @@ pub fn evaluar_puertas(
                 resultado
             };
 
-        for id_led in leds {
+        for id_led in leds.iter().copied() {
             if let Ok(mut sprite_led) = q_leds.get_mut(id_led) {
                 if estado_indicador {
                     sprite_led.color = config.col_estado_1;
@@ -449,7 +456,7 @@ pub fn evaluar_puertas(
             };
 
             let col_apagado = Color::srgb(0.18, 0.18, 0.20);
-            for id_seg in segmentos {
+            for id_seg in segmentos.iter().copied() {
                 if let Ok((seg_idx, mut sprite_seg)) =
                     q_segmentos.get_mut(id_seg)
                 {
@@ -463,6 +470,7 @@ pub fn evaluar_puertas(
         }
     }
 }
+
 
 
 // ==========================================
@@ -664,79 +672,96 @@ fn simular_red_chip(
         }
     }
 
+    let tiene_buses = !datos.cables_bus.is_empty()
+        || !plan.indices_bus.is_empty();
+    let tiene_subchips = datos
+        .nodos
+        .iter()
+        .any(|n| n.sub_chip.is_some());
+
     let mut snap_pasada: Vec<Vec<bool>> = Vec::new();
     let mut lectura_nodos: Vec<Vec<bool>> = Vec::new();
     let mut in_pines = vec![false; 32];
 
-    let pasadas = 8;
+    let pasadas = 2;
     for _ in 0..pasadas {
-        copiar_matriz_bool(
-            &mut snap_pasada,
-            &memoria.salidas_nodos,
-        );
-
-        for &i in plan.indices_bus.iter() {
-            let TipoNodoCompilado::Bus {
-                num_hilos,
-                modo_u8,
-            } = plan.tipos[i]
-            else {
-                continue;
-            };
-
-            if memoria.salidas_nodos[i].len() < num_hilos {
-                memoria.salidas_nodos[i]
-                    .resize(num_hilos, false);
-            }
-
-            if modo_u8 == 1 {
-                memoria.salidas_nodos[i].fill(false);
-            } else {
-                memoria.salidas_nodos[i].fill(false);
-                for con in plan.entrantes_por_nodo[i].iter() {
-                    if con.pin_in < num_hilos {
-                        let val_cable = snap_pasada
-                            .get(con.orig)
-                            .and_then(|salidas| {
-                                salidas.get(con.pin_out)
-                            })
-                            .copied()
-                            .unwrap_or(false);
-                        memoria.salidas_nodos[i][con.pin_in] |=
-                            val_cable;
-                    }
-                }
-            }
-        }
-
-        for _ in 0..3 {
-            for &(b_orig, b_dest) in datos.cables_bus.iter() {
-                if b_orig < n_nodos && b_dest < n_nodos {
-                    let len = memoria.salidas_nodos[b_orig]
-                        .len()
-                        .min(memoria.salidas_nodos[b_dest].len());
-                    for k in 0..len {
-                        let comb = memoria.salidas_nodos
-                            [b_orig][k]
-                            || memoria.salidas_nodos[b_dest][k];
-                        memoria.salidas_nodos[b_orig][k] =
-                            comb;
-                        memoria.salidas_nodos[b_dest][k] =
-                            comb;
-                    }
-                }
-            }
-        }
-
-        if datos.cables_bus.is_empty() {
+        if tiene_buses || tiene_subchips {
             copiar_matriz_bool(
-                &mut lectura_nodos,
-                &snap_pasada,
+                &mut snap_pasada,
+                &memoria.salidas_nodos,
             );
-        } else {
+        }
+
+        if tiene_buses {
+            for &i in plan.indices_bus.iter() {
+                let TipoNodoCompilado::Bus {
+                    num_hilos,
+                    modo_u8,
+                } = plan.tipos[i]
+                else {
+                    continue;
+                };
+
+                if memoria.salidas_nodos[i].len() < num_hilos {
+                    memoria.salidas_nodos[i]
+                        .resize(num_hilos, false);
+                }
+
+                if modo_u8 == 1 {
+                    memoria.salidas_nodos[i].fill(false);
+                } else {
+                    memoria.salidas_nodos[i].fill(false);
+                    for con in plan.entrantes_por_nodo[i]
+                        .iter()
+                    {
+                        if con.pin_in < num_hilos {
+                            let val_cable = snap_pasada
+                                .get(con.orig)
+                                .and_then(|salidas| {
+                                    salidas.get(con.pin_out)
+                                })
+                                .copied()
+                                .unwrap_or(false);
+                            memoria.salidas_nodos[i]
+                                [con.pin_in] |= val_cable;
+                        }
+                    }
+                }
+            }
+
+            for _ in 0..2 {
+                for &(b_orig, b_dest) in
+                    datos.cables_bus.iter()
+                {
+                    if b_orig < n_nodos && b_dest < n_nodos {
+                        let len = memoria.salidas_nodos[b_orig]
+                            .len()
+                            .min(
+                                memoria.salidas_nodos[b_dest]
+                                    .len(),
+                            );
+                        for k in 0..len {
+                            let comb = memoria.salidas_nodos
+                                [b_orig][k]
+                                || memoria.salidas_nodos
+                                [b_dest][k];
+                            memoria.salidas_nodos[b_orig][k] =
+                                comb;
+                            memoria.salidas_nodos[b_dest][k] =
+                                comb;
+                        }
+                    }
+                }
+            }
+
             copiar_matriz_bool(
                 &mut lectura_nodos,
                 &memoria.salidas_nodos,
+            );
+        } else if tiene_subchips {
+            copiar_matriz_bool(
+                &mut lectura_nodos,
+                &snap_pasada,
             );
         }
 
@@ -753,12 +778,19 @@ fn simular_red_chip(
             in_pines.fill(false);
             let mut tiene_cables = false;
 
+            let fuente_lectura: &[Vec<bool>] =
+                if tiene_buses || tiene_subchips {
+                    lectura_nodos.as_slice()
+                } else {
+                    memoria.salidas_nodos.as_slice()
+                };
+
             for con in plan.entrantes_por_nodo[i].iter() {
                 tiene_cables = true;
                 if con.pin_in >= in_pines.len() {
                     in_pines.resize(con.pin_in + 1, false);
                 }
-                let val_cable = lectura_nodos
+                let val_cable = fuente_lectura
                     .get(con.orig)
                     .and_then(|salidas| salidas.get(con.pin_out))
                     .copied()
@@ -855,7 +887,6 @@ fn decodificar_hex_7seg(valor: u8) -> [bool; 7] {
         _ => [false; 7],
     }
 }
-
 
 // =======================================================================
 // Fichero: src/logica.rs
