@@ -233,11 +233,13 @@ pub fn propagar_cables(
 // Fichero: src/logica.rs
 // Bloque 3: Evaluación de Puertas Lógicas, Tri-State, Displays y Chips
 // ==========================================
+
 pub fn evaluar_puertas(
     mut q_puertas: Query<
         (Entity, &NodoLogico, Option<&mut InstanciaChip>),
         With<NodoLogico>,
     >,
+    q_sondas_debug: Query<(&SondaDebug, &Children)>,
     q_children: Query<&Children>,
     q_botones: Query<&BotonInterruptor>,
     q_relojes: Query<&ControlReloj>,
@@ -258,6 +260,19 @@ pub fn evaluar_puertas(
     >,
     config: Res<ConfigApp>,
 ) {
+    // Actualizar los 4 conectores de salida de cada SondaDebug con su estado (1 / 0)
+    for (sonda, hijos_sonda) in q_sondas_debug.iter() {
+        for hijo in hijos_sonda.iter() {
+            if let Ok((tipo, mut val_sal)) =
+                q_conectores.get_mut(hijo)
+            {
+                if *tipo == TipoConector::Salida {
+                    val_sal.0 = sonda.estado;
+                }
+            }
+        }
+    }
+
     let mut valores_entradas: Vec<bool> = Vec::with_capacity(16);
     let mut entradas_ordenadas: Vec<bool> = vec![false; 32];
     let mut salidas: Vec<Entity> = Vec::with_capacity(8);
@@ -470,7 +485,6 @@ pub fn evaluar_puertas(
         }
     }
 }
-
 
 // ==========================================
 // Fichero: src/logica.rs

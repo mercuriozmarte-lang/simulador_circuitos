@@ -41,6 +41,7 @@ pub fn gestionar_clic_menu(
         With<CamaraPrincipal>,
     >,
     q_nodos: Query<Entity, With<NodoLogico>>,
+    q_sondas_debug: Query<Entity, With<SondaDebug>>,
     q_cables: Query<Entity, With<Cable>>,
     q_cables_bus: Query<Entity, With<CableBus>>,
     q_barras: Query<Entity, With<BarraChip>>,
@@ -146,6 +147,15 @@ pub fn gestionar_clic_menu(
                     .insert(Arrastrando {
                         offset: Vec2::ZERO,
                     });
+            }
+            AccionMenu::CrearSondaDebug => {
+                crate::crear_sonda_debug(
+                    &mut commands,
+                    &mut meshes,
+                    &mut materials,
+                    menu.pos_creacion,
+                    &config,
+                );
             }
             AccionMenu::CrearNodo(tipo) => {
                 let paso = if matches!(
@@ -277,6 +287,9 @@ pub fn gestionar_clic_menu(
                 for ent_n in q_nodos.iter() {
                     commands.entity(ent_n).despawn();
                 }
+                for ent_s in q_sondas_debug.iter() {
+                    commands.entity(ent_s).despawn();
+                }
                 for ent_c in q_cables.iter() {
                     commands.entity(ent_c).despawn();
                 }
@@ -304,7 +317,7 @@ pub fn abrir_menu_contextual(
     commands: &mut Commands,
     pos_mundo: Vec2,
 ) {
-    let items_principales: [(&str, AccionMenu); 7] = [
+    let items_principales: [(&str, AccionMenu); 8] = [
         (
             "Puertas     >>",
             AccionMenu::AbrirCategoria(CategoriaMenu::Puertas),
@@ -329,6 +342,7 @@ pub fn abrir_menu_contextual(
             "Archivo     >>",
             AccionMenu::AbrirCategoria(CategoriaMenu::Archivo),
         ),
+        ("Debug", AccionMenu::CrearSondaDebug),
         ("Limpiar Todo", AccionMenu::LimpiarTodo),
     ];
 
@@ -408,7 +422,6 @@ pub fn abrir_menu_contextual(
             }
         });
 }
-
 fn abrir_submenu(
     commands: &mut Commands,
     pos_menu_principal: Vec2,

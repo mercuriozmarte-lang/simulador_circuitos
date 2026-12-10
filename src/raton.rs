@@ -27,6 +27,7 @@ use crate::{
 // Fichero: src/raton.rs
 // Bloque: Bloque 2: Detectar Clic Izquierdo, Atajos de Teclado y Trazado de Cables
 // ==========================================
+
 pub fn detectar_clic_nodo(
     buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
@@ -58,12 +59,22 @@ pub fn detectar_clic_nodo(
             ),
             With<NodoLogico>
         >,
-        Query<(
-            Entity,
-            &GlobalTransform,
-            &TipoConector,
-            Option<&ConectorBidireccional>,
-        )>,
+        Query<
+            (
+                Entity,
+                &Transform,
+                &mut SondaDebug,
+                &Children,
+            )
+        >,
+        Query<
+            (
+                Entity,
+                &GlobalTransform,
+                &TipoConector,
+                Option<&ConectorBidireccional>,
+            )
+        >,
         Query<(&GlobalTransform, &PuertoTroncoBus)>,
         Query<(Entity, &Cable)>,
         Query<(Entity, &CableBus)>,
@@ -71,11 +82,15 @@ pub fn detectar_clic_nodo(
     controles_nodos: (
         Query<
             (&GlobalTransform, &mut BotonInterruptor, &mut Sprite),
-            Without<ControlReloj>,
+            (Without<ControlReloj>, Without<BotonSondaDebug>)
         >,
         Query<
             (&GlobalTransform, &mut ControlReloj, &mut Sprite, &Children),
-            Without<BotonInterruptor>,
+            (Without<BotonInterruptor>, Without<BotonSondaDebug>)
+        >,
+        Query<
+            (&GlobalTransform, &mut Sprite),
+            (With<BotonSondaDebug>, Without<BotonInterruptor>, Without<ControlReloj>)
         >,
         Query<(&GlobalTransform, &BotonVerInteriorChip)>,
         Query<(&GlobalTransform, &ControlFlechaBus)>,
@@ -117,6 +132,7 @@ pub fn detectar_clic_nodo(
 
     let (
         ref q_nodos,
+        mut q_sondas_debug,
         ref q_conectores,
         ref q_puertos_bus,
         ref q_cables,
@@ -404,6 +420,7 @@ pub fn detectar_clic_nodo(
     let (
         mut q_botones,
         mut q_relojes,
+        mut q_botones_sonda,
         q_botones_ver_chip,
         q_flechas_bus,
         q_regulador_bus,
@@ -727,6 +744,27 @@ pub fn detectar_clic_nodo(
         }
     }
 
+    // Clic en cuadradito central de la Sonda Debug para alternar 0 (rojo) / 1 (verde)
+    for (g_trf, mut spr_btn) in q_botones_sonda.iter_mut() {
+        let pos_btn = g_trf.translation().truncate();
+        if (pos_mundo.x - pos_btn.x).abs() < 9.5
+            && (pos_mundo.y - pos_btn.y).abs() < 9.5
+        {
+            for (_, _, mut sonda, _) in q_sondas_debug.iter_mut() {
+                let centro_sonda = g_trf.translation().truncate();
+                if pos_mundo.distance(centro_sonda) < 28.0 {
+                    sonda.estado = !sonda.estado;
+                    spr_btn.color = if sonda.estado {
+                        config.col_estado_1
+                    } else {
+                        config.col_estado_0
+                    };
+                    return;
+                }
+            }
+        }
+    }
+
     // Clic sobre un codo de cable normal o de CableBus
     let mut codos_bus_en_punto = Vec::new();
     for (ent_cb, cb) in q_cables_bus.iter() {
@@ -852,6 +890,17 @@ pub fn detectar_clic_nodo(
         return;
     }
 
+    // Clic sobre la circunferencia de una Sonda Debug para arrastrarla
+    for (ent_sonda, trf_sonda, _, _) in q_sondas_debug.iter() {
+        let centro_sonda = trf_sonda.translation.truncate();
+        if pos_mundo.distance(centro_sonda) < 25.0 {
+            commands.entity(ent_sonda).insert(Arrastrando {
+                offset: Vec2::ZERO,
+            });
+            return;
+        }
+    }
+
     // Clic en zona vacía del lienzo: abrir rectángulo de selección
     for (ent, _, _, _, _, _, opt_sel) in q_nodos.iter() {
         if opt_sel.is_some() {
@@ -868,11 +917,11 @@ pub fn detectar_clic_nodo(
     }
 }
 
-
 // =======================================================================
 // Fichero: src/raton.rs
 // Bloque: Bloque 3: Soltar Ratón, Cerrar Selección, Snap e Imantar a Barras
 // =======================================================================
+
 pub fn soltar_nodo(
     buttons: Res<ButtonInput<MouseButton>>,
     q_nodos_todos: Query<
@@ -880,7 +929,7 @@ pub fn soltar_nodo(
         (With<NodoLogico>, Without<Arrastrando>)
     >,
     mut q_arrastrando: Query<
-        (Entity, &mut Transform, &NodoLogico),
+        (Entity, &mut Transform, Option<&NodoLogico>),
         With<Arrastrando>
     >,
     q_barras: Query<
@@ -990,7 +1039,17 @@ pub fn soltar_nodo(
         return;
     }
 
-    for (entidad, mut trf, nodo) in q_arrastrando.iter_mut() {
+    for (entidad, mut trf, opt_nodo) in q_arrastrando.iter_mut() {
+        let Some(nodo) = opt_nodo else {
+            let paso = config.paso_snap_io;
+            trf.translation.x =
+                (trf.translation.x / paso).round() * paso;
+            trf.translation.y =
+                (trf.translation.y / paso).round() * paso;
+            commands.entity(entidad).remove::<Arrastrando>();
+            continue;
+        };
+
         let paso = if matches!(
             nodo.tipo,
             TipoPuerta::Interruptor
@@ -1125,7 +1184,6 @@ pub fn soltar_nodo(
         }
     }
 }
-
 // =======================================================================
 // Fichero: src/raton.rs
 // Bloque: Bloque 4: Mover Nodo(s), Codos de Cable/Bus, Barras o Selección
@@ -1361,6 +1419,7 @@ pub fn borrar_con_clic_derecho(
         With<CamaraPrincipal>
     >,
     q_arrastrando: Query<Entity, With<Arrastrando>>,
+    q_sondas_debug: Query<(Entity, &Transform), With<SondaDebug>>,
     q_nodos: Query<
         (Entity, &Transform, Option<&Seleccionado>),
         With<NodoLogico>
@@ -1509,6 +1568,14 @@ pub fn borrar_con_clic_derecho(
                     }
                 }
                 return;
+            }
+
+            for (ent_sonda, trf_sonda) in q_sondas_debug.iter() {
+                let centro = trf_sonda.translation.truncate();
+                if pos_mundo.distance(centro) < 28.0 {
+                    commands.entity(ent_sonda).despawn();
+                    return;
+                }
             }
 
             for (ent_nodo, trf, opt_sel) in q_nodos.iter() {

@@ -2,17 +2,24 @@
 // Fichero: src/constructores.rs
 // ==========================================
 
-// --- Bloque 1: Importaciones ---
+// ==========================================
+// Fichero: src/constructores.rs
+// Bloque 1: Importaciones
+// ==========================================
 use bevy::prelude::*;
-use bevy::render::mesh::{Indices, PrimitiveTopology};
+use bevy::render::mesh::{
+    Indices,
+    PrimitiveTopology,
+};
 use bevy::asset::RenderAssetUsages;
 use crate::componentes::*;
 use crate::configuracion::ConfigApp;
 
 // ==========================================
 // Fichero: src/constructores.rs
-// Bloque: Bloque 2: Funciones Auxiliares para Conectores y Etiquetas
+// Bloque 2: Funciones Auxiliares para Conectores y Etiquetas
 // ==========================================
+// Construye el bundle base de un conector de entrada o salida
 pub fn bundle_conector(
     pos: Vec3,
     tipo: TipoConector,
@@ -30,6 +37,7 @@ pub fn bundle_conector(
     )
 }
 
+// Construye el sprite central hueco que indica conector libre
 pub fn bundle_hueco(config: &ConfigApp) -> impl Bundle {
     let tam_int = config.tam_conector - Vec2::splat(4.0);
     (
@@ -53,7 +61,8 @@ pub fn poblar_interior_conector(
     con.spawn(bundle_hueco(config));
 
     if tipo == TipoConector::Salida {
-        let tam_marco = config.tam_conector - Vec2::splat(2.0);
+        let tam_marco =
+            config.tam_conector - Vec2::splat(2.0);
         let g = 1.5;
         let offset = (tam_marco.x - g) / 2.0;
 
@@ -61,7 +70,10 @@ pub fn poblar_interior_conector(
         con.spawn((
             Sprite {
                 color: Color::BLACK,
-                custom_size: Some(Vec2::new(tam_marco.x, g)),
+                custom_size: Some(Vec2::new(
+                    tam_marco.x,
+                    g,
+                )),
                 ..default()
             },
             Transform::from_xyz(0.0, offset, 0.08),
@@ -69,7 +81,10 @@ pub fn poblar_interior_conector(
         con.spawn((
             Sprite {
                 color: Color::BLACK,
-                custom_size: Some(Vec2::new(tam_marco.x, g)),
+                custom_size: Some(Vec2::new(
+                    tam_marco.x,
+                    g,
+                )),
                 ..default()
             },
             Transform::from_xyz(0.0, -offset, 0.08),
@@ -77,7 +92,10 @@ pub fn poblar_interior_conector(
         con.spawn((
             Sprite {
                 color: Color::BLACK,
-                custom_size: Some(Vec2::new(g, tam_marco.y)),
+                custom_size: Some(Vec2::new(
+                    g,
+                    tam_marco.y,
+                )),
                 ..default()
             },
             Transform::from_xyz(-offset, 0.0, 0.08),
@@ -85,7 +103,10 @@ pub fn poblar_interior_conector(
         con.spawn((
             Sprite {
                 color: Color::BLACK,
-                custom_size: Some(Vec2::new(g, tam_marco.y)),
+                custom_size: Some(Vec2::new(
+                    g,
+                    tam_marco.y,
+                )),
                 ..default()
             },
             Transform::from_xyz(offset, 0.0, 0.08),
@@ -98,21 +119,25 @@ pub fn ancho_caja_etiqueta(texto: &str) -> f32 {
     (texto.len() as f32 * 9.5 + 14.0).max(28.0)
 }
 
-// =======================================================================
-// --- Bloque 3: Geometría Vectorial para Puertas Lógicas ---
-// =======================================================================
+// ==========================================
+// Fichero: src/constructores.rs
+// Bloque 3: Geometría Vectorial para Puertas Lógicas
+// ==========================================
+// Genera una malla triangular en abanico a partir de un centro y un contorno cerrado
 fn crear_malla_poligono(
-    centro: Vec2, 
-    puntos: &[Vec2]
+    centro: Vec2,
+    puntos: &[Vec2],
 ) -> Mesh {
-    let mut posiciones = Vec::with_capacity(puntos.len() + 1);
+    let mut posiciones =
+        Vec::with_capacity(puntos.len() + 1);
     posiciones.push([centro.x, centro.y, 0.0]);
 
     for p in puntos {
         posiciones.push([p.x, p.y, 0.0]);
     }
 
-    let mut indices = Vec::with_capacity(puntos.len() * 3);
+    let mut indices =
+        Vec::with_capacity(puntos.len() * 3);
     let n = puntos.len() as u32;
     for i in 1..=n {
         let sig = if i == n { 1 } else { i + 1 };
@@ -125,11 +150,15 @@ fn crear_malla_poligono(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
     );
-    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, posiciones);
+    mesh.insert_attribute(
+        Mesh::ATTRIBUTE_POSITION,
+        posiciones,
+    );
     mesh.insert_indices(Indices::U32(indices));
     mesh
 }
 
+// Calcula el contorno en D característico de las puertas AND y NAND
 fn puntos_forma_and(
     x_izq: f32,
     x_rect: f32,
@@ -142,7 +171,7 @@ fn puntos_forma_and(
     let pasos = 20;
     for i in 0..=pasos {
         let t = i as f32 / pasos as f32;
-        let ang = -std::f32::consts::FRAC_PI_2 
+        let ang = -std::f32::consts::FRAC_PI_2
             + t * std::f32::consts::PI;
         let x = x_rect + radio * ang.cos();
         let y = radio * ang.sin();
@@ -151,6 +180,7 @@ fn puntos_forma_and(
     pts
 }
 
+// Calcula el contorno curvo característico de las puertas OR, NOR, XOR y XNOR
 fn puntos_forma_or(
     x_izq: f32,
     x_punta: f32,
@@ -180,13 +210,15 @@ fn puntos_forma_or(
         let t = i as f32 / pasos as f32;
         let y = alto_medio - t * (2.0 * alto_medio);
         let norm_y = y / alto_medio;
-        let x = x_izq + curvatura_trasera * (1.0 - norm_y * norm_y);
+        let x = x_izq
+            + curvatura_trasera * (1.0 - norm_y * norm_y);
         pts.push(Vec2::new(x, y));
     }
 
     pts
 }
 
+// Construye la banda curva adicional trasera de las puertas XOR y XNOR
 fn crear_malla_arco_xor(
     x_base: f32,
     alto_medio: f32,
@@ -201,10 +233,19 @@ fn crear_malla_arco_xor(
         let t = i as f32 / pasos as f32;
         let y = alto_medio - t * (2.0 * alto_medio);
         let norm_y = y / alto_medio;
-        let x_centro = x_base + curvatura * (1.0 - norm_y * norm_y);
+        let x_centro = x_base
+            + curvatura * (1.0 - norm_y * norm_y);
 
-        posiciones.push([x_centro - grosor / 2.0, y, 0.0]);
-        posiciones.push([x_centro + grosor / 2.0, y, 0.0]);
+        posiciones.push([
+            x_centro - grosor / 2.0,
+            y,
+            0.0,
+        ]);
+        posiciones.push([
+            x_centro + grosor / 2.0,
+            y,
+            0.0,
+        ]);
     }
 
     for i in 0..pasos {
@@ -222,15 +263,19 @@ fn crear_malla_arco_xor(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
     );
-    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, posiciones);
+    mesh.insert_attribute(
+        Mesh::ATTRIBUTE_POSITION,
+        posiciones,
+    );
     mesh.insert_indices(Indices::U32(indices));
     mesh
 }
 
 // ==========================================
 // Fichero: src/constructores.rs
-// Bloque: Bloque 4: Creador de Puertas Lógicas y Buffer Tri-State (Pines a +/-12.5px)
+// Bloque 4: Creador de Puertas Lógicas y Buffer Tri-State
 // ==========================================
+// Crea puertas lógicas (AND, OR, NOT, NAND, NOR, XOR, XNOR) y buffer Tri-State (pines a +/-12.5px)
 pub fn crear_puerta(
     commands: &mut Commands,
     meshes: &mut ResMut<Assets<Mesh>>,
@@ -253,13 +298,13 @@ pub fn crear_puerta(
 
     let es_negada = matches!(
         tipo_puerta,
-        TipoPuerta::Not 
-            | TipoPuerta::Nand 
-            | TipoPuerta::Nor 
+        TipoPuerta::Not
+            | TipoPuerta::Nand
+            | TipoPuerta::Nor
             | TipoPuerta::Xnor
     );
     let es_xor = matches!(
-        tipo_puerta, 
+        tipo_puerta,
         TipoPuerta::Xor | TipoPuerta::Xnor
     );
 
@@ -273,417 +318,535 @@ pub fn crear_puerta(
     let x_con_in = -config.tam_puerta.x / 2.0;
     let x_con_out = config.tam_puerta.x / 2.0;
 
-    commands.spawn((
-        Transform::from_xyz(pos.x, pos.y, 1.0),
-        Visibility::default(),
-        NodoLogico { tipo: tipo_puerta },
-    ))
-    .with_children(|padre| {
-        if tipo_puerta == TipoPuerta::TriState {
-            // 1. Pista horizontal de la patilla superior (Pin 0 = Enable en Y = +12.5)
-            padre.spawn((
-                Sprite {
-                    color: col_borde,
-                    custom_size: Some(Vec2::new(42.0, 3.5)),
-                    ..default()
-                },
-                Transform::from_xyz(-27.0, 12.5, 0.02),
-            ));
-            // Bajada vertical hacia el punto de control en el lomo superior del triángulo
-            padre.spawn((
-                Sprite {
-                    color: col_borde,
-                    custom_size: Some(Vec2::new(3.5, 6.0)),
-                    ..default()
-                },
-                Transform::from_xyz(-6.0, 10.5, 0.02),
-            ));
+    commands
+        .spawn((
+            Transform::from_xyz(pos.x, pos.y, 1.0),
+            Visibility::default(),
+            NodoLogico { tipo: tipo_puerta },
+        ))
+        .with_children(|padre| {
+            if tipo_puerta == TipoPuerta::TriState {
+                // 1. Pista horizontal de la patilla superior (Pin 0 = Enable en Y = +12.5)
+                padre.spawn((
+                    Sprite {
+                        color: col_borde,
+                        custom_size: Some(Vec2::new(
+                            42.0, 3.5,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        -27.0, 12.5, 0.02,
+                    ),
+                ));
+                // Bajada vertical hacia el punto de control en el lomo superior del triángulo
+                padre.spawn((
+                    Sprite {
+                        color: col_borde,
+                        custom_size: Some(Vec2::new(
+                            3.5, 6.0,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        -6.0, 10.5, 0.02,
+                    ),
+                ));
 
-            // Punto indicador de Enable sobre el lomo superior del triángulo
+                // Punto indicador de Enable sobre el lomo superior del triángulo
+                padre.spawn((
+                    Sprite {
+                        color: col_borde,
+                        custom_size: Some(Vec2::new(
+                            10.0, 10.0,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        -6.0, 8.5, 0.14,
+                    ),
+                ));
+                padre.spawn((
+                    Sprite {
+                        color: config.col_estado_0,
+                        custom_size: Some(Vec2::new(
+                            6.0, 6.0,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        -6.0, 8.5, 0.18,
+                    ),
+                    IndicadorLed,
+                ));
+
+                padre.spawn((
+                    Text2d::new("EN"),
+                    TextFont {
+                        font_size:
+                        bevy::text::FontSize::Px(10.0),
+                        ..default()
+                    },
+                    TextColor(col_borde),
+                    Transform::from_xyz(
+                        -34.0, 20.5, 0.20,
+                    ),
+                ));
+
+                // 2. Patilla inferior (Pin 1 = Data en Y = -12.5)
+                padre.spawn((
+                    Sprite {
+                        color: col_borde,
+                        custom_size: Some(Vec2::new(
+                            26.0, 3.5,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        -35.0, -12.5, 0.02,
+                    ),
+                ));
+
+                // 3. Patilla de salida derecha (Y = 0.0)
+                padre.spawn((
+                    Sprite {
+                        color: col_borde,
+                        custom_size: Some(Vec2::new(
+                            26.0, 3.5,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        35.0, 0.0, 0.02,
+                    ),
+                ));
+
+                let pts_ext = [
+                    Vec2::new(-24.0, 22.0),
+                    Vec2::new(-24.0, -24.0),
+                    Vec2::new(24.0, 0.0),
+                ];
+                let pts_int = [
+                    Vec2::new(-20.5, 16.5),
+                    Vec2::new(-20.5, -18.5),
+                    Vec2::new(17.0, 0.0),
+                ];
+
+                padre.spawn((
+                    Mesh2d(meshes.add(
+                        crear_malla_poligono(
+                            Vec2::new(-6.0, 0.0),
+                            &pts_ext,
+                        ),
+                    )),
+                    MeshMaterial2d(mat_borde.clone()),
+                    Transform::from_xyz(
+                        0.0, 0.0, 0.05,
+                    ),
+                ));
+                padre.spawn((
+                    Mesh2d(meshes.add(
+                        crear_malla_poligono(
+                            Vec2::new(-6.0, 0.0),
+                            &pts_int,
+                        ),
+                    )),
+                    MeshMaterial2d(mat_relleno.clone()),
+                    Transform::from_xyz(
+                        0.0, 0.0, 0.10,
+                    ),
+                ));
+
+                padre.spawn((
+                    Text2d::new("TRI"),
+                    TextFont {
+                        font_size:
+                        bevy::text::FontSize::Px(11.0),
+                        ..default()
+                    },
+                    TextColor(col_borde),
+                    Transform::from_xyz(
+                        -10.0, -3.0, 0.20,
+                    ),
+                ));
+
+                let e_en = padre
+                    .spawn((
+                        bundle_conector(
+                            Vec3::new(
+                                x_con_in, 12.5, 0.25,
+                            ),
+                            TipoConector::Entrada,
+                            config,
+                        ),
+                        PinEntrada(0),
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Entrada,
+                            config,
+                        );
+                    })
+                    .id();
+                entradas.push(e_en);
+
+                let e_dt = padre
+                    .spawn((
+                        bundle_conector(
+                            Vec3::new(
+                                x_con_in, -12.5, 0.25,
+                            ),
+                            TipoConector::Entrada,
+                            config,
+                        ),
+                        PinEntrada(1),
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Entrada,
+                            config,
+                        );
+                    })
+                    .id();
+                entradas.push(e_dt);
+
+                let e_out = padre
+                    .spawn(bundle_conector(
+                        Vec3::new(
+                            x_con_out, 0.0, 0.25,
+                        ),
+                        TipoConector::Salida,
+                        config,
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Salida,
+                            config,
+                        );
+                    })
+                    .id();
+                ent_salida = Some(e_out);
+                return;
+            }
+
+            if tipo_puerta == TipoPuerta::Not {
+                padre.spawn((
+                    Sprite {
+                        color: col_borde,
+                        custom_size: Some(Vec2::new(
+                            26.0, 3.5,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        -35.0, 0.0, 0.02,
+                    ),
+                ));
+            } else {
+                // Patillas de entrada homologadas a +/-12.5px (paso 25px) para alineación exacta
+                padre.spawn((
+                    Sprite {
+                        color: col_borde,
+                        custom_size: Some(Vec2::new(
+                            28.0, 3.5,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        -34.0, 12.5, 0.02,
+                    ),
+                ));
+                padre.spawn((
+                    Sprite {
+                        color: col_borde,
+                        custom_size: Some(Vec2::new(
+                            28.0, 3.5,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        -34.0, -12.5, 0.02,
+                    ),
+                ));
+            }
+
             padre.spawn((
                 Sprite {
                     color: col_borde,
-                    custom_size: Some(Vec2::new(10.0, 10.0)),
-                    ..default()
-                },
-                Transform::from_xyz(-6.0, 8.5, 0.14),
-            ));
-            padre.spawn((
-                Sprite {
-                    color: config.col_estado_0,
-                    custom_size: Some(Vec2::new(6.0, 6.0)),
-                    ..default()
-                },
-                Transform::from_xyz(-6.0, 8.5, 0.18),
-                IndicadorLed,
-            ));
-
-            padre.spawn((
-                Text2d::new("EN"),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(10.0),
-                    ..default()
-                },
-                TextColor(col_borde),
-                Transform::from_xyz(-34.0, 20.5, 0.20),
-            ));
-
-            // 2. Patilla inferior (Pin 1 = Data en Y = -12.5)
-            padre.spawn((
-                Sprite {
-                    color: col_borde,
-                    custom_size: Some(Vec2::new(26.0, 3.5)),
-                    ..default()
-                },
-                Transform::from_xyz(-35.0, -12.5, 0.02),
-            ));
-
-            // 3. Patilla de salida derecha (Y = 0.0)
-            padre.spawn((
-                Sprite {
-                    color: col_borde,
-                    custom_size: Some(Vec2::new(26.0, 3.5)),
+                    custom_size: Some(Vec2::new(
+                        26.0, 3.5,
+                    )),
                     ..default()
                 },
                 Transform::from_xyz(35.0, 0.0, 0.02),
             ));
 
-            let pts_ext = [
-                Vec2::new(-24.0, 22.0),
-                Vec2::new(-24.0, -24.0),
-                Vec2::new(24.0, 0.0),
-            ];
-            let pts_int = [
-                Vec2::new(-20.5, 16.5),
-                Vec2::new(-20.5, -18.5),
-                Vec2::new(17.0, 0.0),
-            ];
-
-            padre.spawn((
-                Mesh2d(meshes.add(crear_malla_poligono(
-                    Vec2::new(-6.0, 0.0),
-                    &pts_ext,
-                ))),
-                MeshMaterial2d(mat_borde.clone()),
-                Transform::from_xyz(0.0, 0.0, 0.05),
-            ));
-            padre.spawn((
-                Mesh2d(meshes.add(crear_malla_poligono(
-                    Vec2::new(-6.0, 0.0),
-                    &pts_int,
-                ))),
-                MeshMaterial2d(mat_relleno.clone()),
-                Transform::from_xyz(0.0, 0.0, 0.10),
-            ));
-
-            padre.spawn((
-                Text2d::new("TRI"),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(11.0),
-                    ..default()
-                },
-                TextColor(col_borde),
-                Transform::from_xyz(-10.0, -3.0, 0.20),
-            ));
-
-            let e_en = padre.spawn((
-                bundle_conector(
-                    Vec3::new(x_con_in, 12.5, 0.25),
-                    TipoConector::Entrada,
-                    config,
-                ),
-                PinEntrada(0),
-            ))
-            .with_children(|con| {
-                poblar_interior_conector(
-                    con, 
-                    TipoConector::Entrada, 
-                    config
-                );
-            })
-            .id();
-            entradas.push(e_en);
-
-            let e_dt = padre.spawn((
-                bundle_conector(
-                    Vec3::new(x_con_in, -12.5, 0.25),
-                    TipoConector::Entrada,
-                    config,
-                ),
-                PinEntrada(1),
-            ))
-            .with_children(|con| {
-                poblar_interior_conector(
-                    con, 
-                    TipoConector::Entrada, 
-                    config
-                );
-            })
-            .id();
-            entradas.push(e_dt);
-
-            let e_out = padre.spawn(bundle_conector(
-                Vec3::new(x_con_out, 0.0, 0.25),
-                TipoConector::Salida,
-                config,
-            ))
-            .with_children(|con| {
-                poblar_interior_conector(
-                    con, 
-                    TipoConector::Salida, 
-                    config
-                );
-            })
-            .id();
-            ent_salida = Some(e_out);
-            return;
-        }
-
-        if tipo_puerta == TipoPuerta::Not {
-            padre.spawn((
-                Sprite {
-                    color: col_borde,
-                    custom_size: Some(Vec2::new(26.0, 3.5)),
-                    ..default()
-                },
-                Transform::from_xyz(-35.0, 0.0, 0.02),
-            ));
-        } else {
-            // Patillas de entrada homologadas a +/-12.5px (paso 25px) para alineación exacta
-            padre.spawn((
-                Sprite {
-                    color: col_borde,
-                    custom_size: Some(Vec2::new(28.0, 3.5)),
-                    ..default()
-                },
-                Transform::from_xyz(-34.0, 12.5, 0.02),
-            ));
-            padre.spawn((
-                Sprite {
-                    color: col_borde,
-                    custom_size: Some(Vec2::new(28.0, 3.5)),
-                    ..default()
-                },
-                Transform::from_xyz(-34.0, -12.5, 0.02),
-            ));
-        }
-
-        padre.spawn((
-            Sprite {
-                color: col_borde,
-                custom_size: Some(Vec2::new(26.0, 3.5)),
-                ..default()
-            },
-            Transform::from_xyz(35.0, 0.0, 0.02),
-        ));
-
-        match tipo_puerta {
-            TipoPuerta::Not => {
-                let pts_ext = [
-                    Vec2::new(-24.0, 24.0),
-                    Vec2::new(-24.0, -24.0),
-                    Vec2::new(18.0, 0.0),
-                ];
-                let pts_int = [
-                    Vec2::new(-20.5, 19.0),
-                    Vec2::new(-20.5, -19.0),
-                    Vec2::new(12.0, 0.0),
-                ];
-                padre.spawn((
-                    Mesh2d(meshes.add(crear_malla_poligono(
-                        Vec2::new(-10.0, 0.0),
-                        &pts_ext,
-                    ))),
-                    MeshMaterial2d(mat_borde.clone()),
-                    Transform::from_xyz(0.0, 0.0, 0.05),
-                ));
-                padre.spawn((
-                    Mesh2d(meshes.add(crear_malla_poligono(
-                        Vec2::new(-10.0, 0.0),
-                        &pts_int,
-                    ))),
-                    MeshMaterial2d(mat_relleno.clone()),
-                    Transform::from_xyz(0.0, 0.0, 0.10),
-                ));
-            }
-            TipoPuerta::And | TipoPuerta::Nand => {
-                let pts_ext = puntos_forma_and(-26.0, 0.0, 25.0);
-                let pts_int = puntos_forma_and(-22.5, 0.0, 21.5);
-
-                padre.spawn((
-                    Mesh2d(meshes.add(crear_malla_poligono(
-                        Vec2::ZERO,
-                        &pts_ext,
-                    ))),
-                    MeshMaterial2d(mat_borde.clone()),
-                    Transform::from_xyz(0.0, 0.0, 0.05),
-                ));
-                padre.spawn((
-                    Mesh2d(meshes.add(crear_malla_poligono(
-                        Vec2::ZERO,
-                        &pts_int,
-                    ))),
-                    MeshMaterial2d(mat_relleno.clone()),
-                    Transform::from_xyz(0.0, 0.0, 0.10),
-                ));
-            }
-            TipoPuerta::Or 
-            | TipoPuerta::Nor 
-            | TipoPuerta::Xor 
-            | TipoPuerta::Xnor => {
-                let x_izq = if es_xor { -22.0 } else { -26.0 };
-                let pts_ext = puntos_forma_or(x_izq, 25.0, 25.0, 9.0);
-                let pts_int = puntos_forma_or(
-                    x_izq + 3.5, 
-                    20.5, 
-                    21.5, 
-                    8.0
-                );
-
-                padre.spawn((
-                    Mesh2d(meshes.add(crear_malla_poligono(
-                        Vec2::new(2.0, 0.0),
-                        &pts_ext,
-                    ))),
-                    MeshMaterial2d(mat_borde.clone()),
-                    Transform::from_xyz(0.0, 0.0, 0.05),
-                ));
-                padre.spawn((
-                    Mesh2d(meshes.add(crear_malla_poligono(
-                        Vec2::new(2.0, 0.0),
-                        &pts_int,
-                    ))),
-                    MeshMaterial2d(mat_relleno.clone()),
-                    Transform::from_xyz(0.0, 0.0, 0.10),
-                ));
-
-                if es_xor {
-                    let malla_arco = crear_malla_arco_xor(
-                        -29.0, 
-                        25.0, 
-                        9.0, 
-                        3.5
-                    );
+            match tipo_puerta {
+                TipoPuerta::Not => {
+                    let pts_ext = [
+                        Vec2::new(-24.0, 24.0),
+                        Vec2::new(-24.0, -24.0),
+                        Vec2::new(18.0, 0.0),
+                    ];
+                    let pts_int = [
+                        Vec2::new(-20.5, 19.0),
+                        Vec2::new(-20.5, -19.0),
+                        Vec2::new(12.0, 0.0),
+                    ];
                     padre.spawn((
-                        Mesh2d(meshes.add(malla_arco)),
+                        Mesh2d(meshes.add(
+                            crear_malla_poligono(
+                                Vec2::new(-10.0, 0.0),
+                                &pts_ext,
+                            ),
+                        )),
                         MeshMaterial2d(mat_borde.clone()),
-                        Transform::from_xyz(0.0, 0.0, 0.08),
+                        Transform::from_xyz(
+                            0.0, 0.0, 0.05,
+                        ),
+                    ));
+                    padre.spawn((
+                        Mesh2d(meshes.add(
+                            crear_malla_poligono(
+                                Vec2::new(-10.0, 0.0),
+                                &pts_int,
+                            ),
+                        )),
+                        MeshMaterial2d(
+                            mat_relleno.clone(),
+                        ),
+                        Transform::from_xyz(
+                            0.0, 0.0, 0.10,
+                        ),
                     ));
                 }
+                TipoPuerta::And | TipoPuerta::Nand => {
+                    let pts_ext =
+                        puntos_forma_and(-26.0, 0.0, 25.0);
+                    let pts_int =
+                        puntos_forma_and(-22.5, 0.0, 21.5);
+
+                    padre.spawn((
+                        Mesh2d(meshes.add(
+                            crear_malla_poligono(
+                                Vec2::ZERO,
+                                &pts_ext,
+                            ),
+                        )),
+                        MeshMaterial2d(mat_borde.clone()),
+                        Transform::from_xyz(
+                            0.0, 0.0, 0.05,
+                        ),
+                    ));
+                    padre.spawn((
+                        Mesh2d(meshes.add(
+                            crear_malla_poligono(
+                                Vec2::ZERO,
+                                &pts_int,
+                            ),
+                        )),
+                        MeshMaterial2d(
+                            mat_relleno.clone(),
+                        ),
+                        Transform::from_xyz(
+                            0.0, 0.0, 0.10,
+                        ),
+                    ));
+                }
+                TipoPuerta::Or
+                | TipoPuerta::Nor
+                | TipoPuerta::Xor
+                | TipoPuerta::Xnor => {
+                    let x_izq =
+                        if es_xor { -22.0 } else { -26.0 };
+                    let pts_ext = puntos_forma_or(
+                        x_izq, 25.0, 25.0, 9.0,
+                    );
+                    let pts_int = puntos_forma_or(
+                        x_izq + 3.5,
+                        20.5,
+                        21.5,
+                        8.0,
+                    );
+
+                    padre.spawn((
+                        Mesh2d(meshes.add(
+                            crear_malla_poligono(
+                                Vec2::new(2.0, 0.0),
+                                &pts_ext,
+                            ),
+                        )),
+                        MeshMaterial2d(mat_borde.clone()),
+                        Transform::from_xyz(
+                            0.0, 0.0, 0.05,
+                        ),
+                    ));
+                    padre.spawn((
+                        Mesh2d(meshes.add(
+                            crear_malla_poligono(
+                                Vec2::new(2.0, 0.0),
+                                &pts_int,
+                            ),
+                        )),
+                        MeshMaterial2d(
+                            mat_relleno.clone(),
+                        ),
+                        Transform::from_xyz(
+                            0.0, 0.0, 0.10,
+                        ),
+                    ));
+
+                    if es_xor {
+                        let malla_arco =
+                            crear_malla_arco_xor(
+                                -29.0, 25.0, 9.0, 3.5,
+                            );
+                        padre.spawn((
+                            Mesh2d(meshes.add(malla_arco)),
+                            MeshMaterial2d(
+                                mat_borde.clone(),
+                            ),
+                            Transform::from_xyz(
+                                0.0, 0.0, 0.08,
+                            ),
+                        ));
+                    }
+                }
+                _ => {}
             }
-            _ => {}
-        }
 
-        if es_negada {
-            let x_burbuja = if tipo_puerta == TipoPuerta::Not {
-                23.0
+            if es_negada {
+                let x_burbuja =
+                    if tipo_puerta == TipoPuerta::Not {
+                        23.0
+                    } else {
+                        30.0
+                    };
+                padre.spawn((
+                    Mesh2d(meshes.add(Circle::new(5.5))),
+                    MeshMaterial2d(mat_borde),
+                    Transform::from_xyz(
+                        x_burbuja, 0.0, 0.12,
+                    ),
+                ));
+                padre.spawn((
+                    Mesh2d(meshes.add(Circle::new(3.0))),
+                    MeshMaterial2d(mat_relleno),
+                    Transform::from_xyz(
+                        x_burbuja, 0.0, 0.15,
+                    ),
+                ));
+            }
+
+            if tipo_puerta != TipoPuerta::Not {
+                let x_txt = if es_xor { 1.0 } else { -2.0 };
+                padre.spawn((
+                    Text2d::new(texto),
+                    TextFont {
+                        font_size:
+                        bevy::text::FontSize::Px(13.0),
+                        ..default()
+                    },
+                    TextColor(col_borde),
+                    Transform::from_xyz(
+                        x_txt, 0.0, 0.20,
+                    ),
+                ));
+            }
+
+            if tipo_puerta == TipoPuerta::Not {
+                let e_in = padre
+                    .spawn((
+                        bundle_conector(
+                            Vec3::new(
+                                x_con_in, 0.0, 0.25,
+                            ),
+                            TipoConector::Entrada,
+                            config,
+                        ),
+                        PinEntrada(0),
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Entrada,
+                            config,
+                        );
+                    })
+                    .id();
+                entradas.push(e_in);
             } else {
-                30.0
-            };
-            padre.spawn((
-                Mesh2d(meshes.add(Circle::new(5.5))),
-                MeshMaterial2d(mat_borde),
-                Transform::from_xyz(x_burbuja, 0.0, 0.12),
-            ));
-            padre.spawn((
-                Mesh2d(meshes.add(Circle::new(3.0))),
-                MeshMaterial2d(mat_relleno),
-                Transform::from_xyz(x_burbuja, 0.0, 0.15),
-            ));
-        }
+                let e_in1 = padre
+                    .spawn((
+                        bundle_conector(
+                            Vec3::new(
+                                x_con_in, 12.5, 0.25,
+                            ),
+                            TipoConector::Entrada,
+                            config,
+                        ),
+                        PinEntrada(0),
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Entrada,
+                            config,
+                        );
+                    })
+                    .id();
+                entradas.push(e_in1);
 
-        if tipo_puerta != TipoPuerta::Not {
-            let x_txt = if es_xor { 1.0 } else { -2.0 };
-            padre.spawn((
-                Text2d::new(texto),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(13.0),
-                    ..default()
-                },
-                TextColor(col_borde),
-                Transform::from_xyz(x_txt, 0.0, 0.20),
-            ));
-        }
+                let e_in2 = padre
+                    .spawn((
+                        bundle_conector(
+                            Vec3::new(
+                                x_con_in, -12.5, 0.25,
+                            ),
+                            TipoConector::Entrada,
+                            config,
+                        ),
+                        PinEntrada(1),
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Entrada,
+                            config,
+                        );
+                    })
+                    .id();
+                entradas.push(e_in2);
+            }
 
-        if tipo_puerta == TipoPuerta::Not {
-            let e_in = padre.spawn((
-                bundle_conector(
-                    Vec3::new(x_con_in, 0.0, 0.25),
-                    TipoConector::Entrada,
+            let e_out = padre
+                .spawn(bundle_conector(
+                    Vec3::new(x_con_out, 0.0, 0.25),
+                    TipoConector::Salida,
                     config,
-                ),
-                PinEntrada(0),
-            ))
-            .with_children(|con| {
-                poblar_interior_conector(
-                    con, 
-                    TipoConector::Entrada, 
-                    config
-                );
-            })
-            .id();
-            entradas.push(e_in);
-        } else {
-            let e_in1 = padre.spawn((
-                bundle_conector(
-                    Vec3::new(x_con_in, 12.5, 0.25),
-                    TipoConector::Entrada,
-                    config,
-                ),
-                PinEntrada(0),
-            ))
-            .with_children(|con| {
-                poblar_interior_conector(
-                    con, 
-                    TipoConector::Entrada, 
-                    config
-                );
-            })
-            .id();
-            entradas.push(e_in1);
-
-            let e_in2 = padre.spawn((
-                bundle_conector(
-                    Vec3::new(x_con_in, -12.5, 0.25),
-                    TipoConector::Entrada,
-                    config,
-                ),
-                PinEntrada(1),
-            ))
-            .with_children(|con| {
-                poblar_interior_conector(
-                    con, 
-                    TipoConector::Entrada, 
-                    config
-                );
-            })
-            .id();
-            entradas.push(e_in2);
-        }
-
-        let e_out = padre.spawn(bundle_conector(
-            Vec3::new(x_con_out, 0.0, 0.25),
-            TipoConector::Salida,
-            config,
-        ))
-        .with_children(|con| {
-            poblar_interior_conector(
-                con, 
-                TipoConector::Salida, 
-                config
-            );
-        })
-        .id();
-        ent_salida = Some(e_out);
-    });
+                ))
+                .with_children(|con| {
+                    poblar_interior_conector(
+                        con,
+                        TipoConector::Salida,
+                        config,
+                    );
+                })
+                .id();
+            ent_salida = Some(e_out);
+        });
 
     (ent_salida, entradas)
 }
 
 // ==========================================
 // Fichero: src/constructores.rs
-// Bloque: Bloque 5: Creador de Interruptores (Compacto, Agarre Ancho y Nombre a la Izquierda)
+// Bloque 5: Creador de Interruptores
 // ==========================================
+// Crea un interruptor con agarre ancho, botón 0/1, salida y etiqueta a la izquierda
 pub fn crear_interruptor(
     commands: &mut Commands,
     _meshes: &mut ResMut<Assets<Mesh>>,
@@ -714,73 +877,91 @@ pub fn crear_interruptor(
     let x_salida = w_agarre / 2.0 + 6.0;
     let x_etiqueta = x_boton - 16.0 - ancho_caja / 2.0;
 
-    let ent_int = commands.spawn((
-        Sprite {
-            color: config.col_puerta,
-            custom_size: Some(Vec2::new(w_agarre, h_io)),
-            ..default()
-        },
-        Transform::from_xyz(pos.x, pos.y, 1.0),
-        NodoLogico { 
-            tipo: TipoPuerta::Interruptor 
-        },
-        EtiquetaNodo(texto_etq.clone()),
-    ))
-    .with_children(|padre| {
-        padre.spawn((
+    let ent_int = commands
+        .spawn((
             Sprite {
-                color: config.col_etiqueta_fondo,
-                custom_size: Some(Vec2::new(ancho_caja, 18.0)),
+                color: config.col_puerta,
+                custom_size: Some(Vec2::new(
+                    w_agarre, h_io,
+                )),
                 ..default()
             },
-            Transform::from_xyz(x_etiqueta, 0.0, 0.25),
-            vis_caja,
-            FondoEtiquetaNodo,
-        ));
-
-        padre.spawn((
-            Text2d::new(texto_etq),
-            TextFont {
-                font_size: bevy::text::FontSize::Px(12.0),
-                ..default()
+            Transform::from_xyz(pos.x, pos.y, 1.0),
+            NodoLogico {
+                tipo: TipoPuerta::Interruptor,
             },
-            TextColor(config.col_etiqueta_texto),
-            Transform::from_xyz(x_etiqueta, 0.0, 0.30),
-            TextoEtiquetaNodo,
-        ));
-
-        padre.spawn((
-            Sprite {
-                color: color_inicial,
-                custom_size: Some(Vec2::new(20.0, h_io)),
-                ..default()
-            },
-            Transform::from_xyz(x_boton, 0.0, 0.1),
-            BotonInterruptor { 
-                estado: estado_inicial 
-            },
-        ));
-
-        let e_out = padre.spawn(bundle_conector(
-            Vec3::new(x_salida, 0.0, 0.1),
-            TipoConector::Salida,
-            config,
+            EtiquetaNodo(texto_etq.clone()),
         ))
-        .with_children(|con| {
-            poblar_interior_conector(con, TipoConector::Salida, config);
+        .with_children(|padre| {
+            padre.spawn((
+                Sprite {
+                    color: config.col_etiqueta_fondo,
+                    custom_size: Some(Vec2::new(
+                        ancho_caja, 18.0,
+                    )),
+                    ..default()
+                },
+                Transform::from_xyz(
+                    x_etiqueta, 0.0, 0.25,
+                ),
+                vis_caja,
+                FondoEtiquetaNodo,
+            ));
+
+            padre.spawn((
+                Text2d::new(texto_etq),
+                TextFont {
+                    font_size:
+                    bevy::text::FontSize::Px(12.0),
+                    ..default()
+                },
+                TextColor(config.col_etiqueta_texto),
+                Transform::from_xyz(
+                    x_etiqueta, 0.0, 0.30,
+                ),
+                TextoEtiquetaNodo,
+            ));
+
+            padre.spawn((
+                Sprite {
+                    color: color_inicial,
+                    custom_size: Some(Vec2::new(
+                        20.0, h_io,
+                    )),
+                    ..default()
+                },
+                Transform::from_xyz(x_boton, 0.0, 0.1),
+                BotonInterruptor {
+                    estado: estado_inicial,
+                },
+            ));
+
+            let e_out = padre
+                .spawn(bundle_conector(
+                    Vec3::new(x_salida, 0.0, 0.1),
+                    TipoConector::Salida,
+                    config,
+                ))
+                .with_children(|con| {
+                    poblar_interior_conector(
+                        con,
+                        TipoConector::Salida,
+                        config,
+                    );
+                })
+                .id();
+            ent_salida = Some(e_out);
         })
         .id();
-        ent_salida = Some(e_out);
-    })
-    .id();
 
     (ent_int, ent_salida, Vec::new())
 }
 
 // ==========================================
 // Fichero: src/constructores.rs
-// Bloque: Bloque 6: Creador de LEDs (Compacto, Agarre Ancho y Nombre a la Derecha)
+// Bloque 6: Creador de LEDs
 // ==========================================
+// Crea un indicador LED con entrada, indicador luminoso y etiqueta a la derecha
 pub fn crear_led(
     commands: &mut Commands,
     _meshes: &mut ResMut<Assets<Mesh>>,
@@ -804,75 +985,92 @@ pub fn crear_led(
     let x_led = w_agarre / 2.0 + 11.0;
     let x_etiqueta = x_led + 16.0 + ancho_caja / 2.0;
 
-    let ent_led = commands.spawn((
-        Sprite {
-            color: config.col_puerta,
-            custom_size: Some(Vec2::new(w_agarre, h_io)),
-            ..default()
-        },
-        Transform::from_xyz(pos.x, pos.y, 1.0),
-        NodoLogico { 
-            tipo: TipoPuerta::Led 
-        },
-        EtiquetaNodo(texto_etq.clone()),
-    ))
-    .with_children(|padre| {
-        padre.spawn((
+    let ent_led = commands
+        .spawn((
             Sprite {
-                color: config.col_etiqueta_fondo,
-                custom_size: Some(Vec2::new(ancho_caja, 18.0)),
+                color: config.col_puerta,
+                custom_size: Some(Vec2::new(
+                    w_agarre, h_io,
+                )),
                 ..default()
             },
-            Transform::from_xyz(x_etiqueta, 0.0, 0.25),
-            vis_caja,
-            FondoEtiquetaNodo,
-        ));
-
-        padre.spawn((
-            Text2d::new(texto_etq),
-            TextFont {
-                font_size: bevy::text::FontSize::Px(12.0),
-                ..default()
+            Transform::from_xyz(pos.x, pos.y, 1.0),
+            NodoLogico {
+                tipo: TipoPuerta::Led,
             },
-            TextColor(config.col_etiqueta_texto),
-            Transform::from_xyz(x_etiqueta, 0.0, 0.30),
-            TextoEtiquetaNodo,
-        ));
-
-        padre.spawn((
-            Sprite {
-                color: config.col_estado_0,
-                custom_size: Some(Vec2::new(20.0, h_io)),
-                ..default()
-            },
-            Transform::from_xyz(x_led, 0.0, 0.1),
-            IndicadorLed,
-        ));
-
-        let e_in = padre.spawn((
-            bundle_conector(
-                Vec3::new(x_entrada, 0.0, 0.1),
-                TipoConector::Entrada,
-                config,
-            ),
-            PinEntrada(0),
+            EtiquetaNodo(texto_etq.clone()),
         ))
-        .with_children(|con| {
-            poblar_interior_conector(con, TipoConector::Entrada, config);
+        .with_children(|padre| {
+            padre.spawn((
+                Sprite {
+                    color: config.col_etiqueta_fondo,
+                    custom_size: Some(Vec2::new(
+                        ancho_caja, 18.0,
+                    )),
+                    ..default()
+                },
+                Transform::from_xyz(
+                    x_etiqueta, 0.0, 0.25,
+                ),
+                vis_caja,
+                FondoEtiquetaNodo,
+            ));
+
+            padre.spawn((
+                Text2d::new(texto_etq),
+                TextFont {
+                    font_size:
+                    bevy::text::FontSize::Px(12.0),
+                    ..default()
+                },
+                TextColor(config.col_etiqueta_texto),
+                Transform::from_xyz(
+                    x_etiqueta, 0.0, 0.30,
+                ),
+                TextoEtiquetaNodo,
+            ));
+
+            padre.spawn((
+                Sprite {
+                    color: config.col_estado_0,
+                    custom_size: Some(Vec2::new(
+                        20.0, h_io,
+                    )),
+                    ..default()
+                },
+                Transform::from_xyz(x_led, 0.0, 0.1),
+                IndicadorLed,
+            ));
+
+            let e_in = padre
+                .spawn((
+                    bundle_conector(
+                        Vec3::new(x_entrada, 0.0, 0.1),
+                        TipoConector::Entrada,
+                        config,
+                    ),
+                    PinEntrada(0),
+                ))
+                .with_children(|con| {
+                    poblar_interior_conector(
+                        con,
+                        TipoConector::Entrada,
+                        config,
+                    );
+                })
+                .id();
+            entradas.push(e_in);
         })
         .id();
-        entradas.push(e_in);
-    })
-    .id();
 
     (ent_led, None, entradas)
 }
 
-
 // ==========================================
 // Fichero: src/constructores.rs
-// Bloque: Bloque 7: Creador de Relojes (Clock)
+// Bloque 7: Creador de Relojes (Clock)
 // ==========================================
+// Crea un generador de señal de reloj con selector de frecuencia y conector de salida
 pub fn crear_reloj(
     commands: &mut Commands,
     meshes: &mut ResMut<Assets<Mesh>>,
@@ -881,70 +1079,91 @@ pub fn crear_reloj(
     indice_frec_inicial: usize,
     config: &ConfigApp,
 ) -> (Option<Entity>, Vec<Entity>) {
-    let etiquetas = ["OFF", "1Hz", "2Hz", "5Hz", "10Hz"];
-    let idx = indice_frec_inicial.min(etiquetas.len() - 1);
+    let etiquetas =
+        ["OFF", "1Hz", "2Hz", "5Hz", "10Hz"];
+    let idx = indice_frec_inicial
+        .min(etiquetas.len() - 1);
     let texto_inicial = etiquetas[idx];
 
     let mut ent_salida = None;
 
-    commands.spawn((
-        Mesh2d(meshes.add(Triangle2d::new(
-            Vec2::new(-10.0, 20.0),
-            Vec2::new(-10.0, -20.0),
-            Vec2::new(22.0, 0.0),
-        ))),
-        MeshMaterial2d(materials.add(config.col_puerta)),
-        Transform::from_xyz(pos.x, pos.y, 1.0),
-        NodoLogico { 
-            tipo: TipoPuerta::Reloj 
-        },
-    ))
-    .with_children(|padre| {
-        padre.spawn((
-            Sprite {
-                color: config.col_estado_0,
-                custom_size: Some(Vec2::new(34.0, 24.0)),
-                ..default()
-            },
-            Transform::from_xyz(-27.0, 0.0, 0.1),
-            ControlReloj {
-                estado: false,
-                indice_frec: idx,
-                acumulador: 0.0,
+    commands
+        .spawn((
+            Mesh2d(meshes.add(Triangle2d::new(
+                Vec2::new(-10.0, 20.0),
+                Vec2::new(-10.0, -20.0),
+                Vec2::new(22.0, 0.0),
+            ))),
+            MeshMaterial2d(
+                materials.add(config.col_puerta),
+            ),
+            Transform::from_xyz(pos.x, pos.y, 1.0),
+            NodoLogico {
+                tipo: TipoPuerta::Reloj,
             },
         ))
-        .with_children(|cuadro| {
-            cuadro.spawn((
-                Text2d::new(texto_inicial),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(11.0),
-                    ..default()
-                },
-                TextColor(Color::WHITE),
-                Transform::from_xyz(0.0, 0.0, 0.2),
-                TextoReloj,
-            ));
-        });
+        .with_children(|padre| {
+            padre
+                .spawn((
+                    Sprite {
+                        color: config.col_estado_0,
+                        custom_size: Some(Vec2::new(
+                            34.0, 24.0,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        -27.0, 0.0, 0.1,
+                    ),
+                    ControlReloj {
+                        estado: false,
+                        indice_frec: idx,
+                        acumulador: 0.0,
+                    },
+                ))
+                .with_children(|cuadro| {
+                    cuadro.spawn((
+                        Text2d::new(texto_inicial),
+                        TextFont {
+                            font_size:
+                            bevy::text::FontSize::Px(
+                                11.0,
+                            ),
+                            ..default()
+                        },
+                        TextColor(Color::WHITE),
+                        Transform::from_xyz(
+                            0.0, 0.0, 0.2,
+                        ),
+                        TextoReloj,
+                    ));
+                });
 
-        let e_out = padre.spawn(bundle_conector(
-            Vec3::new(22.0, 0.0, 0.1),
-            TipoConector::Salida,
-            config,
-        ))
-        .with_children(|con| {
-            poblar_interior_conector(con, TipoConector::Salida, config);
-        })
-        .id();
-        ent_salida = Some(e_out);
-    });
+            let e_out = padre
+                .spawn(bundle_conector(
+                    Vec3::new(22.0, 0.0, 0.1),
+                    TipoConector::Salida,
+                    config,
+                ))
+                .with_children(|con| {
+                    poblar_interior_conector(
+                        con,
+                        TipoConector::Salida,
+                        config,
+                    );
+                })
+                .id();
+            ent_salida = Some(e_out);
+        });
 
     (ent_salida, Vec::new())
 }
 
 // ==========================================
 // Fichero: src/constructores.rs
-// Bloque: Bloque 8: Creador de Displays Apilables en Vertical (Margen = 0.5 * Paso)
+// Bloque 8: Creador de Displays
 // ==========================================
+// Crea displays apilables en vertical (4-Bit hexadecimal o 7-Segmentos + punto)
 pub fn crear_display(
     commands: &mut Commands,
     pos: Vec2,
@@ -961,7 +1180,11 @@ pub fn crear_display(
     let num_pines = if es_4_bits { 4 } else { 8 };
     // Altura total = N * 25.0px (100.0px para 4 bits, 200.0px para 7 segmentos)
     let alto_caja = (num_pines as f32) * sep;
-    let ancho_caja = if es_4_bits { 74.0 } else { 104.0 };
+    let ancho_caja = if es_4_bits {
+        74.0
+    } else {
+        104.0
+    };
     let mut entradas = Vec::new();
 
     // Primer pin a (alto_caja / 2.0) - (0.5 * sep):
@@ -969,121 +1192,195 @@ pub fn crear_display(
     // - En 7 seg (alto 200, borde sup +100.0): pines en +87.5 .. -87.5 (margen sup e inf = 12.5px)
     let inicio_y = (alto_caja / 2.0) - (sep * 0.5);
 
-    commands.spawn((
-        Sprite {
-            color: Color::srgb(0.10, 0.10, 0.12),
-            custom_size: Some(Vec2::new(ancho_caja, alto_caja)),
-            ..default()
-        },
-        Transform::from_xyz(pos.x, pos.y, 1.0),
-        NodoLogico { tipo },
-    ))
-    .with_children(|padre| {
-        if es_4_bits {
-            for i in 0..4 {
-                let y = inicio_y - (i as f32 * sep);
-                let e_in = padre.spawn((
-                    bundle_conector(
-                        Vec3::new(-ancho_caja / 2.0, y, 0.1),
-                        TipoConector::Entrada,
-                        config,
-                    ),
-                    PinEntrada(i),
-                ))
-                .with_children(|con| {
-                    poblar_interior_conector(con, TipoConector::Entrada, config);
-                })
-                .id();
-                entradas.push(e_in);
-            }
-        } else {
-            let nombres_pines = ["S", "A", "B", "C", "D", "E", "F", "G"];
-            for (i, nom_pin) in nombres_pines.iter().enumerate() {
-                let y = inicio_y - (i as f32 * sep);
-                let e_in = padre.spawn((
-                    bundle_conector(
-                        Vec3::new(-ancho_caja / 2.0, y, 0.1),
-                        TipoConector::Entrada,
-                        config,
-                    ),
-                    PinEntrada(i),
-                ))
-                .with_children(|con| {
-                    poblar_interior_conector(con, TipoConector::Entrada, config);
-                })
-                .id();
-                entradas.push(e_in);
+    commands
+        .spawn((
+            Sprite {
+                color: Color::srgb(0.10, 0.10, 0.12),
+                custom_size: Some(Vec2::new(
+                    ancho_caja, alto_caja,
+                )),
+                ..default()
+            },
+            Transform::from_xyz(pos.x, pos.y, 1.0),
+            NodoLogico { tipo },
+        ))
+        .with_children(|padre| {
+            if es_4_bits {
+                for i in 0..4 {
+                    let y = inicio_y - (i as f32 * sep);
+                    let e_in = padre
+                        .spawn((
+                            bundle_conector(
+                                Vec3::new(
+                                    -ancho_caja / 2.0,
+                                    y,
+                                    0.1,
+                                ),
+                                TipoConector::Entrada,
+                                config,
+                            ),
+                            PinEntrada(i),
+                        ))
+                        .with_children(|con| {
+                            poblar_interior_conector(
+                                con,
+                                TipoConector::Entrada,
+                                config,
+                            );
+                        })
+                        .id();
+                    entradas.push(e_in);
+                }
+            } else {
+                let nombres_pines = [
+                    "S", "A", "B", "C", "D", "E", "F", "G",
+                ];
+                for (i, nom_pin) in
+                    nombres_pines.iter().enumerate()
+                {
+                    let y = inicio_y - (i as f32 * sep);
+                    let e_in = padre
+                        .spawn((
+                            bundle_conector(
+                                Vec3::new(
+                                    -ancho_caja / 2.0,
+                                    y,
+                                    0.1,
+                                ),
+                                TipoConector::Entrada,
+                                config,
+                            ),
+                            PinEntrada(i),
+                        ))
+                        .with_children(|con| {
+                            poblar_interior_conector(
+                                con,
+                                TipoConector::Entrada,
+                                config,
+                            );
+                        })
+                        .id();
+                    entradas.push(e_in);
 
+                    padre.spawn((
+                        Text2d::new(*nom_pin),
+                        TextFont {
+                            font_size:
+                            bevy::text::FontSize::Px(
+                                11.0,
+                            ),
+                            ..default()
+                        },
+                        TextColor(
+                            config.col_etiqueta_texto,
+                        ),
+                        Transform::from_xyz(
+                            -ancho_caja / 2.0 + 16.0,
+                            y,
+                            0.2,
+                        ),
+                    ));
+                }
+            }
+
+            let col_apagado =
+                Color::srgb(0.18, 0.18, 0.20);
+            let x_off =
+                if es_4_bits { 5.0 } else { 18.0 };
+
+            let defs_seg: [(usize, Vec2, Vec2); 7] = [
+                (
+                    0,
+                    Vec2::new(x_off, 34.0),
+                    Vec2::new(28.0, 6.0),
+                ),
+                (
+                    1,
+                    Vec2::new(x_off + 16.0, 17.0),
+                    Vec2::new(6.0, 26.0),
+                ),
+                (
+                    2,
+                    Vec2::new(x_off + 16.0, -17.0),
+                    Vec2::new(6.0, 26.0),
+                ),
+                (
+                    3,
+                    Vec2::new(x_off, -34.0),
+                    Vec2::new(28.0, 6.0),
+                ),
+                (
+                    4,
+                    Vec2::new(x_off - 16.0, -17.0),
+                    Vec2::new(6.0, 26.0),
+                ),
+                (
+                    5,
+                    Vec2::new(x_off - 16.0, 17.0),
+                    Vec2::new(6.0, 26.0),
+                ),
+                (
+                    6,
+                    Vec2::new(x_off, 0.0),
+                    Vec2::new(28.0, 6.0),
+                ),
+            ];
+
+            for (idx, pos_seg, tam_seg) in defs_seg.iter() {
                 padre.spawn((
-                    Text2d::new(*nom_pin),
-                    TextFont {
-                        font_size: bevy::text::FontSize::Px(11.0),
+                    Sprite {
+                        color: col_apagado,
+                        custom_size: Some(*tam_seg),
                         ..default()
                     },
-                    TextColor(config.col_etiqueta_texto),
-                    Transform::from_xyz(-ancho_caja / 2.0 + 16.0, y, 0.2),
+                    Transform::from_xyz(
+                        pos_seg.x, pos_seg.y, 0.15,
+                    ),
+                    SegmentoDisplay(*idx),
                 ));
             }
-        }
 
-        let col_apagado = Color::srgb(0.18, 0.18, 0.20);
-        let x_off = if es_4_bits { 5.0 } else { 18.0 };
-
-        let defs_seg: [(usize, Vec2, Vec2); 7] = [
-            (0, Vec2::new(x_off, 34.0),        Vec2::new(28.0, 6.0)),
-            (1, Vec2::new(x_off + 16.0, 17.0), Vec2::new(6.0, 26.0)),
-            (2, Vec2::new(x_off + 16.0, -17.0),Vec2::new(6.0, 26.0)),
-            (3, Vec2::new(x_off, -34.0),       Vec2::new(28.0, 6.0)),
-            (4, Vec2::new(x_off - 16.0, -17.0),Vec2::new(6.0, 26.0)),
-            (5, Vec2::new(x_off - 16.0, 17.0), Vec2::new(6.0, 26.0)),
-            (6, Vec2::new(x_off, 0.0),         Vec2::new(28.0, 6.0)),
-        ];
-
-        for (idx, pos_seg, tam_seg) in defs_seg.iter() {
-            padre.spawn((
-                Sprite {
-                    color: col_apagado,
-                    custom_size: Some(*tam_seg),
-                    ..default()
-                },
-                Transform::from_xyz(pos_seg.x, pos_seg.y, 0.15),
-                SegmentoDisplay(*idx),
-            ));
-        }
-
-        if !es_4_bits {
-            padre.spawn((
-                Sprite {
-                    color: col_apagado,
-                    custom_size: Some(Vec2::new(14.0, 6.0)),
-                    ..default()
-                },
-                Transform::from_xyz(x_off - 32.0, 0.0, 0.15),
-                SegmentoDisplay(7),
-            ));
-        }
-    });
+            if !es_4_bits {
+                padre.spawn((
+                    Sprite {
+                        color: col_apagado,
+                        custom_size: Some(Vec2::new(
+                            14.0, 6.0,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        x_off - 32.0,
+                        0.0,
+                        0.15,
+                    ),
+                    SegmentoDisplay(7),
+                ));
+            }
+        });
 
     (None, entradas)
 }
 
 // ==========================================
 // Fichero: src/constructores.rs
-// Bloque: Bloque 9: Creador de Barras Laterales con Asas de Movimiento y Altura
+// Bloque 9: Creador de Barras Laterales de Chip
 // ==========================================
+// Crea las barras laterales (IN CHIP / OUT CHIP) con dimensiones por defecto
 pub fn crear_barras_chip(
     commands: &mut Commands,
     config: &ConfigApp,
 ) {
     crear_barras_chip_con_dimensiones(
-        commands, 
-        config, 
-        -500.0, 
-        500.0, 
-        800.0
+        commands,
+        config,
+        -500.0,
+        500.0,
+        800.0,
     );
 }
 
+// Crea las barras laterales con posición X y altura configurables, incluyendo asas
 pub fn crear_barras_chip_con_dimensiones(
     commands: &mut Commands,
     config: &ConfigApp,
@@ -1095,94 +1392,149 @@ pub fn crear_barras_chip_con_dimensiones(
     let alto_final = alto.max(200.0);
 
     let defs = [
-        (BarraChip::IzquierdaEntradas, x_izq, "IN CHIP"),
-        (BarraChip::DerechaSalidas, x_der, "OUT CHIP"),
+        (
+            BarraChip::IzquierdaEntradas,
+            x_izq,
+            "IN CHIP",
+        ),
+        (
+            BarraChip::DerechaSalidas,
+            x_der,
+            "OUT CHIP",
+        ),
     ];
 
     for (tipo_barra, pos_x, titulo) in defs {
-        commands.spawn((
-            Sprite {
-                color: config.col_barra_io,
-                custom_size: Some(Vec2::new(ancho, alto_final)),
-                ..default()
-            },
-            Transform::from_xyz(pos_x, 0.0, 0.5),
-            tipo_barra,
-        ))
-        .with_children(|padre| {
-            // 1. Etiqueta superior identificativa (IN CHIP / OUT CHIP)
-            padre.spawn((
+        commands
+            .spawn((
                 Sprite {
-                    color: config.col_etiqueta_fondo,
-                    custom_size: Some(Vec2::new(84.0, 20.0)),
+                    color: config.col_barra_io,
+                    custom_size: Some(Vec2::new(
+                        ancho, alto_final,
+                    )),
                     ..default()
                 },
-                Transform::from_xyz(0.0, alto_final / 2.0 + 38.0, 0.1),
-                EtiquetaSuperiorBarra,
+                Transform::from_xyz(pos_x, 0.0, 0.5),
+                tipo_barra,
             ))
-            .with_children(|cartel| {
-                cartel.spawn((
-                    Text2d::new(titulo),
-                    TextFont {
-                        font_size: bevy::text::FontSize::Px(12.0),
-                        ..default()
-                    },
-                    TextColor(config.col_etiqueta_texto),
-                    Transform::from_xyz(0.0, 0.0, 0.1),
-                ));
-            });
+            .with_children(|padre| {
+                // 1. Etiqueta superior identificativa (IN CHIP / OUT CHIP)
+                padre
+                    .spawn((
+                        Sprite {
+                            color: config
+                                .col_etiqueta_fondo,
+                            custom_size: Some(Vec2::new(
+                                84.0, 20.0,
+                            )),
+                            ..default()
+                        },
+                        Transform::from_xyz(
+                            0.0,
+                            alto_final / 2.0 + 38.0,
+                            0.1,
+                        ),
+                        EtiquetaSuperiorBarra,
+                    ))
+                    .with_children(|cartel| {
+                        cartel.spawn((
+                            Text2d::new(titulo),
+                            TextFont {
+                                font_size:
+                                bevy::text::FontSize::Px(
+                                    12.0,
+                                ),
+                                ..default()
+                            },
+                            TextColor(
+                                config.col_etiqueta_texto,
+                            ),
+                            Transform::from_xyz(
+                                0.0, 0.0, 0.1,
+                            ),
+                        ));
+                    });
 
-            // 2. ASA SUPERIOR: Estirar / Encoger altura de la barra (^ ALTO v)
-            padre.spawn((
-                Sprite {
-                    color: Color::srgb(0.18, 0.36, 0.58),
-                    custom_size: Some(Vec2::new(82.0, 22.0)),
-                    ..default()
-                },
-                Transform::from_xyz(0.0, alto_final / 2.0 + 12.0, 0.2),
-                AsaAltoBarra(tipo_barra),
-            ))
-            .with_children(|asa| {
-                asa.spawn((
-                    Text2d::new("^ ALTO v"),
-                    TextFont {
-                        font_size: bevy::text::FontSize::Px(11.0),
-                        ..default()
-                    },
-                    TextColor(Color::WHITE),
-                    Transform::from_xyz(0.0, 0.0, 0.1),
-                ));
-            });
+                // 2. ASA SUPERIOR: Estirar / Encoger altura de la barra (^ ALTO v)
+                padre
+                    .spawn((
+                        Sprite {
+                            color: Color::srgb(
+                                0.18, 0.36, 0.58,
+                            ),
+                            custom_size: Some(Vec2::new(
+                                82.0, 22.0,
+                            )),
+                            ..default()
+                        },
+                        Transform::from_xyz(
+                            0.0,
+                            alto_final / 2.0 + 12.0,
+                            0.2,
+                        ),
+                        AsaAltoBarra(tipo_barra),
+                    ))
+                    .with_children(|asa| {
+                        asa.spawn((
+                            Text2d::new("^ ALTO v"),
+                            TextFont {
+                                font_size:
+                                bevy::text::FontSize::Px(
+                                    11.0,
+                                ),
+                                ..default()
+                            },
+                            TextColor(Color::WHITE),
+                            Transform::from_xyz(
+                                0.0, 0.0, 0.1,
+                            ),
+                        ));
+                    });
 
-            // 3. ASA INFERIOR: Mover la barra horizontalmente (< MOVER >)
-            padre.spawn((
-                Sprite {
-                    color: Color::srgb(0.55, 0.36, 0.14),
-                    custom_size: Some(Vec2::new(86.0, 22.0)),
-                    ..default()
-                },
-                Transform::from_xyz(0.0, -alto_final / 2.0 - 12.0, 0.2),
-                AsaMoverBarra(tipo_barra),
-            ))
-            .with_children(|asa| {
-                asa.spawn((
-                    Text2d::new("< MOVER >"),
-                    TextFont {
-                        font_size: bevy::text::FontSize::Px(11.0),
-                        ..default()
-                    },
-                    TextColor(Color::WHITE),
-                    Transform::from_xyz(0.0, 0.0, 0.1),
-                ));
+                // 3. ASA INFERIOR: Mover la barra horizontalmente (< MOVER >)
+                padre
+                    .spawn((
+                        Sprite {
+                            color: Color::srgb(
+                                0.55, 0.36, 0.14,
+                            ),
+                            custom_size: Some(Vec2::new(
+                                86.0, 22.0,
+                            )),
+                            ..default()
+                        },
+                        Transform::from_xyz(
+                            0.0,
+                            -alto_final / 2.0 - 12.0,
+                            0.2,
+                        ),
+                        AsaMoverBarra(tipo_barra),
+                    ))
+                    .with_children(|asa| {
+                        asa.spawn((
+                            Text2d::new("< MOVER >"),
+                            TextFont {
+                                font_size:
+                                bevy::text::FontSize::Px(
+                                    11.0,
+                                ),
+                                ..default()
+                            },
+                            TextColor(Color::WHITE),
+                            Transform::from_xyz(
+                                0.0, 0.0, 0.1,
+                            ),
+                        ));
+                    });
             });
-        });
     }
 }
 
 // ==========================================
 // Fichero: src/constructores.rs
-// Bloque: Bloque 10: Creador de Chips Personalizados y Conector de Bus
+// Bloque 10: Creador de Chips Personalizados y Conector de Bus
 // ==========================================
+// Instancia un chip personalizado con sus pines etiquetados y botón VER
 pub fn crear_chip_personalizado(
     commands: &mut Commands,
     pos: Vec2,
@@ -1194,7 +1546,8 @@ pub fn crear_chip_personalizado(
     let max_pines = num_in.max(num_out).max(1);
 
     let sep = config.sep_pines_chip;
-    let alto_caja = (max_pines as f32 * sep + 36.0).max(90.0);
+    let alto_caja =
+        (max_pines as f32 * sep + 36.0).max(90.0);
 
     let max_len_in = datos
         .nombres_entrada
@@ -1219,166 +1572,240 @@ pub fn crear_chip_personalizado(
     } else {
         0.0
     };
-    let w_titulo = (datos.nombre.chars().count() as f32) * 9.5 + 30.0;
+    let w_titulo =
+        (datos.nombre.chars().count() as f32) * 9.5 + 30.0;
 
-    let ancho_caja = (w_in + w_titulo + w_out + 36.0).max(120.0);
+    let ancho_caja =
+        (w_in + w_titulo + w_out + 36.0).max(120.0);
 
     let mut salidas = Vec::new();
     let mut entradas = Vec::new();
 
     let nombre_titulo = datos.nombre.clone();
     let archivo_origen = format!(
-        "chips/{}.chp", 
+        "chips/{}.chp",
         datos.nombre.to_lowercase()
     );
-    let memoria_inicial = EstadoRedChip::nuevo_desde_datos(&datos);
+    let memoria_inicial =
+        EstadoRedChip::nuevo_desde_datos(&datos);
 
-    let entidad_chip = commands.spawn((
-        Sprite {
-            color: Color::srgb(0.18, 0.30, 0.45),
-            custom_size: Some(Vec2::new(ancho_caja, alto_caja)),
-            ..default()
-        },
-        Transform::from_xyz(pos.x, pos.y, 1.0),
-        NodoLogico { 
-            tipo: TipoPuerta::Chip 
-        },
-        InstanciaChip {
-            datos: datos.clone(),
-            memoria: memoria_inicial,
-        },
-    ))
-    .with_children(|padre| {
-        padre.spawn((
-            Text2d::new(nombre_titulo),
-            TextFont {
-                font_size: bevy::text::FontSize::Px(14.0),
-                ..default()
-            },
-            TextColor(Color::WHITE),
-            Transform::from_xyz(0.0, 6.0, 0.2),
-        ));
-
-        padre.spawn((
+    let entidad_chip = commands
+        .spawn((
             Sprite {
-                color: Color::srgb(0.10, 0.18, 0.28),
-                custom_size: Some(Vec2::new(40.0, 16.0)),
+                color: Color::srgb(0.18, 0.30, 0.45),
+                custom_size: Some(Vec2::new(
+                    ancho_caja, alto_caja,
+                )),
                 ..default()
             },
-            Transform::from_xyz(0.0, -alto_caja / 2.0 + 12.0, 0.2),
-            BotonVerInteriorChip {
-                archivo_chp: archivo_origen,
+            Transform::from_xyz(pos.x, pos.y, 1.0),
+            NodoLogico {
+                tipo: TipoPuerta::Chip,
+            },
+            InstanciaChip {
+                datos: datos.clone(),
+                memoria: memoria_inicial,
             },
         ))
-        .with_children(|btn| {
-            btn.spawn((
-                Text2d::new("VER"),
+        .with_children(|padre| {
+            padre.spawn((
+                Text2d::new(nombre_titulo),
                 TextFont {
-                    font_size: bevy::text::FontSize::Px(10.0),
+                    font_size:
+                    bevy::text::FontSize::Px(14.0),
                     ..default()
                 },
-                TextColor(Color::srgb(0.75, 0.90, 1.0)),
-                Transform::from_xyz(0.0, 0.0, 0.1),
+                TextColor(Color::WHITE),
+                Transform::from_xyz(0.0, 6.0, 0.2),
             ));
-        });
 
-        let inicio_in = ((num_in / 2) as f32) * sep;
-        for i in 0..num_in {
-            let y = inicio_in - (i as f32 * sep);
-            let e_in = padre.spawn((
-                bundle_conector(
-                    Vec3::new(-ancho_caja / 2.0, y, 0.1),
-                    TipoConector::Entrada,
-                    config,
-                ),
-                PinEntrada(i),
-            ))
-            .with_children(|con| {
-                poblar_interior_conector(
-                    con, 
-                    TipoConector::Entrada, 
-                    config
-                );
-            })
-            .id();
-            entradas.push(e_in);
-
-            if let Some(nom_in) = datos.nombres_entrada.get(i) {
-                if !nom_in.is_empty() {
-                    let w_box = ancho_caja_etiqueta(nom_in);
-                    let x_box = -ancho_caja / 2.0 + 10.0 + w_box / 2.0;
-                    padre.spawn((
-                        Sprite {
-                            color: config.col_etiqueta_fondo,
-                            custom_size: Some(Vec2::new(w_box, 16.0)),
-                            ..default()
-                        },
-                        Transform::from_xyz(x_box, y, 0.15),
-                    ));
-                    padre.spawn((
-                        Text2d::new(nom_in.clone()),
+            padre
+                .spawn((
+                    Sprite {
+                        color: Color::srgb(
+                            0.10, 0.18, 0.28,
+                        ),
+                        custom_size: Some(Vec2::new(
+                            40.0, 16.0,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        0.0,
+                        -alto_caja / 2.0 + 12.0,
+                        0.2,
+                    ),
+                    BotonVerInteriorChip {
+                        archivo_chp: archivo_origen,
+                    },
+                ))
+                .with_children(|btn| {
+                    btn.spawn((
+                        Text2d::new("VER"),
                         TextFont {
-                            font_size: bevy::text::FontSize::Px(11.0),
+                            font_size:
+                            bevy::text::FontSize::Px(
+                                10.0,
+                            ),
                             ..default()
                         },
-                        TextColor(config.col_etiqueta_texto),
-                        Transform::from_xyz(x_box, y, 0.20),
+                        TextColor(Color::srgb(
+                            0.75, 0.90, 1.0,
+                        )),
+                        Transform::from_xyz(
+                            0.0, 0.0, 0.1,
+                        ),
                     ));
+                });
+
+            let inicio_in = ((num_in / 2) as f32) * sep;
+            for i in 0..num_in {
+                let y = inicio_in - (i as f32 * sep);
+                let e_in = padre
+                    .spawn((
+                        bundle_conector(
+                            Vec3::new(
+                                -ancho_caja / 2.0,
+                                y,
+                                0.1,
+                            ),
+                            TipoConector::Entrada,
+                            config,
+                        ),
+                        PinEntrada(i),
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Entrada,
+                            config,
+                        );
+                    })
+                    .id();
+                entradas.push(e_in);
+
+                if let Some(nom_in) =
+                    datos.nombres_entrada.get(i)
+                {
+                    if !nom_in.is_empty() {
+                        let w_box =
+                            ancho_caja_etiqueta(nom_in);
+                        let x_box = -ancho_caja / 2.0
+                            + 10.0
+                            + w_box / 2.0;
+                        padre.spawn((
+                            Sprite {
+                                color: config
+                                    .col_etiqueta_fondo,
+                                custom_size: Some(
+                                    Vec2::new(
+                                        w_box, 16.0,
+                                    ),
+                                ),
+                                ..default()
+                            },
+                            Transform::from_xyz(
+                                x_box, y, 0.15,
+                            ),
+                        ));
+                        padre.spawn((
+                            Text2d::new(nom_in.clone()),
+                            TextFont {
+                                font_size:
+                                bevy::text::FontSize::Px(
+                                    11.0,
+                                ),
+                                ..default()
+                            },
+                            TextColor(
+                                config
+                                    .col_etiqueta_texto,
+                            ),
+                            Transform::from_xyz(
+                                x_box, y, 0.20,
+                            ),
+                        ));
+                    }
                 }
             }
-        }
 
-        let inicio_out = ((num_out / 2) as f32) * sep;
-        for j in 0..num_out {
-            let y = inicio_out - (j as f32 * sep);
-            let e_out = padre.spawn((
-                bundle_conector(
-                    Vec3::new(ancho_caja / 2.0, y, 0.1),
-                    TipoConector::Salida,
-                    config,
-                ),
-                PinSalida(j),
-            ))
-            .with_children(|con| {
-                poblar_interior_conector(
-                    con, 
-                    TipoConector::Salida, 
-                    config
-                );
-            })
-            .id();
-            salidas.push(e_out);
+            let inicio_out = ((num_out / 2) as f32) * sep;
+            for j in 0..num_out {
+                let y = inicio_out - (j as f32 * sep);
+                let e_out = padre
+                    .spawn((
+                        bundle_conector(
+                            Vec3::new(
+                                ancho_caja / 2.0,
+                                y,
+                                0.1,
+                            ),
+                            TipoConector::Salida,
+                            config,
+                        ),
+                        PinSalida(j),
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Salida,
+                            config,
+                        );
+                    })
+                    .id();
+                salidas.push(e_out);
 
-            if let Some(nom_out) = datos.nombres_salida.get(j) {
-                if !nom_out.is_empty() {
-                    let w_box = ancho_caja_etiqueta(nom_out);
-                    let x_box = ancho_caja / 2.0 - 10.0 - w_box / 2.0;
-                    padre.spawn((
-                        Sprite {
-                            color: config.col_etiqueta_fondo,
-                            custom_size: Some(Vec2::new(w_box, 16.0)),
-                            ..default()
-                        },
-                        Transform::from_xyz(x_box, y, 0.15),
-                    ));
-                    padre.spawn((
-                        Text2d::new(nom_out.clone()),
-                        TextFont {
-                            font_size: bevy::text::FontSize::Px(11.0),
-                            ..default()
-                        },
-                        TextColor(config.col_etiqueta_texto),
-                        Transform::from_xyz(x_box, y, 0.20),
-                    ));
+                if let Some(nom_out) =
+                    datos.nombres_salida.get(j)
+                {
+                    if !nom_out.is_empty() {
+                        let w_box =
+                            ancho_caja_etiqueta(nom_out);
+                        let x_box = ancho_caja / 2.0
+                            - 10.0
+                            - w_box / 2.0;
+                        padre.spawn((
+                            Sprite {
+                                color: config
+                                    .col_etiqueta_fondo,
+                                custom_size: Some(
+                                    Vec2::new(
+                                        w_box, 16.0,
+                                    ),
+                                ),
+                                ..default()
+                            },
+                            Transform::from_xyz(
+                                x_box, y, 0.15,
+                            ),
+                        ));
+                        padre.spawn((
+                            Text2d::new(nom_out.clone()),
+                            TextFont {
+                                font_size:
+                                bevy::text::FontSize::Px(
+                                    11.0,
+                                ),
+                                ..default()
+                            },
+                            TextColor(
+                                config
+                                    .col_etiqueta_texto,
+                            ),
+                            Transform::from_xyz(
+                                x_box, y, 0.20,
+                            ),
+                        ));
+                    }
                 }
             }
-        }
-    })
-    .id();
+        })
+        .id();
 
     (entidad_chip, salidas, entradas)
 }
 
+// Crea un conector de bus multipunto con N hilos, rotación, sentido de flecha y reguladores +/-
 pub fn crear_conector_bus(
     commands: &mut Commands,
     pos: Vec2,
@@ -1398,16 +1825,22 @@ pub fn crear_conector_bus(
         1.0
     };
 
-    let angulo = (rot as f32) * std::f32::consts::FRAC_PI_2;
-    let mut trf_padre = Transform::from_xyz(pos.x, pos.y, 1.0);
+    let angulo =
+        (rot as f32) * std::f32::consts::FRAC_PI_2;
+    let mut trf_padre =
+        Transform::from_xyz(pos.x, pos.y, 1.0);
     trf_padre.rotation = Quat::from_rotation_z(angulo);
 
     let mut salidas = Vec::new();
     let mut entradas = Vec::new();
 
     let tipo_patilla = match datos_bus.modo {
-        ModoDireccionBus::HaciaBus => TipoConector::Entrada,
-        ModoDireccionBus::DesdeBus => TipoConector::Salida,
+        ModoDireccionBus::HaciaBus => {
+            TipoConector::Entrada
+        }
+        ModoDireccionBus::DesdeBus => {
+            TipoConector::Salida
+        }
         ModoDireccionBus::Bidireccional => {
             TipoConector::Salida
         }
@@ -1503,8 +1936,11 @@ pub fn crear_conector_bus(
         for i in 0..n {
             let y =
                 (inicio_y - (i as f32 * sep)) * signo_y;
-            let pos_pin =
-                Vec3::new(-ancho_barra / 2.0 - 4.0, y, 0.20);
+            let pos_pin = Vec3::new(
+                -ancho_barra / 2.0 - 4.0,
+                y,
+                0.20,
+            );
 
             if tipo_patilla == TipoConector::Entrada {
                 let e_in = padre
@@ -1573,7 +2009,9 @@ pub fn crear_conector_bus(
             Transform::from_xyz(-3.0, 0.0, 0.20);
         if rot == 2 {
             trf_texto_flecha.rotation =
-                Quat::from_rotation_z(std::f32::consts::PI);
+                Quat::from_rotation_z(
+                    std::f32::consts::PI,
+                );
         }
         let txt_flecha = if rot == 2 {
             match datos_bus.modo {
@@ -1619,12 +2057,15 @@ pub fn crear_conector_bus(
                 ));
             });
 
-        let y_reg = (grosor_cuello / 2.0 + 11.0) * signo_y;
+        let y_reg =
+            (grosor_cuello / 2.0 + 11.0) * signo_y;
         padre
             .spawn((
                 Sprite {
                     color: Color::srgb(0.20, 0.45, 0.30),
-                    custom_size: Some(Vec2::new(14.0, 14.0)),
+                    custom_size: Some(Vec2::new(
+                        14.0, 14.0,
+                    )),
                     ..default()
                 },
                 Transform::from_xyz(
@@ -1668,7 +2109,9 @@ pub fn crear_conector_bus(
             .spawn((
                 Sprite {
                     color: Color::srgb(0.50, 0.22, 0.22),
-                    custom_size: Some(Vec2::new(14.0, 14.0)),
+                    custom_size: Some(Vec2::new(
+                        14.0, 14.0,
+                    )),
                     ..default()
                 },
                 Transform::from_xyz(
@@ -1698,7 +2141,9 @@ pub fn crear_conector_bus(
             .spawn((
                 Sprite {
                     color: Color::srgb(0.10, 0.12, 0.15),
-                    custom_size: Some(Vec2::new(16.0, 16.0)),
+                    custom_size: Some(Vec2::new(
+                        16.0, 16.0,
+                    )),
                     ..default()
                 },
                 Transform::from_xyz(
@@ -1737,4 +2182,90 @@ pub fn crear_conector_bus(
     });
 
     (ent_padre, salidas, entradas)
+}
+// ==========================================
+// Fichero: src/constructores.rs
+// Bloque 11: Constructor de Sonda de Debug
+// ==========================================
+// Crea un círculo de debug con cuadradito central (1/0) y 4 conectores de salida en su circunferencia
+pub fn crear_sonda_debug(
+    commands: &mut Commands,
+    meshes: &mut ResMut<Assets<Mesh>>,
+    materials: &mut ResMut<Assets<ColorMaterial>>,
+    pos: Vec2,
+    config: &ConfigApp,
+) -> Entity {
+    let radio_ext = 26.0;
+    let malla_aro_ext = meshes.add(
+        Circle::new(radio_ext),
+    );
+    let malla_aro_int = meshes.add(
+        Circle::new(radio_ext - 3.0),
+    );
+    let mat_borde = materials.add(
+        Color::srgb(0.14, 0.16, 0.22),
+    );
+    let mat_fondo = materials.add(
+        Color::srgb(0.94, 0.95, 0.98),
+    );
+
+    commands
+        .spawn((
+            Mesh2d(malla_aro_ext),
+            MeshMaterial2d(mat_borde),
+            Transform::from_xyz(
+                pos.x, pos.y, 4.0,
+            ),
+            SondaDebug { estado: false },
+        ))
+        .with_children(|padre| {
+            // Interior claro del círculo de debug
+            padre.spawn((
+                Mesh2d(malla_aro_int),
+                MeshMaterial2d(mat_fondo),
+                Transform::from_xyz(
+                    0.0, 0.0, 0.05,
+                ),
+            ));
+
+            // Cuadradito central para alternar entre 0 (rojo) y 1 (verde)
+            padre.spawn((
+                Sprite {
+                    color: config.col_estado_0,
+                    custom_size: Some(Vec2::new(
+                        16.0, 16.0,
+                    )),
+                    ..default()
+                },
+                Transform::from_xyz(
+                    0.0, 0.0, 0.15,
+                ),
+                BotonSondaDebug,
+            ));
+
+            // 4 circulitos conectores de salida en arriba, derecha, abajo e izquierda
+            let offsets_pines = [
+                Vec3::new(0.0, radio_ext, 0.25),
+                Vec3::new(radio_ext, 0.0, 0.25),
+                Vec3::new(0.0, -radio_ext, 0.25),
+                Vec3::new(-radio_ext, 0.0, 0.25),
+            ];
+
+            for pos_pin in offsets_pines {
+                padre
+                    .spawn(bundle_conector(
+                        pos_pin,
+                        TipoConector::Salida,
+                        config,
+                    ))
+                    .with_children(|con| {
+                        poblar_interior_conector(
+                            con,
+                            TipoConector::Salida,
+                            config,
+                        );
+                    });
+            }
+        })
+        .id()
 }

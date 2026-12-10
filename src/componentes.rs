@@ -259,6 +259,14 @@ pub struct BotonInterruptor {
 }
 
 #[derive(Component)]
+pub struct SondaDebug {
+    pub estado: bool,
+}
+
+#[derive(Component)]
+pub struct BotonSondaDebug;
+
+#[derive(Component)]
 pub struct ControlReloj {
     pub estado: bool,
     pub indice_frec: usize,
@@ -386,6 +394,7 @@ pub enum AccionMenu {
     AbrirCategoria(CategoriaMenu),
     CrearNodo(TipoPuerta),
     CrearConectorBus(usize),
+    CrearSondaDebug,
     AlternarBarrasChip,
     GuardarChip,
     GuardarCircuito,
