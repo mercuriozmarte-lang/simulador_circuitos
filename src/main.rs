@@ -83,6 +83,7 @@ use logica::*;
 use archivo::*;
 pub use vhdl::*;
 
+
 // ==========================================
 // Fichero: src/main.rs
 // Bloque: Bloque 3: Función Principal (main)
@@ -147,6 +148,7 @@ fn main() {
                         actualizar_relojes,
                         propagar_cables,
                         evaluar_puertas,
+                        propagar_debug_hilos,
                     )
                         .chain()
                         .run_if(emulacion_encendida),
@@ -161,7 +163,6 @@ fn main() {
         )
         .run();
 }
-
 
 // ==========================================
 // Fichero: src/main.rs

@@ -233,7 +233,6 @@ pub fn propagar_cables(
 // Fichero: src/logica.rs
 // Bloque 3: Evaluación de Puertas Lógicas, Tri-State, Displays y Chips
 // ==========================================
-
 pub fn evaluar_puertas(
     mut q_puertas: Query<
         (Entity, &NodoLogico, Option<&mut InstanciaChip>),
@@ -486,6 +485,163 @@ pub fn evaluar_puertas(
     }
 }
 
+// ==========================================
+// Fichero: src/logica.rs
+// Bloque 3: Evaluación de Puertas Lógicas, Tri-State, Displays y Chips
+// ==========================================
+// Propaga bidireccionalmente el estado (1/0) inyectado por las sondas de debug
+// a través de cables, conectores de bus y tramos de CableBus
+pub fn propagar_debug_hilos(
+    q_sondas_debug: Query<(&SondaDebug, &Children)>,
+    q_cables: Query<&Cable>,
+    mut q_cables_bus: Query<&mut CableBus>,
+    q_children: Query<&Children>,
+    q_parent: Query<&ChildOf>,
+    q_nodos_bus: Query<&NodoLogico>,
+    q_pines_in: Query<&PinEntrada>,
+    q_pines_out: Query<&PinSalida>,
+    mut q_conectores: Query<(&TipoConector, &mut ValorSeñal)>,
+) {
+    for (sonda, hijos_sonda) in q_sondas_debug.iter() {
+        let mut visitados: Vec<Entity> = Vec::new();
+        let mut pila: Vec<Entity> = Vec::new();
+        // Pares (nodo_bus, indice_hilo) ya visitados para propagar por CableBus
+        let mut hilos_bus_visitados: Vec<(Entity, usize)> = Vec::new();
+        let mut pila_hilos_bus: Vec<(Entity, usize)> = Vec::new();
+
+        for hijo in hijos_sonda.iter() {
+            if let Ok((tipo, mut val)) =
+                q_conectores.get_mut(hijo)
+            {
+                if *tipo == TipoConector::Salida {
+                    val.0 = sonda.estado;
+                    pila.push(hijo);
+                }
+            }
+        }
+
+        loop {
+            while let Some(actual) = pila.pop() {
+                if visitados.contains(&actual) {
+                    continue;
+                }
+                visitados.push(actual);
+
+                if let Ok((_, mut val)) =
+                    q_conectores.get_mut(actual)
+                {
+                    val.0 = sonda.estado;
+                }
+
+                // Recorrer cables simples en ambos sentidos
+                for cable in q_cables.iter() {
+                    if cable.origen == actual
+                        && !visitados.contains(&cable.destino)
+                    {
+                        pila.push(cable.destino);
+                    } else if cable.destino == actual
+                        && !visitados.contains(&cable.origen)
+                    {
+                        pila.push(cable.origen);
+                    }
+                }
+
+                // Si el conector pertenece a un ConectorBus, encolar su hilo del bus
+                if let Ok(padre_info) = q_parent.get(actual) {
+                    let nodo_padre = padre_info.parent();
+                    if let Ok(nodo) = q_nodos_bus.get(nodo_padre)
+                    {
+                        if nodo.tipo == TipoPuerta::ConectorBus {
+                            let idx_res = q_pines_in
+                                .get(actual)
+                                .map(|p| p.0)
+                                .or_else(|_| {
+                                    q_pines_out
+                                        .get(actual)
+                                        .map(|p| p.0)
+                                });
+
+                            if let Ok(idx) = idx_res {
+                                if !hilos_bus_visitados
+                                    .contains(&(nodo_padre, idx))
+                                {
+                                    pila_hilos_bus
+                                        .push((nodo_padre, idx));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            let Some((nodo_bus, idx_hilo)) =
+                pila_hilos_bus.pop()
+            else {
+                break;
+            };
+
+            if hilos_bus_visitados
+                .contains(&(nodo_bus, idx_hilo))
+            {
+                continue;
+            }
+            hilos_bus_visitados.push((nodo_bus, idx_hilo));
+
+            // Actualizar todos los pines del mismo índice en este ConectorBus
+            if let Ok(hijos_bus) = q_children.get(nodo_bus) {
+                for h in hijos_bus.iter() {
+                    let idx_h = q_pines_in
+                        .get(h)
+                        .map(|p| p.0)
+                        .or_else(|_| {
+                            q_pines_out
+                                .get(h)
+                                .map(|p| p.0)
+                        });
+                    if idx_h == Ok(idx_hilo) {
+                        if let Ok((_, mut val)) =
+                            q_conectores.get_mut(h)
+                        {
+                            val.0 = sonda.estado;
+                        }
+                        if !visitados.contains(&h) {
+                            pila.push(h);
+                        }
+                    }
+                }
+            }
+
+            // Propagar a los CableBus conectados a `nodo_bus` y a sus nodos opuestos
+            for mut cb in q_cables_bus.iter_mut() {
+                if idx_hilo < cb.estados.len() {
+                    if cb.origen_nodo == nodo_bus {
+                        cb.estados[idx_hilo] = sonda.estado;
+                        if !hilos_bus_visitados.contains(&(
+                            cb.destino_nodo,
+                            idx_hilo,
+                        )) {
+                            pila_hilos_bus.push((
+                                cb.destino_nodo,
+                                idx_hilo,
+                            ));
+                        }
+                    } else if cb.destino_nodo == nodo_bus {
+                        cb.estados[idx_hilo] = sonda.estado;
+                        if !hilos_bus_visitados.contains(&(
+                            cb.origen_nodo,
+                            idx_hilo,
+                        )) {
+                            pila_hilos_bus.push((
+                                cb.origen_nodo,
+                                idx_hilo,
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 // ==========================================
 // Fichero: src/logica.rs
 // Bloque 4: Compilación Interna en Memoria y
