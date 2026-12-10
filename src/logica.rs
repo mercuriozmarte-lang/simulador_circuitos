@@ -472,10 +472,10 @@ pub fn evaluar_puertas(
 }
 
 
-
 // ==========================================
 // Fichero: src/logica.rs
-// Bloque 4: Compilación Interna en Memoria y Simulación Recursiva
+// Bloque 4: Compilación Interna en Memoria y
+// Simulación Discreta por Paso (1 Tick/Pasada)
 // ==========================================
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum TipoNodoCompilado {
@@ -511,7 +511,8 @@ static CACHE_CHIPS_COMPILADOS: OnceLock<
     Mutex<HashMap<u64, Arc<ChipCompilado>>>,
 > = OnceLock::new();
 
-fn cache_chips() -> &'static Mutex<HashMap<u64, Arc<ChipCompilado>>> {
+fn cache_chips()
+    -> &'static Mutex<HashMap<u64, Arc<ChipCompilado>>> {
     CACHE_CHIPS_COMPILADOS
         .get_or_init(|| Mutex::new(HashMap::new()))
 }
@@ -547,7 +548,10 @@ fn clasificar_cod_tipo(
             .next()
             .and_then(|s| s.parse::<u8>().ok())
             .unwrap_or(0);
-        return TipoNodoCompilado::Bus { num_hilos, modo_u8 };
+        return TipoNodoCompilado::Bus {
+            num_hilos,
+            modo_u8,
+        };
     }
     match cod {
         "AND" => TipoNodoCompilado::And,
@@ -672,181 +676,155 @@ fn simular_red_chip(
         }
     }
 
+    let mut estado_previo: Vec<Vec<bool>> = Vec::new();
+    copiar_matriz_bool(
+        &mut estado_previo,
+        &memoria.salidas_nodos,
+    );
+
     let tiene_buses = !datos.cables_bus.is_empty()
         || !plan.indices_bus.is_empty();
-    let tiene_subchips = datos
-        .nodos
-        .iter()
-        .any(|n| n.sub_chip.is_some());
 
-    let mut snap_pasada: Vec<Vec<bool>> = Vec::new();
-    let mut lectura_nodos: Vec<Vec<bool>> = Vec::new();
-    let mut in_pines = vec![false; 32];
-
-    let pasadas = 2;
-    for _ in 0..pasadas {
-        if tiene_buses || tiene_subchips {
-            copiar_matriz_bool(
-                &mut snap_pasada,
-                &memoria.salidas_nodos,
-            );
-        }
-
-        if tiene_buses {
-            for &i in plan.indices_bus.iter() {
-                let TipoNodoCompilado::Bus {
-                    num_hilos,
-                    modo_u8,
-                } = plan.tipos[i]
-                else {
-                    continue;
-                };
-
-                if memoria.salidas_nodos[i].len() < num_hilos {
-                    memoria.salidas_nodos[i]
-                        .resize(num_hilos, false);
-                }
-
-                if modo_u8 == 1 {
-                    memoria.salidas_nodos[i].fill(false);
-                } else {
-                    memoria.salidas_nodos[i].fill(false);
-                    for con in plan.entrantes_por_nodo[i]
-                        .iter()
-                    {
-                        if con.pin_in < num_hilos {
-                            let val_cable = snap_pasada
-                                .get(con.orig)
-                                .and_then(|salidas| {
-                                    salidas.get(con.pin_out)
-                                })
-                                .copied()
-                                .unwrap_or(false);
-                            memoria.salidas_nodos[i]
-                                [con.pin_in] |= val_cable;
-                        }
-                    }
-                }
-            }
-
-            for _ in 0..2 {
-                for &(b_orig, b_dest) in
-                    datos.cables_bus.iter()
-                {
-                    if b_orig < n_nodos && b_dest < n_nodos {
-                        let len = memoria.salidas_nodos[b_orig]
-                            .len()
-                            .min(
-                                memoria.salidas_nodos[b_dest]
-                                    .len(),
-                            );
-                        for k in 0..len {
-                            let comb = memoria.salidas_nodos
-                                [b_orig][k]
-                                || memoria.salidas_nodos
-                                [b_dest][k];
-                            memoria.salidas_nodos[b_orig][k] =
-                                comb;
-                            memoria.salidas_nodos[b_dest][k] =
-                                comb;
-                        }
-                    }
-                }
-            }
-
-            copiar_matriz_bool(
-                &mut lectura_nodos,
-                &memoria.salidas_nodos,
-            );
-        } else if tiene_subchips {
-            copiar_matriz_bool(
-                &mut lectura_nodos,
-                &snap_pasada,
-            );
-        }
-
-        for i in 0..n_nodos {
-            if plan.es_pin_entrada[i] {
+    if tiene_buses {
+        for &i in plan.indices_bus.iter() {
+            let TipoNodoCompilado::Bus {
+                num_hilos,
+                modo_u8,
+            } = plan.tipos[i]
+            else {
                 continue;
-            }
-
-            let tipo = plan.tipos[i];
-            if matches!(tipo, TipoNodoCompilado::Bus { .. }) {
-                continue;
-            }
-
-            in_pines.fill(false);
-            let mut tiene_cables = false;
-
-            let fuente_lectura: &[Vec<bool>] =
-                if tiene_buses || tiene_subchips {
-                    lectura_nodos.as_slice()
-                } else {
-                    memoria.salidas_nodos.as_slice()
-                };
-
-            for con in plan.entrantes_por_nodo[i].iter() {
-                tiene_cables = true;
-                if con.pin_in >= in_pines.len() {
-                    in_pines.resize(con.pin_in + 1, false);
-                }
-                let val_cable = fuente_lectura
-                    .get(con.orig)
-                    .and_then(|salidas| salidas.get(con.pin_out))
-                    .copied()
-                    .unwrap_or(false);
-                in_pines[con.pin_in] |= val_cable;
-            }
-
-            if let Some(sub_datos) = &datos.nodos[i].sub_chip {
-                if memoria.sub_redes[i].is_none() {
-                    memoria.sub_redes[i] = Some(Box::new(
-                        EstadoRedChip::nuevo_desde_datos(
-                            sub_datos,
-                        ),
-                    ));
-                }
-                if let Some(sub_mem) = &mut memoria.sub_redes[i]
-                {
-                    let sal_sub = simular_red_chip(
-                        sub_datos,
-                        sub_mem,
-                        &in_pines,
-                    );
-                    memoria.salidas_nodos[i] = sal_sub;
-                }
-                continue;
-            }
-
-            let v0 = in_pines[0];
-            let v1 = in_pines[1];
-
-            let res = match tipo {
-                TipoNodoCompilado::And => {
-                    tiene_cables && v0 && v1
-                }
-                TipoNodoCompilado::Or => v0 || v1,
-                TipoNodoCompilado::Not => !v0,
-                TipoNodoCompilado::Nand => {
-                    !(tiene_cables && v0 && v1)
-                }
-                TipoNodoCompilado::Nor => !(v0 || v1),
-                TipoNodoCompilado::Xor => v0 ^ v1,
-                TipoNodoCompilado::Xnor => !(v0 ^ v1),
-                TipoNodoCompilado::TriState => {
-                    tiene_cables && v0 && v1
-                }
-                TipoNodoCompilado::Led => v0,
-                TipoNodoCompilado::Bus { .. }
-                | TipoNodoCompilado::SubChip
-                | TipoNodoCompilado::Otro => false,
             };
 
-            if memoria.salidas_nodos[i].is_empty() {
-                memoria.salidas_nodos[i].push(res);
-            } else {
-                memoria.salidas_nodos[i][0] = res;
+            if memoria.salidas_nodos[i].len() < num_hilos {
+                memoria.salidas_nodos[i]
+                    .resize(num_hilos, false);
             }
+
+            memoria.salidas_nodos[i].fill(false);
+            if modo_u8 != 1 {
+                for con in plan.entrantes_por_nodo[i].iter() {
+                    if con.pin_in < num_hilos {
+                        let val_cable = estado_previo
+                            .get(con.orig)
+                            .and_then(|salidas| {
+                                salidas.get(con.pin_out)
+                            })
+                            .copied()
+                            .unwrap_or(false);
+                        memoria.salidas_nodos[i]
+                            [con.pin_in] |= val_cable;
+                    }
+                }
+            }
+        }
+
+        for _ in 0..3 {
+            for &(b_orig, b_dest) in datos.cables_bus.iter() {
+                if b_orig < n_nodos && b_dest < n_nodos {
+                    let len = memoria.salidas_nodos[b_orig]
+                        .len()
+                        .min(
+                            memoria.salidas_nodos[b_dest]
+                                .len(),
+                        );
+                    for k in 0..len {
+                        let comb = memoria.salidas_nodos
+                            [b_orig][k]
+                            || memoria.salidas_nodos
+                            [b_dest][k];
+                        memoria.salidas_nodos[b_orig][k] =
+                            comb;
+                        memoria.salidas_nodos[b_dest][k] =
+                            comb;
+                    }
+                }
+            }
+        }
+
+        for &i in plan.indices_bus.iter() {
+            if estado_previo.get(i).is_some() {
+                estado_previo[i].clone_from(
+                    &memoria.salidas_nodos[i],
+                );
+            }
+        }
+    }
+
+    let mut in_pines = vec![false; 32];
+
+    for i in 0..n_nodos {
+        if plan.es_pin_entrada[i] {
+            continue;
+        }
+
+        let tipo = plan.tipos[i];
+        if matches!(tipo, TipoNodoCompilado::Bus { .. }) {
+            continue;
+        }
+
+        in_pines.fill(false);
+        let mut tiene_cables = false;
+
+        for con in plan.entrantes_por_nodo[i].iter() {
+            tiene_cables = true;
+            if con.pin_in >= in_pines.len() {
+                in_pines.resize(con.pin_in + 1, false);
+            }
+            let val_cable = estado_previo
+                .get(con.orig)
+                .and_then(|salidas| salidas.get(con.pin_out))
+                .copied()
+                .unwrap_or(false);
+            in_pines[con.pin_in] |= val_cable;
+        }
+
+        if let Some(sub_datos) = &datos.nodos[i].sub_chip {
+            if memoria.sub_redes[i].is_none() {
+                memoria.sub_redes[i] = Some(Box::new(
+                    EstadoRedChip::nuevo_desde_datos(
+                        sub_datos,
+                    ),
+                ));
+            }
+            if let Some(sub_mem) = &mut memoria.sub_redes[i] {
+                let sal_sub = simular_red_chip(
+                    sub_datos,
+                    sub_mem,
+                    &in_pines,
+                );
+                memoria.salidas_nodos[i] = sal_sub;
+            }
+            continue;
+        }
+
+        let v0 = in_pines[0];
+        let v1 = in_pines[1];
+
+        let res = match tipo {
+            TipoNodoCompilado::And => {
+                tiene_cables && v0 && v1
+            }
+            TipoNodoCompilado::Or => v0 || v1,
+            TipoNodoCompilado::Not => !v0,
+            TipoNodoCompilado::Nand => {
+                !(tiene_cables && v0 && v1)
+            }
+            TipoNodoCompilado::Nor => !(v0 || v1),
+            TipoNodoCompilado::Xor => v0 ^ v1,
+            TipoNodoCompilado::Xnor => !(v0 ^ v1),
+            TipoNodoCompilado::TriState => {
+                tiene_cables && v0 && v1
+            }
+            TipoNodoCompilado::Led => v0,
+            TipoNodoCompilado::Bus { .. }
+            | TipoNodoCompilado::SubChip
+            | TipoNodoCompilado::Otro => false,
+        };
+
+        if memoria.salidas_nodos[i].is_empty() {
+            memoria.salidas_nodos[i].push(res);
+        } else {
+            memoria.salidas_nodos[i][0] = res;
         }
     }
 
