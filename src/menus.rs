@@ -53,7 +53,8 @@ pub fn gestionar_clic_menu(
     mut commands: Commands,
     config: Res<ConfigApp>,
 ) {
-    let Ok((ent_menu, trf_menu, menu)) = q_menu.single() else {
+    let Ok((ent_menu, trf_menu, menu)) = q_menu.single()
+    else {
         return;
     };
 
@@ -64,7 +65,8 @@ pub fn gestionar_clic_menu(
         return;
     };
 
-    let Some(pos_pantalla) = window.cursor_position() else {
+    let Some(pos_pantalla) = window.cursor_position()
+    else {
         return;
     };
     let Ok(pos_mundo) = cam.viewport_to_world_2d(
@@ -178,7 +180,11 @@ pub fn gestionar_clic_menu(
 
                 match tipo {
                     TipoPuerta::And
+                    | TipoPuerta::And3
+                    | TipoPuerta::And4
                     | TipoPuerta::Or
+                    | TipoPuerta::Or3
+                    | TipoPuerta::Or4
                     | TipoPuerta::Not
                     | TipoPuerta::Nand
                     | TipoPuerta::Nor
@@ -422,6 +428,7 @@ pub fn abrir_menu_contextual(
             }
         });
 }
+
 fn abrir_submenu(
     commands: &mut Commands,
     pos_menu_principal: Vec2,
@@ -434,8 +441,24 @@ fn abrir_submenu(
                 AccionMenu::CrearNodo(TipoPuerta::And),
             ),
             (
+                "Puerta AND3",
+                AccionMenu::CrearNodo(TipoPuerta::And3),
+            ),
+            (
+                "Puerta AND4",
+                AccionMenu::CrearNodo(TipoPuerta::And4),
+            ),
+            (
                 "Puerta OR",
                 AccionMenu::CrearNodo(TipoPuerta::Or),
+            ),
+            (
+                "Puerta OR3",
+                AccionMenu::CrearNodo(TipoPuerta::Or3),
+            ),
+            (
+                "Puerta OR4",
+                AccionMenu::CrearNodo(TipoPuerta::Or4),
             ),
             (
                 "Puerta NOT",
@@ -509,8 +532,8 @@ fn abrir_submenu(
     };
 
     let ancho_boton = 130.0;
-    let alto_boton = 32.0;
-    let separacion = 36.0;
+    let alto_boton = 30.0;
+    let separacion = 34.0;
     let num_items = opciones.len() as f32;
     let total_alto = num_items * separacion + 12.0;
 
@@ -572,7 +595,7 @@ fn abrir_submenu(
                             TextFont {
                                 font_size:
                                 bevy::text::FontSize::Px(
-                                    14.0,
+                                    13.5,
                                 ),
                                 ..default()
                             },
@@ -1244,7 +1267,8 @@ pub fn gestionar_clic_barras_ui(
         return;
     }
 
-    let Some(pos_cursor) = window.cursor_position() else {
+    let Some(pos_cursor) = window.cursor_position()
+    else {
         return;
     };
 

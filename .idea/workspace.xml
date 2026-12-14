@@ -12,16 +12,24 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="2618afb4-c3cf-4788-a1e8-25c942bf80d0" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/modules.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/simulador_circuitos02.iml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/alufinalsta.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/alufinalsta.chp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/chips/mi_chip.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/mi_chip.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/archivo.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/archivo.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/componentes.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/componentes.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/constructores.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/constructores.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/logica.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/logica.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/menus.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/menus.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/raton.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/raton.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
-  <component name="ExecutionTargetManager" SELECTED_TARGET="RsBuildProfile:dev" />
+  <component name="ExecutionTargetManager" SELECTED_TARGET="RsBuildProfile:release" />
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
@@ -30,61 +38,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.154006108736532" />
-      <entry key="MS500" value="2.5477265250053938" />
-      <entry key="S2" value="5.035807806109585" />
-      <entry key="S5" value="7.896800979223584" />
-      <entry key="S10" value="12.67647880441338" />
-      <entry key="S30" value="25.425165563384695" />
-      <entry key="S60" value="39.057118627708384" />
-      <entry key="M2" value="53.50901056259974" />
-      <entry key="M5" value="71.00950062003999" />
-      <entry key="M10" value="92.88945774296333" />
-      <entry key="M15" value="110.43274616268263" />
-      <entry key="M30" value="140.9586192875328" />
-      <entry key="H1" value="164.35881111773648" />
-      <entry key="H2" value="178.97571219913146" />
-      <entry key="H4" value="187.16192862824195" />
-      <entry key="D1" value="194.47942294417126" />
-      <entry key="W1" value="195.78157862677622" />
+      <entry key="MS100" value="1.0844339349485785" />
+      <entry key="MS500" value="2.511087478027261" />
+      <entry key="S2" value="4.112315387441091" />
+      <entry key="S5" value="5.217044551129578" />
+      <entry key="S10" value="6.548622660602326" />
+      <entry key="S30" value="8.456062924640399" />
+      <entry key="S60" value="9.16358665762962" />
+      <entry key="M2" value="9.564245569569474" />
+      <entry key="M5" value="9.821288040404998" />
+      <entry key="M10" value="9.909891767926585" />
+      <entry key="M15" value="9.939759378141265" />
+      <entry key="M30" value="9.969809527228893" />
+      <entry key="H1" value="10.037407267872975" />
+      <entry key="H2" value="13.192101830060055" />
+      <entry key="H4" value="35.02115171839514" />
+      <entry key="D1" value="149.0691923239372" />
+      <entry key="W1" value="196.62326971187932" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
-      <entry key="S2" value="2.0657622222952555E-234" />
-      <entry key="S5" value="3.357624555723813E-94" />
-      <entry key="S10" value="1.832382207871445E-47" />
-      <entry key="S30" value="2.6363638953182884E-16" />
-      <entry key="S60" value="1.623688361514696E-8" />
-      <entry key="M2" value="1.274240307600842E-4" />
-      <entry key="M5" value="0.02767582243401962" />
-      <entry key="M10" value="0.16636051945705035" />
-      <entry key="M15" value="0.3024824475721067" />
-      <entry key="M30" value="0.5499840430158898" />
-      <entry key="H1" value="0.7416090904350442" />
-      <entry key="H2" value="0.8611672836534436" />
-      <entry key="H4" value="0.9279909933040548" />
-      <entry key="D1" value="0.9876217072474566" />
-      <entry key="W1" value="0.9982222189915225" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="3.0747973967069087E-218" />
+      <entry key="M2" value="1.753510021843871E-109" />
+      <entry key="M5" value="3.144584728322306E-44" />
+      <entry key="M10" value="1.7732976987303358E-22" />
+      <entry key="M15" value="3.1563689828040903E-15" />
+      <entry key="M30" value="5.618157155868872E-8" />
+      <entry key="H1" value="2.3702652079184966E-4" />
+      <entry key="H2" value="0.015395665649521356" />
+      <entry key="H4" value="0.12407927163519862" />
+      <entry key="D1" value="0.7062360339119569" />
+      <entry key="W1" value="0.9515276447405849" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.138105757760902" />
-      <entry key="MS500" value="2.539987008270867" />
-      <entry key="S2" value="5.0318370250374915" />
-      <entry key="S5" value="7.894380140294546" />
-      <entry key="S10" value="12.67454810466503" />
-      <entry key="S30" value="25.42367831957598" />
-      <entry key="S60" value="39.05585296990256" />
-      <entry key="M2" value="53.50818050809765" />
-      <entry key="M5" value="71.03326962834238" />
-      <entry key="M10" value="93.04517114711994" />
-      <entry key="M15" value="110.72234459276041" />
-      <entry key="M30" value="141.49682027914162" />
-      <entry key="H1" value="165.09243516434876" />
-      <entry key="H2" value="179.83222934880664" />
-      <entry key="H4" value="188.08741011131346" />
-      <entry key="D1" value="195.4665989055942" />
-      <entry key="W1" value="196.7797364687134" />
+      <entry key="MS100" value="0.8415714642843145" />
+      <entry key="MS500" value="2.403666479597427" />
+      <entry key="S2" value="4.075611712553172" />
+      <entry key="S5" value="5.200856767426093" />
+      <entry key="S10" value="6.53988849938507" />
+      <entry key="S30" value="8.452868192828914" />
+      <entry key="S60" value="9.161937664800101" />
+      <entry key="M2" value="9.563406504560524" />
+      <entry key="M5" value="9.820948681250238" />
+      <entry key="M10" value="9.909721445346293" />
+      <entry key="M15" value="9.939645685282885" />
+      <entry key="M30" value="9.969752663142396" />
+      <entry key="H1" value="10.03761326451858" />
+      <entry key="H2" value="13.207400118691606" />
+      <entry key="H4" value="35.14488832704961" />
+      <entry key="D1" value="149.77510842323468" />
+      <entry key="W1" value="197.57473582135967" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -105,7 +113,7 @@
     &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
     &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/media/luis/WNFN/Proyectos_Programacion/Rust/Simulador_Circuitos_conIA/simulador_circuitos02/Cargo.toml&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/run/media/luis/WNFN/Proyectos_Programacion/Rust/Scraper_precio/monitor-precios/monitor-precios/Cargo.toml&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
@@ -117,7 +125,7 @@
 }</component>
   <component name="RunManager" selected="Cargo.Run simulador_circuitos">
     <configuration name="Run simulador_circuitos" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
-      <option name="buildProfileId" value="dev" />
+      <option name="buildProfileId" value="release" />
       <option name="command" value="run --package simulador_circuitos --bin simulador_circuitos" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />

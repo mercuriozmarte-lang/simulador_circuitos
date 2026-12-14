@@ -363,11 +363,15 @@ pub fn evaluar_puertas(
         }
 
         let resultado = match puerta.tipo {
-            TipoPuerta::And => {
+            TipoPuerta::And
+            | TipoPuerta::And3
+            | TipoPuerta::And4 => {
                 !valores_entradas.is_empty()
                     && valores_entradas.iter().all(|&v| v)
             }
-            TipoPuerta::Or => {
+            TipoPuerta::Or
+            | TipoPuerta::Or3
+            | TipoPuerta::Or4 => {
                 valores_entradas.iter().any(|&v| v)
             }
             TipoPuerta::Not => !valores_entradas

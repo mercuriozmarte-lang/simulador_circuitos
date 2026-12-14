@@ -95,7 +95,11 @@ pub struct CajaSeleccion {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TipoPuerta {
     And,
+    And3,
+    And4,
     Or,
+    Or3,
+    Or4,
     Not,
     Nand,
     Nor,

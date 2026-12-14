@@ -193,7 +193,7 @@ pub fn abrir_dialogo_etiqueta_pin(
         .with_children(|padre| {
             padre.spawn((
                 Text2d::new(
-                    "NOMBRE DE CONEXIÓN / PIN (Máx 12) - [Enter] OK | [Esc] Cancelar",
+                    "NOMBRE DE CONEXIÓN / PIN (Máx 20) - [Enter] OK | [Esc] Cancelar",
                 ),
                 TextFont {
                     font_size: bevy::text::FontSize::Px(12.0),
@@ -232,7 +232,6 @@ pub fn abrir_dialogo_etiqueta_pin(
                 });
         });
 }
-
 pub fn abrir_selector_carga(
     commands: &mut Commands,
     pos_camara: Vec2,
@@ -409,6 +408,8 @@ pub fn gestionar_nombrado_pin(
         return;
     }
 
+    let max_chars = 20usize;
+
     if let Ok((ent_dlg, mut dlg)) = q_dialogo.single_mut() {
         if keys.just_pressed(KeyCode::Escape) {
             commands.entity(ent_dlg).despawn();
@@ -416,8 +417,12 @@ pub fn gestionar_nombrado_pin(
         }
 
         if keys.just_pressed(KeyCode::Enter) {
-            let nuevo_nombre =
-                dlg.texto_actual.trim().to_string();
+            let nuevo_nombre: String = dlg
+                .texto_actual
+                .trim()
+                .chars()
+                .take(max_chars)
+                .collect();
             if let Ok((_, _, nodo, mut etq_nodo, hijos)) =
                 q_nodos.get_mut(dlg.nodo_objetivo)
             {
@@ -471,40 +476,48 @@ pub fn gestionar_nombrado_pin(
 
         let shift = keys.pressed(KeyCode::ShiftLeft)
             || keys.pressed(KeyCode::ShiftRight);
+        let bajo_limite =
+            dlg.texto_actual.chars().count() < max_chars;
 
         // Símbolos <, >, =, +, - y Espacio para etiquetas como A>B, INC A+B, DEC A-B
-        if keys.just_pressed(KeyCode::Period)
-            && dlg.texto_actual.len() < 12
+        if keys.just_pressed(KeyCode::IntlBackslash)
+            && bajo_limite
         {
-            dlg.texto_actual.push('>');
+            let simbolo = if shift { '>' } else { '<' };
+            dlg.texto_actual.push(simbolo);
+            hubo_cambio = true;
+        } else if keys.just_pressed(KeyCode::Period)
+            && bajo_limite
+        {
+            let simbolo = if shift { '>' } else { '>' };
+            dlg.texto_actual.push(simbolo);
             hubo_cambio = true;
         } else if keys.just_pressed(KeyCode::Comma)
-            && dlg.texto_actual.len() < 12
+            && bajo_limite
         {
-            dlg.texto_actual.push('<');
+            let simbolo = if shift { '<' } else { '<' };
+            dlg.texto_actual.push(simbolo);
             hubo_cambio = true;
-        } else if keys.just_pressed(KeyCode::NumpadAdd)
-            || (shift && keys.just_pressed(KeyCode::BracketRight))
+        } else if (keys.just_pressed(KeyCode::NumpadAdd)
+            || (shift && keys.just_pressed(KeyCode::BracketRight)))
+            && bajo_limite
         {
-            if dlg.texto_actual.len() < 12 {
-                dlg.texto_actual.push('+');
-                hubo_cambio = true;
-            }
-        } else if keys.just_pressed(KeyCode::NumpadSubtract)
-            || keys.just_pressed(KeyCode::Slash)
+            dlg.texto_actual.push('+');
+            hubo_cambio = true;
+        } else if (keys.just_pressed(KeyCode::NumpadSubtract)
+            || keys.just_pressed(KeyCode::Slash))
+            && bajo_limite
         {
-            if dlg.texto_actual.len() < 12 {
-                dlg.texto_actual.push('-');
-                hubo_cambio = true;
-            }
+            dlg.texto_actual.push('-');
+            hubo_cambio = true;
         } else if keys.just_pressed(KeyCode::Space)
-            && dlg.texto_actual.len() < 12
+            && bajo_limite
         {
             dlg.texto_actual.push(' ');
             hubo_cambio = true;
-        } else if (keys.just_pressed(KeyCode::Equal)
-            || (shift && keys.just_pressed(KeyCode::Digit0)))
-            && dlg.texto_actual.len() < 12
+        } else if ((keys.just_pressed(KeyCode::Equal)
+            || (shift && keys.just_pressed(KeyCode::Digit0))))
+            && bajo_limite
         {
             dlg.texto_actual.push('=');
             hubo_cambio = true;
@@ -551,7 +564,8 @@ pub fn gestionar_nombrado_pin(
 
             for (codigo, caracter) in mapa_teclas {
                 if keys.just_pressed(codigo)
-                    && dlg.texto_actual.len() < 12
+                    && dlg.texto_actual.chars().count()
+                    < max_chars
                 {
                     dlg.texto_actual.push(caracter);
                     hubo_cambio = true;
@@ -585,22 +599,35 @@ pub fn gestionar_nombrado_pin(
         };
         let pos_cam = cam_trf.translation().truncate();
 
-        for (ent, trf, nodo, etq, _) in q_nodos.iter() {
-            if matches!(
-                nodo.tipo,
-                TipoPuerta::Interruptor | TipoPuerta::Led
-            ) {
+        let candidato_cercano = q_nodos
+            .iter()
+            .filter(|(_, _, nodo, _, _)| {
+                matches!(
+                    nodo.tipo,
+                    TipoPuerta::Interruptor | TipoPuerta::Led
+                )
+            })
+            .filter_map(|(ent, trf, _, etq, _)| {
                 let c = trf.translation.truncate();
-                if pos_mundo.distance(c) < 38.0 {
-                    abrir_dialogo_etiqueta_pin(
-                        &mut commands,
-                        pos_cam,
-                        ent,
-                        &etq.0,
-                    );
-                    return;
+                let dist = pos_mundo.distance(c);
+                if dist < 38.0 {
+                    Some((dist, ent, etq.0.clone()))
+                } else {
+                    None
                 }
-            }
+            })
+            .min_by(|a, b| {
+                a.0.partial_cmp(&b.0)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+
+        if let Some((_, ent, texto_actual)) = candidato_cercano {
+            abrir_dialogo_etiqueta_pin(
+                &mut commands,
+                pos_cam,
+                ent,
+                &texto_actual,
+            );
         }
     }
 }
@@ -1262,7 +1289,11 @@ pub fn serializar_circuito_a_texto(
 
         let cod_tipo = match nodo.tipo {
             TipoPuerta::And => "AND".to_string(),
+            TipoPuerta::And3 => "AND3".to_string(),
+            TipoPuerta::And4 => "AND4".to_string(),
             TipoPuerta::Or => "OR".to_string(),
+            TipoPuerta::Or3 => "OR3".to_string(),
+            TipoPuerta::Or4 => "OR4".to_string(),
             TipoPuerta::Not => "NOT".to_string(),
             TipoPuerta::Nand => "NAND".to_string(),
             TipoPuerta::Nor => "NOR".to_string(),
@@ -1666,12 +1697,44 @@ pub fn reconstruir_circuito_desde_texto(
                             TipoPuerta::And,
                             config,
                         ),
+                        "AND3" => crear_puerta(
+                            commands,
+                            meshes,
+                            materials,
+                            pos,
+                            TipoPuerta::And3,
+                            config,
+                        ),
+                        "AND4" => crear_puerta(
+                            commands,
+                            meshes,
+                            materials,
+                            pos,
+                            TipoPuerta::And4,
+                            config,
+                        ),
                         "OR" => crear_puerta(
                             commands,
                             meshes,
                             materials,
                             pos,
                             TipoPuerta::Or,
+                            config,
+                        ),
+                        "OR3" => crear_puerta(
+                            commands,
+                            meshes,
+                            materials,
+                            pos,
+                            TipoPuerta::Or3,
+                            config,
+                        ),
+                        "OR4" => crear_puerta(
+                            commands,
+                            meshes,
+                            materials,
+                            pos,
+                            TipoPuerta::Or4,
                             config,
                         ),
                         "NOT" => crear_puerta(

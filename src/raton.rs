@@ -318,7 +318,11 @@ pub fn detectar_clic_nodo(
                 );
                 match nodo.tipo {
                     TipoPuerta::And
+                    | TipoPuerta::And3
+                    | TipoPuerta::And4
                     | TipoPuerta::Or
+                    | TipoPuerta::Or3
+                    | TipoPuerta::Or4
                     | TipoPuerta::Not
                     | TipoPuerta::Nand
                     | TipoPuerta::Nor
