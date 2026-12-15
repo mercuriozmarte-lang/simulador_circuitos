@@ -1,8 +1,9 @@
-// ==========================================
+
+// =======================================================================
 // Fichero: src/lineas.rs
+// --- Bloque 1: Importaciones, Ajuste Ortogonal y Dibujo de Cinta Multicolor de Bus ---
 // ==========================================
 
-// --- Bloque 1: Importaciones, Ajuste Ortogonal y Dibujo de Cinta Multicolor de Bus ---
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use crate::componentes::*;
@@ -79,6 +80,7 @@ fn dibujar_cinta_bus(
 }
 
 // =======================================================================
+// Fichero: src/lineas.rs
 // --- Bloque 2: Creación y Seguimiento de la Cuadrícula Infinita de Fondo ---
 // =======================================================================
 pub fn crear_cuadricula_fondo(
@@ -141,6 +143,7 @@ pub fn actualizar_cuadricula_infinita(
 }
 
 // =======================================================================
+// Fichero: src/lineas.rs
 // --- Bloque 3: Renderizado de la Línea o Bus Temporal (Mientras se traza) ---
 // =======================================================================
 pub fn dibuja_linea_temporal(
@@ -223,8 +226,7 @@ pub fn dibuja_linea_temporal(
 // ==========================================
 // Fichero: src/lineas.rs
 // Bloque 4: Renderizado de Cables Permanentes,
-// Buses Multicolor (Recortados bajo Menús y
-// Diálogos) y Selección
+// Buses Multicolor (Recortados bajo Menús y Diálogos) y Selección
 // ==========================================
 fn punto_dentro_de_menus(
     p: Vec2,

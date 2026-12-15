@@ -31,6 +31,10 @@ use crate::{
 pub const CARPETA_CIRCUITOS: &str = "circuitos";
 pub const CARPETA_CHIPS: &str = "chips";
 
+// =======================================================================
+// Fichero: src/archivo.rs
+// Bloque 1:
+// =======================================================================
 pub fn asegurar_carpetas() {
     let _ = fs::create_dir_all(CARPETA_CIRCUITOS);
     let _ = fs::create_dir_all(CARPETA_CHIPS);

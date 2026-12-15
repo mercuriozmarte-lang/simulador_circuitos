@@ -1,9 +1,5 @@
 // ==========================================
 // Fichero: src/logica.rs
-// ==========================================
-
-// ==========================================
-// Fichero: src/logica.rs
 // Bloque 1: Importaciones y Temporizador de Relojes
 // ==========================================
 use std::collections::HashMap;
@@ -228,10 +224,9 @@ pub fn propagar_cables(
     }
 }
 
-
 // ==========================================
 // Fichero: src/logica.rs
-// Bloque 3: Evaluación de Puertas Lógicas, Tri-State, Displays y Chips
+// Bloque 3: Evaluación de Puertas, Displays, Chips y Sondas Debug
 // ==========================================
 pub fn evaluar_puertas(
     mut q_puertas: Query<
@@ -489,10 +484,6 @@ pub fn evaluar_puertas(
     }
 }
 
-// ==========================================
-// Fichero: src/logica.rs
-// Bloque 3: Evaluación de Puertas Lógicas, Tri-State, Displays y Chips
-// ==========================================
 // Propaga bidireccionalmente el estado (1/0) inyectado por las sondas de debug
 // a través de cables, conectores de bus y tramos de CableBus
 pub fn propagar_debug_hilos(
@@ -646,6 +637,7 @@ pub fn propagar_debug_hilos(
         }
     }
 }
+
 // ==========================================
 // Fichero: src/logica.rs
 // Bloque 4: Compilación Interna en Memoria y
@@ -654,7 +646,11 @@ pub fn propagar_debug_hilos(
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum TipoNodoCompilado {
     And,
+    And3,
+    And4,
     Or,
+    Or3,
+    Or4,
     Not,
     Nand,
     Nor,
@@ -686,20 +682,43 @@ static CACHE_CHIPS_COMPILADOS: OnceLock<
 > = OnceLock::new();
 
 fn cache_chips()
-    -> &'static Mutex<HashMap<u64, Arc<ChipCompilado>>> {
+    -> &'static Mutex<HashMap<u64, Arc<ChipCompilado>>>
+{
     CACHE_CHIPS_COMPILADOS
         .get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn hashear_datos_chip_recursivo<H: Hasher>(
+    datos: &DatosChip,
+    hasher: &mut H,
+) {
+    datos.nombre.hash(hasher);
+    datos.nodos.len().hash(hasher);
+    for n in datos.nodos.iter() {
+        n.cod_tipo.hash(hasher);
+        if let Some(sub) = &n.sub_chip {
+            true.hash(hasher);
+            hashear_datos_chip_recursivo(sub, hasher);
+        } else {
+            false.hash(hasher);
+        }
+    }
+    datos.cables.len().hash(hasher);
+    for c in datos.cables.iter() {
+        c.hash(hasher);
+    }
+    datos.cables_bus.len().hash(hasher);
+    for cb in datos.cables_bus.iter() {
+        cb.hash(hasher);
+    }
+    datos.pines_entrada.hash(hasher);
+    datos.pines_salida.hash(hasher);
 }
 
 fn huella_datos_chip(datos: &DatosChip) -> u64 {
     let mut hasher =
         std::collections::hash_map::DefaultHasher::new();
-    datos.nombre.hash(&mut hasher);
-    datos.nodos.len().hash(&mut hasher);
-    datos.cables.len().hash(&mut hasher);
-    datos.cables_bus.len().hash(&mut hasher);
-    datos.pines_entrada.len().hash(&mut hasher);
-    datos.pines_salida.len().hash(&mut hasher);
+    hashear_datos_chip_recursivo(datos, &mut hasher);
     hasher.finish()
 }
 
@@ -729,7 +748,11 @@ fn clasificar_cod_tipo(
     }
     match cod {
         "AND" => TipoNodoCompilado::And,
+        "AND3" => TipoNodoCompilado::And3,
+        "AND4" => TipoNodoCompilado::And4,
         "OR" => TipoNodoCompilado::Or,
+        "OR3" => TipoNodoCompilado::Or3,
+        "OR4" => TipoNodoCompilado::Or4,
         "NOT" => TipoNodoCompilado::Not,
         "NAND" => TipoNodoCompilado::Nand,
         "NOR" => TipoNodoCompilado::Nor,
@@ -938,9 +961,13 @@ fn simular_red_chip(
 
         in_pines.fill(false);
         let mut tiene_cables = false;
+        let mut max_pin_in = 0usize;
 
         for con in plan.entrantes_por_nodo[i].iter() {
             tiene_cables = true;
+            if con.pin_in >= max_pin_in {
+                max_pin_in = con.pin_in + 1;
+            }
             if con.pin_in >= in_pines.len() {
                 in_pines.resize(con.pin_in + 1, false);
             }
@@ -971,25 +998,56 @@ fn simular_red_chip(
             continue;
         }
 
-        let v0 = in_pines[0];
-        let v1 = in_pines[1];
+        let num_pines_eval = match tipo {
+            TipoNodoCompilado::And3 | TipoNodoCompilado::Or3 => {
+                max_pin_in.max(3)
+            }
+            TipoNodoCompilado::And4 | TipoNodoCompilado::Or4 => {
+                max_pin_in.max(4)
+            }
+            TipoNodoCompilado::Not | TipoNodoCompilado::Led => {
+                max_pin_in.max(1)
+            }
+            _ => max_pin_in.max(2),
+        };
+        let pines_activos = &in_pines[..num_pines_eval];
 
         let res = match tipo {
-            TipoNodoCompilado::And => {
-                tiene_cables && v0 && v1
+            TipoNodoCompilado::And
+            | TipoNodoCompilado::And3
+            | TipoNodoCompilado::And4 => {
+                tiene_cables && pines_activos.iter().all(|&v| v)
             }
-            TipoNodoCompilado::Or => v0 || v1,
-            TipoNodoCompilado::Not => !v0,
+            TipoNodoCompilado::Or
+            | TipoNodoCompilado::Or3
+            | TipoNodoCompilado::Or4 => {
+                pines_activos.iter().any(|&v| v)
+            }
+            TipoNodoCompilado::Not => !pines_activos[0],
             TipoNodoCompilado::Nand => {
-                !(tiene_cables && v0 && v1)
+                !(tiene_cables && pines_activos.iter().all(|&v| v))
             }
-            TipoNodoCompilado::Nor => !(v0 || v1),
-            TipoNodoCompilado::Xor => v0 ^ v1,
-            TipoNodoCompilado::Xnor => !(v0 ^ v1),
+            TipoNodoCompilado::Nor => {
+                !pines_activos.iter().any(|&v| v)
+            }
+            TipoNodoCompilado::Xor => {
+                let unos = pines_activos
+                    .iter()
+                    .filter(|&&v| v)
+                    .count();
+                unos % 2 == 1
+            }
+            TipoNodoCompilado::Xnor => {
+                let unos = pines_activos
+                    .iter()
+                    .filter(|&&v| v)
+                    .count();
+                unos % 2 == 0
+            }
             TipoNodoCompilado::TriState => {
-                tiene_cables && v0 && v1
+                tiene_cables && in_pines[0] && in_pines[1]
             }
-            TipoNodoCompilado::Led => v0,
+            TipoNodoCompilado::Led => in_pines[0],
             TipoNodoCompilado::Bus { .. }
             | TipoNodoCompilado::SubChip
             | TipoNodoCompilado::Otro => false,

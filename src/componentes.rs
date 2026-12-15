@@ -1,11 +1,13 @@
 // ==========================================
 // Fichero: src/componentes.rs
-// ==========================================
-
 // --- Bloque 1: Importaciones ---
+// ==========================================
 use bevy::prelude::*;
 
+// ==========================================
+// Fichero: src/componentes.rs
 // --- Bloque 2: Estados de la Aplicación ---
+// ==========================================
 #[derive(States, Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub enum ModoApp {
     #[default]
@@ -372,7 +374,10 @@ pub struct CableBus {
     pub estados: Vec<bool>,
 }
 
+// ==========================================
+// Fichero: src/componentes.rs
 // --- Bloque 7: Componentes del Menú Contextual, Diálogos y Barras UI ---
+// ==========================================
 #[derive(Component)]
 pub struct MenuContextual {
     pub pos_creacion: Vec2,

@@ -1,8 +1,8 @@
 // ==========================================
 // Fichero: src/configuracion.rs
+// --- Bloque 1: Importaciones ---
 // ==========================================
 
-// --- Bloque 1: Importaciones ---
 use bevy::prelude::*;
 
 // ==========================================
