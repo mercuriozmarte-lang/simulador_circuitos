@@ -36,19 +36,34 @@ pub fn gestionar_clic_menu(
         (&Camera, &GlobalTransform),
         With<CamaraPrincipal>,
     >,
-    q_nodos: Query<Entity, With<NodoLogico>>,
-    q_sondas_debug: Query<Entity, With<SondaDebug>>,
+    consultas_escena: (
+        Query<Entity, With<NodoLogico>>,
+        Query<Entity, With<SondaDebug>>,
+        Query<(Entity, &crate::analizador::NodoAg)>,
+    ),
     q_cables: Query<Entity, With<Cable>>,
     q_cables_bus: Query<Entity, With<CableBus>>,
     q_barras: Query<Entity, With<BarraChip>>,
     q_menu: Query<(Entity, &Transform, &MenuContextual)>,
     q_submenu: Query<(Entity, &SubMenuContextual)>,
     mut q_botones_menu: Query<(&BotonMenu, &mut Sprite)>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
+    mut estado_ag: ResMut<
+        crate::analizador::EstadoAnalizadorGrafico,
+    >,
+    mut recursos_gfx: (
+        ResMut<Assets<Mesh>>,
+        ResMut<Assets<ColorMaterial>>,
+    ),
     mut commands: Commands,
     config: Res<ConfigApp>,
 ) {
+    let (
+        ref q_nodos,
+        ref q_sondas_debug,
+        ref q_ags,
+    ) = consultas_escena;
+    let (ref mut meshes, ref mut materials) = recursos_gfx;
+
     let Ok((ent_menu, trf_menu, menu)) = q_menu.single()
     else {
         return;
@@ -149,10 +164,19 @@ pub fn gestionar_clic_menu(
             AccionMenu::CrearSondaDebug => {
                 crate::crear_sonda_debug(
                     &mut commands,
-                    &mut meshes,
-                    &mut materials,
+                    meshes,
+                    materials,
                     menu.pos_creacion,
                     &config,
+                );
+            }
+            AccionMenu::CrearAnalizadorGrafico => {
+                crate::analizador::crear_elemento_ag(
+                    &mut commands,
+                    menu.pos_creacion,
+                    &config,
+                    &mut estado_ag,
+                    q_ags,
                 );
             }
             AccionMenu::CrearNodo(tipo) => {
@@ -189,8 +213,8 @@ pub fn gestionar_clic_menu(
                     | TipoPuerta::TriState => {
                         crear_puerta(
                             &mut commands,
-                            &mut meshes,
-                            &mut materials,
+                            meshes,
+                            materials,
                             pos_snap,
                             tipo,
                             &config,
@@ -199,8 +223,8 @@ pub fn gestionar_clic_menu(
                     TipoPuerta::Interruptor => {
                         crear_interruptor(
                             &mut commands,
-                            &mut meshes,
-                            &mut materials,
+                            meshes,
+                            materials,
                             pos_snap,
                             false,
                             "",
@@ -210,8 +234,8 @@ pub fn gestionar_clic_menu(
                     TipoPuerta::Led => {
                         crear_led(
                             &mut commands,
-                            &mut meshes,
-                            &mut materials,
+                            meshes,
+                            materials,
                             pos_snap,
                             "",
                             &config,
@@ -220,8 +244,8 @@ pub fn gestionar_clic_menu(
                     TipoPuerta::Reloj => {
                         crear_reloj(
                             &mut commands,
-                            &mut meshes,
-                            &mut materials,
+                            meshes,
+                            materials,
                             pos_snap,
                             1,
                             &config,
@@ -292,6 +316,9 @@ pub fn gestionar_clic_menu(
                 for ent_s in q_sondas_debug.iter() {
                     commands.entity(ent_s).despawn();
                 }
+                for (ent_ag, _) in q_ags.iter() {
+                    commands.entity(ent_ag).despawn();
+                }
                 for ent_c in q_cables.iter() {
                     commands.entity(ent_c).despawn();
                 }
@@ -319,7 +346,7 @@ pub fn abrir_menu_contextual(
     commands: &mut Commands,
     pos_mundo: Vec2,
 ) {
-    let items_principales: [(&str, AccionMenu); 8] = [
+    let items_principales: [(&str, AccionMenu); 9] = [
         (
             "Puertas     >>",
             AccionMenu::AbrirCategoria(CategoriaMenu::Puertas),
@@ -345,6 +372,10 @@ pub fn abrir_menu_contextual(
             AccionMenu::AbrirCategoria(CategoriaMenu::Archivo),
         ),
         ("Debug", AccionMenu::CrearSondaDebug),
+        (
+            "Analizador AG",
+            AccionMenu::CrearAnalizadorGrafico,
+        ),
         ("Limpiar Todo", AccionMenu::LimpiarTodo),
     ];
 

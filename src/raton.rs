@@ -74,7 +74,8 @@ pub fn detectar_clic_nodo(
                 &GlobalTransform,
                 &TipoConector,
                 Option<&ConectorBidireccional>,
-            )
+            ),
+            Without<crate::analizador::ConectorAgDeshabilitado>
         >,
         Query<(&GlobalTransform, &PuertoTroncoBus)>,
         Query<(Entity, &Cable)>,
@@ -153,7 +154,6 @@ pub fn detectar_clic_nodo(
         ref mut next_state,
     ) = estados_edicion;
 
-    // Borrar bloque seleccionado con tecla Delete o Backspace
     if keys.just_pressed(KeyCode::Delete)
         || keys.just_pressed(KeyCode::Backspace)
     {
@@ -169,7 +169,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Atajos de teclado sobre Conector de Bus (en mano o bajo el cursor)
     let cambio_r = keys.just_pressed(KeyCode::KeyR);
     let cambio_f = keys.just_pressed(KeyCode::KeyF);
     let subir_n = keys.just_pressed(KeyCode::ArrowUp)
@@ -227,7 +226,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Gestión de piezas enganchadas al cursor
     let mut en_mano: Vec<(Entity, TipoPuerta, Option<DatosChip>, f32)> =
         Vec::new();
     for (ent, _, nodo, opt_chip, _, opt_arr, _) in q_nodos.iter() {
@@ -308,7 +306,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Duplicar pieza fija bajo el cursor con tecla D
     if en_mano.is_empty() && keys.just_pressed(KeyCode::KeyD) {
         for (_, trf, nodo, opt_chip, opt_bus, _, _) in q_nodos.iter() {
             let centro = trf.translation.truncate();
@@ -618,7 +615,6 @@ pub fn detectar_clic_nodo(
         return;
     }
 
-    // Prioridad agarraderos de selección múltiple
     let clic_en_agarradero_seleccionado = q_nodos
         .iter()
         .any(|(_, trf, _, _, _, _, opt_sel)| {
@@ -643,7 +639,6 @@ pub fn detectar_clic_nodo(
         return;
     }
 
-    // Clic sobre el anillo circular de un Conector de Bus
     for (g_trf, puerto_bus) in q_puertos_bus.iter() {
         let pos_puerto = g_trf.translation().truncate();
         if pos_mundo.distance(pos_puerto) < 14.0 {
@@ -661,7 +656,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Clic sobre los botones [+] / [-] del Conector de Bus
     for (g_trf, btn_reg) in q_regulador_bus.iter() {
         let pos_btn = g_trf.translation().truncate();
         if pos_mundo.distance(pos_btn) < 10.0 {
@@ -685,7 +679,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Clic sobre el cuello/flecha de un Conector de Bus
     for (g_trf, ctrl_flecha) in q_flechas_bus.iter() {
         let pos_flecha = g_trf.translation().truncate();
         if pos_mundo.distance(pos_flecha) < 16.0 {
@@ -707,7 +700,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Clic sobre Asas de Barras
     for (g_trf, asa_m) in q_asas_mover.iter() {
         let pos_asa = g_trf.translation().truncate();
         if (pos_mundo.x - pos_asa.x).abs() < 45.0
@@ -734,7 +726,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Prioridad 1: Clic en conector de Salida o Bidireccional para empezar cable
     for (ent_conector, g_trf, tipo, opt_bi) in q_conectores.iter() {
         let pos_conector = g_trf.translation().truncate();
         if pos_mundo.distance(pos_conector) < config.rad_clic_con {
@@ -749,7 +740,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Clic en cuadradito central de la Sonda Debug para alternar 0 (rojo) / 1 (verde)
     for (g_trf, mut spr_btn) in q_botones_sonda.iter_mut() {
         let pos_btn = g_trf.translation().truncate();
         if (pos_mundo.x - pos_btn.x).abs() < 9.5
@@ -770,7 +760,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Clic sobre un codo de cable normal o de CableBus
     let mut codos_bus_en_punto = Vec::new();
     for (ent_cb, cb) in q_cables_bus.iter() {
         for (idx, &pos_codo) in cb.puntos_intermedios.iter().enumerate() {
@@ -793,7 +782,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Clic en cuadrado de cambio de estado (0 / 1)
     for (g_trf, mut boton, mut sprite) in q_botones.iter_mut() {
         let pos_boton = g_trf.translation().truncate();
         if (pos_mundo.x - pos_boton.x).abs() < 11.0
@@ -809,7 +797,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Clic en control de frecuencia del Reloj
     let etiquetas_frec = ["OFF", "1Hz", "2Hz", "5Hz", "10Hz"];
     for (g_trf, mut reloj, mut sprite, hijos) in q_relojes.iter_mut() {
         let pos_ctrl = g_trf.translation().truncate();
@@ -835,7 +822,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Clic en botón [VER] de un Chip
     for (g_trf, btn_ver) in q_botones_ver_chip.iter() {
         let pos_btn = g_trf.translation().truncate();
         let dx = (pos_mundo.x - pos_btn.x).abs();
@@ -846,7 +832,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Clic en la zona de agarre de un nodo para arrastrarlo
     let mut nodo_clicado = None;
     for (entidad, trf, nodo, _, opt_bus, _, _) in q_nodos.iter() {
         let centro_nodo = trf.translation.truncate();
@@ -895,7 +880,6 @@ pub fn detectar_clic_nodo(
         return;
     }
 
-    // Clic sobre la circunferencia de una Sonda Debug para arrastrarla
     for (ent_sonda, trf_sonda, _, _) in q_sondas_debug.iter() {
         let centro_sonda = trf_sonda.translation.truncate();
         if pos_mundo.distance(centro_sonda) < 25.0 {
@@ -906,7 +890,6 @@ pub fn detectar_clic_nodo(
         }
     }
 
-    // Clic en zona vacía del lienzo: abrir rectángulo de selección
     for (ent, _, _, _, _, _, opt_sel) in q_nodos.iter() {
         if opt_sel.is_some() {
             commands.entity(ent).remove::<Seleccionado>();
@@ -916,7 +899,6 @@ pub fn detectar_clic_nodo(
     caja_sel.inicio = pos_mundo;
     caja_sel.actual = pos_mundo;
 
-    // Respetar barra inferior si el clic fue sobre ella y no cayó en un elemento del lienzo
     if pos_pantalla.y >= (window.height() - 56.0) {
         caja_sel.activa = false;
     }
@@ -942,12 +924,15 @@ pub fn soltar_nodo(
         Without<Arrastrando>
     >,
     mut consultas_cables: (
-        Query<(
-            Entity,
-            &GlobalTransform,
-            &TipoConector,
-            Option<&ConectorBidireccional>,
-        )>,
+        Query<
+            (
+                Entity,
+                &GlobalTransform,
+                &TipoConector,
+                Option<&ConectorBidireccional>,
+            ),
+            Without<crate::analizador::ConectorAgDeshabilitado>
+        >,
         Query<(&GlobalTransform, &PuertoTroncoBus)>,
         Query<&mut Cable>,
         Query<&mut CableBus>,

@@ -53,7 +53,13 @@ pub fn actualizar_relojes(
 pub fn limpiar_cables_huerfanos(
     q_cables: Query<(Entity, &Cable)>,
     q_cables_bus: Query<(Entity, &CableBus)>,
-    q_conectores: Query<Entity, With<TipoConector>>,
+    q_conectores: Query<
+        Entity,
+        (
+            With<TipoConector>,
+            Without<crate::analizador::ConectorAgDeshabilitado>,
+        ),
+    >,
     q_nodos: Query<Entity, With<NodoLogico>>,
     mut commands: Commands,
 ) {
@@ -73,7 +79,6 @@ pub fn limpiar_cables_huerfanos(
         }
     }
 }
-
 pub fn propagar_cables(
     q_cables: Query<&Cable>,
     mut q_cables_bus: Query<&mut CableBus>,

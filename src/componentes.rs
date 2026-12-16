@@ -404,6 +404,7 @@ pub enum AccionMenu {
     CrearNodo(TipoPuerta),
     CrearConectorBus(usize),
     CrearSondaDebug,
+    CrearAnalizadorGrafico,
     AlternarBarrasChip,
     GuardarChip,
     GuardarCircuito,
@@ -474,14 +475,11 @@ pub struct BotonModoVhdl {
     pub x_max: f32,
 }
 
-
-
 #[derive(Component)]
 pub struct BotonModoEmulacion {
     pub x_min: f32,
     pub x_max: f32,
 }
-
 
 #[derive(Component)]
 pub struct BotonAbrirSelectorChips {

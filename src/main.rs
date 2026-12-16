@@ -1,65 +1,14 @@
 // ==========================================
 // Fichero: src/main.rs
-// Bloque: Bloque 1: Manual de Instrucciones y Controles del Simulador
+// Bloque 1: Encabezado del Fichero
 // ==========================================
-// ============================================================================
-//                 MANUAL DE CONTROLES - SIMULADOR LÓGICO 2D
-// ============================================================================
-// 1. NAVEGACIÓN POR EL LIENZO INFINITO (PAN & ZOOM):
-//    - Rueda del ratón (Scroll)       : Acercar / Alejar Zoom (0.25x a 4.0x).
-//    - Botón central (Rueda pulsada)  : Arrastrar el lienzo (Pan).
-//    - Espacio + Clic Izquierdo       : Arrastrar el lienzo (alternativa).
-//    - Flechas Izquierda / Derecha    : Desplazar la cámara horizontalmente.
-//    - Tecla Inicio (Home)            : Volver al centro (0, 0) con Zoom 1.0x.
-//
-// 2. CREACIÓN, APILADO MÚLTIPLE (ESTILO DLS) Y EDICIÓN DE COMPONENTES:
-//    - Clic en Chip de barra inferior : El Chip aparece pegado al cursor.
-//        * Mientras lo llevas pegado al ratón:
-//          - Pulsar [ D ] o [Flecha Arriba] : Añade otra copia a la columna.
-//          - Pulsar [Flecha Abajo]          : Quita una copia de la columna.
-//          - Clic Izquierdo en el lienzo    : Suelta toda la columna de golpe.
-//          - Clic Derecho o [ Esc ]         : Cancela la colocación.
-//        * Atajo rápido desde la barra inferior:
-//          - Ctrl + Clic en botón           : Engancha 2 copias al cursor.
-//          - Shift + Clic en botón          : Engancha 4 copias al cursor.
-//    - Tecla [ D ] sobre pieza fija   : Duplica la pieza bajo el cursor.
-//    - Clic Izquierdo sobre pieza     : Arrastrar componente.
-//        * Puertas / Chips            : Hacen snap a la cuadrícula (50px).
-//        * Interruptores / LEDs       : Hacen snap fino (5px) e imantan a barras.
-//
-// 3. AJUSTE DE LAS BARRAS DE PINES (IN CHIP / OUT CHIP):
-//    - Asa Inferior [< MOVER >]       : Arrastra con Clic Izquierdo para mover
-//                                       la barra horizontalmente (arrastra
-//                                       consigo los pines ya pegados a ella).
-//    - Asa Superior [^ ALTO v]        : Arrastra con Clic Izquierdo hacia arriba
-//                                       o abajo para alargar o acortar la barra.
-//
-// 4. TRAZADO DE CABLES Y CODOS (MODO 90 GRADOS):
-//    - Clic Izquierdo en Salida (der) : Iniciar el trazado de un nuevo cable.
-//    - Clic Izquierdo en el lienzo    : Añadir una esquina (codo) al cable.
-//    - Mantener Tecla [ L ]           : Forzar línea horizontal o vertical (90°).
-//    - Clic Izquierdo en Entrada (izq): Conectar y finalizar el cable.
-//    - Tecla [ P ] + Clic Derecho     : Insertar un nuevo punto (codo) en mitad
-//                                       de un tramo de cable ya existente.
-//    - Arrastrar un codo con Clic Izq : Mover la esquina del cable (snap de 5px).
-//    - Clic Derecho sobre un codo     : Eliminar solo esa esquina del cable.
-//    - Clic Derecho sobre tramo recto : Eliminar el cable completo.
-//
-// 5. NOMBRADO DE CONEXIONES / PINES:
-//    - Tecla [ N ] sobre Interruptor  : Abrir cuadro para escribir el nombre del
-//      o sobre un LED                   pin (ej: A, B, CIN, SUM).
-//
-// 6. CARPETAS DE ARCHIVOS (circuitos/ y chips/) E INSPECCIÓN:
-//    - Carpeta "chips/"               : Guarda y carga todos los chips (.chp).
-//    - Carpeta "circuitos/"           : Guarda y carga los circuitos (.cir).
-//    - Botón [ VER ] dentro de un Chip: Entra a inspeccionar/editar el interior.
-//
-// 7. HISTORIAL (DESHACER):
-//    - Ctrl + Z                       : Deshacer la última modificación (Undo).
-// ============================================================================
 
-// --- Bloque 2: Declaración de Módulos e Importaciones ---
+// ==========================================
+// Fichero: src/main.rs
+// Bloque 2: Declaración de Módulos e Importaciones
+// ==========================================
 use bevy::prelude::*;
+use bevy::window::WindowCloseRequested;
 
 pub mod configuracion;
 pub mod componentes;
@@ -71,6 +20,7 @@ pub mod lineas;
 pub mod logica;
 pub mod archivo;
 pub mod vhdl;
+pub mod analizador;
 
 use configuracion::ConfigApp;
 use componentes::*;
@@ -82,11 +32,11 @@ use lineas::*;
 use logica::*;
 use archivo::*;
 pub use vhdl::*;
-
+pub use analizador::*;
 
 // ==========================================
 // Fichero: src/main.rs
-// Bloque: Bloque 3: Función Principal (main)
+// Bloque 3: Función Principal (main) y Condiciones
 // ==========================================
 fn sin_arrastre_activo(
     q_arrastrando: Query<Entity, With<Arrastrando>>,
@@ -100,6 +50,24 @@ fn emulacion_encendida(
     emulacion.activa
 }
 
+fn gestionar_cierre_ventana_principal(
+    mut ev_cierre: MessageReader<WindowCloseRequested>,
+    q_principal: Query<
+        Entity,
+        With<bevy::window::PrimaryWindow>,
+    >,
+    mut app_exit: MessageWriter<AppExit>,
+) {
+    let Ok(ent_ppal) = q_principal.single() else {
+        return;
+    };
+    for ev in ev_cierre.read() {
+        if ev.window == ent_ppal {
+            app_exit.write(AppExit::Success);
+        }
+    }
+}
+
 fn main() {
     let config_inicial = ConfigApp::default();
     let color_fondo = config_inicial.col_fondo;
@@ -111,6 +79,7 @@ fn main() {
                 resolution: (1280, 720).into(),
                 ..default()
             }),
+            close_when_requested: false,
             ..default()
         }))
         .insert_resource(ClearColor(color_fondo))
@@ -123,44 +92,49 @@ fn main() {
         .init_resource::<HistorialUndo>()
         .init_resource::<DesplazamientoBarraChips>()
         .init_resource::<ModoEmulacion>()
+        .init_resource::<EstadoAnalizadorGrafico>()
         .init_state::<ModoApp>()
         .add_systems(Startup, setup_entorno)
+        .add_systems(Update, controlar_camara)
+        .add_systems(Update, actualizar_cuadricula_infinita)
+        .add_systems(Update, gestionar_teclado_archivo)
+        .add_systems(Update, gestionar_nombrado_pin)
+        .add_systems(Update, gestionar_clic_selector_carga)
+        .add_systems(Update, gestionar_clic_barras_ui)
+        .add_systems(Update, gestionar_clic_menu)
+        .add_systems(Update, gestionar_modal_error_limite_ag)
+        .add_systems(Update, gestionar_eventos_ventana_ag)
+        .add_systems(Update, detectar_clic_nodo)
+        .add_systems(Update, soltar_nodo)
+        .add_systems(Update, mover_nodo_arrastrado)
+        .add_systems(Update, borrar_con_clic_derecho)
+        .add_systems(Update, procesar_guardado_y_carga)
+        .add_systems(
+            Update,
+            gestionar_cierre_ventana_principal,
+        )
+        .add_systems(Update, limpiar_cables_huerfanos)
+        .add_systems(Update, actualizar_conectores_ag)
         .add_systems(
             Update,
             (
-                (
-                    controlar_camara,
-                    actualizar_cuadricula_infinita,
-                    gestionar_teclado_archivo,
-                    gestionar_nombrado_pin,
-                    gestionar_clic_selector_carga,
-                    gestionar_clic_barras_ui,
-                    gestionar_clic_menu,
-                    detectar_clic_nodo,
-                    soltar_nodo,
-                    mover_nodo_arrastrado,
-                    borrar_con_clic_derecho,
-                    procesar_guardado_y_carga,
-                ).chain(),
-                (
-                    limpiar_cables_huerfanos,
-                    (
-                        actualizar_relojes,
-                        propagar_cables,
-                        evaluar_puertas,
-                        propagar_debug_hilos,
-                    )
-                        .chain()
-                        .run_if(emulacion_encendida),
-                    logica::actualizar_visuales_conectores,
-                    dibuja_linea_temporal,
-                    dibuja_cables_permanentes,
-                ).chain(),
-            ).chain()
+                actualizar_relojes,
+                propagar_cables,
+                evaluar_puertas,
+                propagar_debug_hilos,
+            )
+                .chain()
+                .run_if(emulacion_encendida),
         )
+        .add_systems(Update, muestrear_senales_ag)
         .add_systems(
-            Update, gestionar_exportacion_vhdl
+            Update,
+            logica::actualizar_visuales_conectores,
         )
+        .add_systems(Update, dibuja_linea_temporal)
+        .add_systems(Update, dibuja_cables_permanentes)
+        .add_systems(Update, renderizar_ondas_ag)
+        .add_systems(Update, gestionar_exportacion_vhdl)
         .run();
 }
 
@@ -175,15 +149,19 @@ fn setup_entorno(
     config: Res<ConfigApp>,
 ) {
     commands.spawn((
-        Camera2d, 
-        CamaraPrincipal
+        Camera2d,
+        CamaraPrincipal,
     ));
 
     // Creamos únicamente la cuadrícula infinita y la barra inferior de Chips (lienzo limpio)
     crear_cuadricula_fondo(
-        &mut commands, 
-        &mut config_store, 
-        &config
+        &mut commands,
+        &mut config_store,
+        &config,
     );
-    reconstruir_barra_inferior_chips(&mut commands, &q_barra_inf, 0);
+    reconstruir_barra_inferior_chips(
+        &mut commands,
+        &q_barra_inf,
+        0,
+    );
 }
