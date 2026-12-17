@@ -909,6 +909,7 @@ pub fn detectar_clic_nodo(
 // Bloque: Bloque 3: Soltar Ratón, Cerrar Selección, Snap e Imantar a Barras
 // =======================================================================
 
+// Finaliza arrastres, selecciones o conexiones al soltar el botón izquierdo.
 pub fn soltar_nodo(
     buttons: Res<ButtonInput<MouseButton>>,
     q_nodos_todos: Query<
@@ -924,15 +925,12 @@ pub fn soltar_nodo(
         Without<Arrastrando>
     >,
     mut consultas_cables: (
-        Query<
-            (
-                Entity,
-                &GlobalTransform,
-                &TipoConector,
-                Option<&ConectorBidireccional>,
-            ),
-            Without<crate::analizador::ConectorAgDeshabilitado>
-        >,
+        Query<(
+            Entity,
+            &GlobalTransform,
+            &TipoConector,
+            Option<&ConectorBidireccional>,
+        )>,
         Query<(&GlobalTransform, &PuertoTroncoBus)>,
         Query<&mut Cable>,
         Query<&mut CableBus>,
@@ -953,6 +951,7 @@ pub fn soltar_nodo(
     mut commands: Commands,
     config: Res<ConfigApp>,
 ) {
+    // Salir si no se soltó el botón izquierdo en este frame.
     if !buttons.just_released(MouseButton::Left) {
         return;
     }
@@ -972,6 +971,7 @@ pub fn soltar_nodo(
         ref mut next_state,
     ) = estados_soltar;
 
+    // Cerrar caja de selección y seleccionar nodos dentro del área.
     if caja_sel.activa {
         caja_sel.activa = false;
         let min_x = caja_sel.inicio.x.min(caja_sel.actual.x);
@@ -994,6 +994,7 @@ pub fn soltar_nodo(
         return;
     }
 
+    // Liberar arrastre de barra lateral si estaba activo.
     if arrastre_barra.activo.take().is_some() {
         return;
     }
@@ -1005,6 +1006,7 @@ pub fn soltar_nodo(
         }
     }
 
+    // Aplicar snap a codos de CableBus arrastrados.
     if !codo_arrastrado.seleccion_bus.is_empty() {
         let paso_codo = config.paso_snap_codo;
         for (ent_cb, idx) in codo_arrastrado.seleccion_bus.drain(..) {
@@ -1018,6 +1020,7 @@ pub fn soltar_nodo(
         return;
     }
 
+    // Aplicar snap a codo de cable simple arrastrado.
     if let Some((ent_cable, idx)) = codo_arrastrado.seleccion.take() {
         if let Ok(mut cable) = q_cables.get_mut(ent_cable) {
             if let Some(codo) = cable.puntos_intermedios.get_mut(idx) {
@@ -1029,6 +1032,7 @@ pub fn soltar_nodo(
         return;
     }
 
+    // Aplicar snap e imantar a barras a nodos o sondas arrastrados.
     for (entidad, mut trf, opt_nodo) in q_arrastrando.iter_mut() {
         let Some(nodo) = opt_nodo else {
             let paso = config.paso_snap_io;
@@ -1099,6 +1103,7 @@ pub fn soltar_nodo(
         commands.entity(entidad).remove::<Arrastrando>();
     }
 
+    // Completar conexión al soltar sobre un conector o puerto de bus.
     if *estado_app.get() == ModoApp::CreandoLinea
         && estado_linea.puntos_intermedios.is_empty()
     {
@@ -1178,6 +1183,8 @@ pub fn soltar_nodo(
 // Fichero: src/raton.rs
 // Bloque: Bloque 4: Mover Nodo(s), Codos de Cable/Bus, Barras o Selección
 // =======================================================================
+
+// Actualiza posiciones durante el arrastre con ajuste a cuadrícula.
 pub fn mover_nodo_arrastrado(
     keys: Res<ButtonInput<KeyCode>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
@@ -1193,7 +1200,7 @@ pub fn mover_nodo_arrastrado(
     mut caja_sel: ResMut<CajaSeleccion>,
     q_barras_y_nodos: (
         Query<
-            (&mut Transform, &Arrastrando),
+            (&mut Transform, &Arrastrando, Option<&NodoLogico>),
             Without<BarraChip>,
         >,
         Query<
@@ -1232,6 +1239,7 @@ pub fn mover_nodo_arrastrado(
     codo_arrastrado: Res<CodoArrastrado>,
     mut q_cables: Query<&mut Cable>,
     mut q_cables_bus: Query<&mut CableBus>,
+    config: Res<ConfigApp>,
 ) {
     let Ok(window) = q_windows.single() else {
         return;
@@ -1325,11 +1333,32 @@ pub fn mover_nodo_arrastrado(
         return;
     }
 
-    for (mut trf, arr) in q_arrastrando.iter_mut() {
-        trf.translation.x = pos_mundo.x + arr.offset.x;
-        trf.translation.y = pos_mundo.y + arr.offset.y;
+    // Mover nodos o sondas haciendo snap al paso configurado.
+    for (mut trf, arr, opt_nodo) in q_arrastrando.iter_mut() {
+        let paso = match opt_nodo {
+            Some(nodo) => if matches!(
+                nodo.tipo,
+                TipoPuerta::Interruptor
+                | TipoPuerta::Led
+                | TipoPuerta::Display4Bits
+                | TipoPuerta::Display7Seg
+                | TipoPuerta::ConectorBus
+            ) {
+                config.paso_snap_io
+            } else {
+                config.paso_snap_puerta
+            },
+            None => config.paso_snap_io,
+        };
+
+        let raw_x = pos_mundo.x + arr.offset.x;
+        let raw_y = pos_mundo.y + arr.offset.y;
+        trf.translation.x = (raw_x / paso).round() * paso;
+        trf.translation.y = (raw_y / paso).round() * paso;
     }
 
+    // Mover codos de CableBus haciendo snap al paso de codo.
+    let paso_codo = config.paso_snap_codo;
     if !codo_arrastrado.seleccion_bus.is_empty() {
         for &(ent_cb, idx) in
             codo_arrastrado.seleccion_bus.iter()
@@ -1345,24 +1374,26 @@ pub fn mover_nodo_arrastrado(
                 if let Some(codo) =
                     cb.puntos_intermedios.get_mut(idx)
                 {
-                    if keys.pressed(KeyCode::KeyL) {
+                    let objetivo = if keys.pressed(KeyCode::KeyL) {
                         if let Some(base) = pto_ref {
-                            *codo = ajustar_ortogonal_90(
-                                base,
-                                pos_mundo
-                            );
+                            ajustar_ortogonal_90(base, pos_mundo)
                         } else {
-                            *codo = pos_mundo;
+                            pos_mundo
                         }
                     } else {
-                        *codo = pos_mundo;
-                    }
+                        pos_mundo
+                    };
+                    codo.x = (objetivo.x / paso_codo).round()
+                        * paso_codo;
+                    codo.y = (objetivo.y / paso_codo).round()
+                        * paso_codo;
                 }
             }
         }
         return;
     }
 
+    // Mover codo de cable simple haciendo snap al paso de codo.
     if let Some((ent_cable, idx)) = codo_arrastrado.seleccion {
         if let Ok(mut cable) = q_cables.get_mut(ent_cable) {
             let pto_ref = if idx > 0 {
@@ -1379,23 +1410,23 @@ pub fn mover_nodo_arrastrado(
             if let Some(codo) =
                 cable.puntos_intermedios.get_mut(idx)
             {
-                if keys.pressed(KeyCode::KeyL) {
+                let objetivo = if keys.pressed(KeyCode::KeyL) {
                     if let Some(base) = pto_ref {
-                        *codo = ajustar_ortogonal_90(
-                            base,
-                            pos_mundo
-                        );
+                        ajustar_ortogonal_90(base, pos_mundo)
                     } else {
-                        *codo = pos_mundo;
+                        pos_mundo
                     }
                 } else {
-                    *codo = pos_mundo;
-                }
+                    pos_mundo
+                };
+                codo.x = (objetivo.x / paso_codo).round()
+                    * paso_codo;
+                codo.y = (objetivo.y / paso_codo).round()
+                    * paso_codo;
             }
         }
     }
 }
-
 // =======================================================================
 // Fichero: src/raton.rs
 // Bloque: Bloque 5: Borrar Elementos con Clic Derecho, Insertar Codos y Menú

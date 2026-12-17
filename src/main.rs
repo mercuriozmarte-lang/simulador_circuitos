@@ -41,12 +41,6 @@ pub use analizador::*;
 // Fichero: src/main.rs
 // Bloque 3: Función Principal (main) y Condiciones
 // ==========================================
-fn sin_arrastre_activo(
-    q_arrastrando: Query<Entity, With<Arrastrando>>,
-) -> bool {
-    q_arrastrando.is_empty()
-}
-
 fn emulacion_encendida(
     emulacion: Res<ModoEmulacion>,
 ) -> bool {

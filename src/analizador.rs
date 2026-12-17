@@ -160,7 +160,6 @@ pub fn asegurar_ventana_ag(
     ent_win
 }
 
-
 fn construir_ui_ventana_ag(
     commands: &mut Commands,
     camara_ag: Entity,
@@ -752,52 +751,46 @@ pub fn gestionar_eventos_ventana_ag(
     mut ev_cierre: MessageReader<WindowCloseRequested>,
     mut estado_ag: ResMut<EstadoAnalizadorGrafico>,
     q_btns_pausa: Query<
-        &Interaction,
-        (Changed<Interaction>, With<BotonAgPausa>),
+        Entity,
+        (Added<bevy::ui::Pressed>, With<BotonAgPausa>),
     >,
     mut q_txt_pausa: Query<
         &mut Text,
         With<TextoBotonAgPausa>,
     >,
     q_btns_limpiar: Query<
-        &Interaction,
-        (Changed<Interaction>, With<BotonAgLimpiar>),
+        Entity,
+        (Added<bevy::ui::Pressed>, With<BotonAgLimpiar>),
     >,
     q_btns_cerrar: Query<
-        &Interaction,
-        (Changed<Interaction>, With<BotonAgCerrar>),
+        Entity,
+        (Added<bevy::ui::Pressed>, With<BotonAgCerrar>),
     >,
     q_ags: Query<Entity, With<NodoAg>>,
     q_raiz_ui: Query<Entity, With<RaizUiAnalizador>>,
     mut commands: Commands,
 ) {
-    for inter in q_btns_pausa.iter() {
-        if *inter == Interaction::Pressed {
-            estado_ag.pausado = !estado_ag.pausado;
-            for mut txt in q_txt_pausa.iter_mut() {
-                if estado_ag.pausado {
-                    txt.0 = "Reanudar".to_string();
-                } else {
-                    txt.0 = "Pausar".to_string();
-                }
+    for _ in q_btns_pausa.iter() {
+        estado_ag.pausado = !estado_ag.pausado;
+        for mut txt in q_txt_pausa.iter_mut() {
+            if estado_ag.pausado {
+                txt.0 = "Reanudar".to_string();
+            } else {
+                txt.0 = "Pausar".to_string();
             }
         }
     }
 
-    for inter in q_btns_limpiar.iter() {
-        if *inter == Interaction::Pressed {
-            for buf in estado_ag.historial.iter_mut() {
-                buf.clear();
-            }
+    for _ in q_btns_limpiar.iter() {
+        for buf in estado_ag.historial.iter_mut() {
+            buf.clear();
         }
     }
 
     let mut cerrar_todo = false;
 
-    for inter in q_btns_cerrar.iter() {
-        if *inter == Interaction::Pressed {
-            cerrar_todo = true;
-        }
+    if !q_btns_cerrar.is_empty() {
+        cerrar_todo = true;
     }
 
     if let Some(ent_win_ag) = estado_ag.ventana {
@@ -837,9 +830,9 @@ pub fn gestionar_modal_error_limite_ag(
     mut estado_ag: ResMut<EstadoAnalizadorGrafico>,
     q_modal: Query<Entity, With<ModalErrorLimiteAg>>,
     q_btn_cerrar: Query<
-        &Interaction,
+        Entity,
         (
-            Changed<Interaction>,
+            Added<bevy::ui::Pressed>,
             With<BotonCerrarErrorLimiteAg>,
         ),
     >,
@@ -952,12 +945,7 @@ pub fn gestionar_modal_error_limite_ag(
             });
     }
 
-    let mut cerrar_modal = false;
-    for inter in q_btn_cerrar.iter() {
-        if *inter == Interaction::Pressed {
-            cerrar_modal = true;
-        }
-    }
+    let mut cerrar_modal = !q_btn_cerrar.is_empty();
     if !q_modal.is_empty()
         && (teclado.just_pressed(KeyCode::Escape)
         || teclado.just_pressed(KeyCode::Enter))
