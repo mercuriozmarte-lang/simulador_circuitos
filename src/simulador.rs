@@ -104,6 +104,14 @@ impl Circuito {
                 )
             })?;
 
+        Self::cargar_desde_str(&contenido, carpeta)
+    }
+
+    pub fn cargar_desde_str(
+        contenido: &str,
+        carpeta: &Path,
+    ) -> Result<Self, String> {
+
         let mut nodos = Vec::new();
         let mut cables = Vec::new();
         let mut cables_bus = Vec::new();
@@ -327,32 +335,32 @@ impl Circuito {
                     }
                     res
                 } else {
-                    let in0 = leer_pin(
-                        &self.cables,
-                        &estado_actual,
-                        i,
-                        0,
-                    );
-                    let in1 = leer_pin(
-                        &self.cables,
-                        &estado_actual,
-                        i,
-                        1,
-                    );
+                    let pin = |p: usize| {
+                        leer_pin(
+                            &self.cables,
+                            &estado_actual,
+                            i,
+                            p,
+                        )
+                    };
 
                     let val = match self.nodos[i]
                         .cod_tipo
                         .as_str()
                     {
-                        "AND" => in0 && in1,
-                        "OR" => in0 || in1,
-                        "NOT" => !in0,
-                        "NAND" => !(in0 && in1),
-                        "NOR" => !(in0 || in1),
-                        "XOR" => in0 ^ in1,
-                        "XNOR" => !(in0 ^ in1),
-                        "TRI" => in0 && in1,
-                        "LED" => in0,
+                        "AND" => (0..2).all(&pin),
+                        "AND3" => (0..3).all(&pin),
+                        "AND4" => (0..4).all(&pin),
+                        "OR" => (0..2).any(&pin),
+                        "OR3" => (0..3).any(&pin),
+                        "OR4" => (0..4).any(&pin),
+                        "NOT" => !pin(0),
+                        "NAND" => !(0..2).all(&pin),
+                        "NOR" => !(0..2).any(&pin),
+                        "XOR" => pin(0) ^ pin(1),
+                        "XNOR" => !(pin(0) ^ pin(1)),
+                        "TRI" => pin(0) && pin(1),
+                        "LED" => pin(0),
                         _ => false,
                     };
                     vec![val]
@@ -433,4 +441,67 @@ fn leer_pin(
         }
     }
     valor
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn circuito_puerta_n(cod_tipo: &str, n: usize) -> Circuito {
+        let mut chp = String::new();
+        for p in 0..n {
+            let y = 100.0 - (p as f32) * 25.0;
+            chp.push_str(&format!(
+                "NODO|INT|-500|{}|0|1|PIN_IN|I{}\n",
+                y, p
+            ));
+        }
+        chp.push_str(&format!(
+            "NODO|{}|0|0|0|1|LIBRE|\n",
+            cod_tipo
+        ));
+        chp.push_str("NODO|LED|500|0|0|1|PIN_OUT|OUT\n");
+        let idx_puerta = n;
+        let idx_led = n + 1;
+        for p in 0..n {
+            chp.push_str(&format!(
+                "CABLE|{}|{}|{}||0\n",
+                p, idx_puerta, p
+            ));
+        }
+        chp.push_str(&format!(
+            "CABLE|{}|{}|0||0\n",
+            idx_puerta, idx_led
+        ));
+        Circuito::cargar_desde_str(&chp, Path::new("chips"))
+            .expect("circuito de prueba valido")
+    }
+
+    #[test]
+    fn test_primitivas_and3_and4_or3_or4() {
+        let mut and3 = circuito_puerta_n("AND3", 3);
+        let mut or3 = circuito_puerta_n("OR3", 3);
+        for v in 0..8u8 {
+            let ent = [
+                (v & 4) != 0,
+                (v & 2) != 0,
+                (v & 1) != 0,
+            ];
+            assert_eq!(and3.evaluar(&ent), vec![v == 7]);
+            assert_eq!(or3.evaluar(&ent), vec![v != 0]);
+        }
+
+        let mut and4 = circuito_puerta_n("AND4", 4);
+        let mut or4 = circuito_puerta_n("OR4", 4);
+        for v in 0..16u8 {
+            let ent = [
+                (v & 8) != 0,
+                (v & 4) != 0,
+                (v & 2) != 0,
+                (v & 1) != 0,
+            ];
+            assert_eq!(and4.evaluar(&ent), vec![v == 15]);
+            assert_eq!(or4.evaluar(&ent), vec![v != 0]);
+        }
+    }
 }

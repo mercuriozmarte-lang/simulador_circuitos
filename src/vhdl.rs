@@ -124,6 +124,29 @@ fn generar_vhdl_recursivo(
         .and_then(|s| s.to_str())
         .unwrap_or("desconocido");
 
+    let contenido = fs::read_to_string(ruta_chp)
+        .map_err(|e| {
+            format!("Error leyendo {:?}: {}", ruta_chp, e)
+        })?;
+
+    generar_vhdl_desde_contenido(
+        nombre_base,
+        carpeta,
+        &contenido,
+        generados,
+        infos,
+        salida,
+    )
+}
+
+fn generar_vhdl_desde_contenido(
+    nombre_base: &str,
+    carpeta: &Path,
+    contenido: &str,
+    generados: &mut HashSet<String>,
+    infos: &mut HashMap<String, InfoChipVhdl>,
+    salida: &mut String,
+) -> Result<InfoChipVhdl, String> {
     let nombre_entidad =
         sanitizar_entidad_vhdl(nombre_base);
 
@@ -134,11 +157,6 @@ fn generar_vhdl_recursivo(
             n_out: info.n_out,
         });
     }
-
-    let contenido = fs::read_to_string(ruta_chp)
-        .map_err(|e| {
-            format!("Error leyendo {:?}: {}", ruta_chp, e)
-        })?;
 
     let mut nodos: Vec<NodoChp> = Vec::new();
     let mut cables: Vec<CableChp> = Vec::new();
@@ -480,32 +498,45 @@ fn generar_vhdl_recursivo(
                 ));
                 salida.push_str("        );\n\n");
             } else {
-                let in0 = expr_pin(idx, 0, &mut padre);
-                let in1 = expr_pin(idx, 1, &mut padre);
+                let mut unir_pines = |n: usize, op: &str| {
+                    (0..n)
+                        .map(|p| expr_pin(idx, p, &mut padre))
+                        .collect::<Vec<_>>()
+                        .join(op)
+                };
 
                 let ecuacion = match nodo.cod_tipo.as_str()
                 {
-                    "AND" => format!("{} and {}", in0, in1),
-                    "OR" => format!("{} or {}", in0, in1),
-                    "NOT" => format!("not {}", in0),
+                    "AND" => unir_pines(2, " and "),
+                    "AND3" => unir_pines(3, " and "),
+                    "AND4" => unir_pines(4, " and "),
+                    "OR" => unir_pines(2, " or "),
+                    "OR3" => unir_pines(3, " or "),
+                    "OR4" => unir_pines(4, " or "),
+                    "NOT" => {
+                        format!("not {}", expr_pin(idx, 0, &mut padre))
+                    }
                     "NAND" => {
                         format!(
-                            "not ({} and {})",
-                            in0, in1
+                            "not ({})",
+                            unir_pines(2, " and ")
                         )
                     }
                     "NOR" => {
-                        format!("not ({} or {})", in0, in1)
-                    }
-                    "XOR" => format!("{} xor {}", in0, in1),
-                    "XNOR" => {
                         format!(
-                            "not ({} xor {})",
-                            in0, in1
+                            "not ({})",
+                            unir_pines(2, " or ")
                         )
                     }
-                    "TRI" => format!("{} and {}", in0, in1),
-                    "LED" => in0,
+                    "XOR" => unir_pines(2, " xor "),
+                    "XNOR" => {
+                        format!(
+                            "not ({})",
+                            unir_pines(2, " xor ")
+                        )
+                    }
+                    "TRI" => unir_pines(2, " and "),
+                    "LED" => expr_pin(idx, 0, &mut padre),
                     _ => "'0'".to_string(),
                 };
 
@@ -628,5 +659,67 @@ pub fn gestionar_exportacion_vhdl(
 
     if !encontrado {
         println!("No se encontro and3.chp en chips/");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn generar_vhdl_puerta_n(cod_tipo: &str, n: usize) -> String {
+        let mut chp = String::new();
+        for p in 0..n {
+            let y = 100.0 - (p as f32) * 25.0;
+            chp.push_str(&format!(
+                "NODO|INT|-500|{}|0|1|PIN_IN|I{}\n",
+                y, p
+            ));
+        }
+        chp.push_str(&format!(
+            "NODO|{}|0|0|0|1|LIBRE|\n",
+            cod_tipo
+        ));
+        chp.push_str("NODO|LED|500|0|0|1|PIN_OUT|OUT\n");
+        let idx_puerta = n;
+        let idx_led = n + 1;
+        for p in 0..n {
+            chp.push_str(&format!(
+                "CABLE|{}|{}|{}||0\n",
+                p, idx_puerta, p
+            ));
+        }
+        chp.push_str(&format!(
+            "CABLE|{}|{}|0||0\n",
+            idx_puerta, idx_led
+        ));
+
+        let mut generados = HashSet::new();
+        let mut infos = HashMap::new();
+        let mut salida = String::new();
+        generar_vhdl_desde_contenido(
+            &format!("pba_{}", cod_tipo),
+            Path::new("chips"),
+            &chp,
+            &mut generados,
+            &mut infos,
+            &mut salida,
+        )
+        .expect("vhdl valido");
+        salida
+    }
+
+    #[test]
+    fn test_vhdl_and3_and4_or3_or4() {
+        let v_and3 = generar_vhdl_puerta_n("AND3", 3);
+        assert!(v_and3.contains("n_3 <= n_0 and n_1 and n_2;"));
+
+        let v_and4 = generar_vhdl_puerta_n("AND4", 4);
+        assert!(v_and4.contains("n_4 <= n_0 and n_1 and n_2 and n_3;"));
+
+        let v_or3 = generar_vhdl_puerta_n("OR3", 3);
+        assert!(v_or3.contains("n_3 <= n_0 or n_1 or n_2;"));
+
+        let v_or4 = generar_vhdl_puerta_n("OR4", 4);
+        assert!(v_or4.contains("n_4 <= n_0 or n_1 or n_2 or n_3;"));
     }
 }
