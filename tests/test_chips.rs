@@ -3,6 +3,13 @@
 // Bloque 1: Importaciones y utilidades
 // ==========================================
 use std::path::Path;
+use simulador_circuitos::formato_chp::{
+    cargar_datos_chip,
+    cargar_datos_chip_desde_str,
+    DatosChip,
+    EstadoRedChip,
+};
+use simulador_circuitos::motor_chip::simular_red_chip;
 use simulador_circuitos::simulador::Circuito;
 
 fn bits_msb(valor: u8, n: usize) -> Vec<bool> {
@@ -479,4 +486,116 @@ fn test_displays_carga_y_evaluacion() {
 
     let mut two = cargar("twocompdrv.chp");
     assert_eq!(two.evaluar(&[false; 10]).len(), 24);
+}
+
+// ==========================================
+// Fichero: tests/test_chips.rs
+// Bloque 9: Motor en vivo (motor_chip::simular_red_chip)
+// ==========================================
+fn cargar_motor(nombre: &str) -> (DatosChip, EstadoRedChip) {
+    let ruta = format!("chips/{}", nombre);
+    let datos = cargar_datos_chip(Path::new(&ruta), true)
+        .unwrap_or_else(|e| {
+            panic!("Error cargando {}: {}", ruta, e)
+        });
+    let mem = EstadoRedChip::nuevo_desde_datos(&datos);
+    (datos, mem)
+}
+
+fn eval_motor(
+    datos: &DatosChip,
+    mem: &mut EstadoRedChip,
+    ent: &[bool],
+) -> Vec<bool> {
+    let max_pasos = (datos.nodos.len() * 4).max(48);
+    let mut salida = Vec::new();
+    for _ in 0..max_pasos {
+        let antes = mem.clone();
+        salida = simular_red_chip(datos, mem, ent);
+        if *mem == antes {
+            return salida;
+        }
+    }
+    salida
+}
+
+#[test]
+fn test_motor_chip_combinacionales_y_alu() {
+    // Primitivas AND3, AND4, OR3, OR4 en motor_chip
+    let chp_and3 = "\
+NODO|INT|-500|50|0|1|PIN_IN|A
+NODO|INT|-500|25|0|1|PIN_IN|B
+NODO|INT|-500|0|0|1|PIN_IN|C
+NODO|AND3|0|0|0|1|LIBRE|
+NODO|LED|500|0|0|1|PIN_OUT|Y
+CABLE|0|3|0||0
+CABLE|1|3|1||0
+CABLE|2|3|2||0
+CABLE|3|4|0||0";
+    let d_and3 = cargar_datos_chip_desde_str(
+        "PBA_AND3",
+        chp_and3,
+        Path::new("chips"),
+        true,
+    )
+    .unwrap();
+    let mut m_and3 = EstadoRedChip::nuevo_desde_datos(&d_and3);
+    for v in 0..8u8 {
+        let ent = bits_msb(v, 3);
+        assert_eq!(
+            eval_motor(&d_and3, &mut m_and3, &ent),
+            vec![v == 7]
+        );
+    }
+
+    // zeroflag, adder8, 8bitcomp, logicchip, alu
+    let (d_zf, mut m_zf) = cargar_motor("zeroflag.chp");
+    assert_eq!(eval_motor(&d_zf, &mut m_zf, &[false; 8]), vec![true]);
+    assert_eq!(
+        eval_motor(&d_zf, &mut m_zf, &bits_msb(42, 8)),
+        vec![false]
+    );
+
+    let (d_add8, mut m_add8) = cargar_motor("adder8.chp");
+    let mut ent_add = bits_msb(200, 8);
+    ent_add.extend(bits_msb(100, 8));
+    ent_add.push(false);
+    let sal_add = eval_motor(&d_add8, &mut m_add8, &ent_add);
+    assert_eq!(sal_add[0], true);
+    assert_eq!(a_u8_msb(&sal_add[1..9]), 44);
+
+    let (d_alu, mut m_alu) = cargar_motor("alu.chp");
+    let mut ent_alu = bits_msb(40, 8);
+    ent_alu.extend(bits_msb(2, 8));
+    ent_alu.extend([
+        true, false, false, false, false, false, false, false,
+    ]);
+    let sal_alu = eval_motor(&d_alu, &mut m_alu, &ent_alu);
+    assert_eq!(sal_alu[0], true);
+    assert_eq!(sal_alu[4], false);
+    assert_eq!(a_u8_msb(&sal_alu[5..13]), 42);
+}
+
+#[test]
+fn test_motor_chip_secuencial_reg8() {
+    let (d_r8, mut m_r8) = cargar_motor("reg8.chp");
+    let mut load = bits_msb(0xA5, 8);
+    load.extend([true, false]);
+    eval_motor(&d_r8, &mut m_r8, &load);
+
+    let mut clk = bits_msb(0xA5, 8);
+    clk.extend([true, true]);
+    let out_loaded = eval_motor(&d_r8, &mut m_r8, &clk);
+    assert_eq!(a_u8_msb(&out_loaded), 0xA5);
+
+    // Con STORE=0 y otro dato en entrada, debe retener 0xA5
+    let mut hold = bits_msb(0x3C, 8);
+    hold.extend([false, false]);
+    assert_eq!(a_u8_msb(&eval_motor(&d_r8, &mut m_r8, &hold)), 0xA5);
+    let mut hold_clk = bits_msb(0x3C, 8);
+    hold_clk.extend([false, true]);
+    assert_eq!(
+        a_u8_msb(&eval_motor(&d_r8, &mut m_r8, &hold_clk)),
+        0xA5
+    );
 }

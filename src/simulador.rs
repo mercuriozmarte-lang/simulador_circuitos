@@ -1,40 +1,29 @@
 // ==========================================
 // Fichero: src/simulador.rs
-// Bloque 1: Importaciones
+// Bloque 1: Importaciones y Estructuras del Circuito
 // ==========================================
-use std::cmp::Ordering;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use crate::formato_chp::{
+    ancho_bus,
+    buscar_fichero_chip,
+    parsear_chp_desde_str,
+    CableBusChp,
+    CableChp,
+};
 
-// ==========================================
-// Bloque 2: Estructuras del Circuito
-// ==========================================
 struct NodoSim {
     cod_tipo: String,
-    y: f32,
     rol: String,
     etiqueta: String,
     subchip: Option<Box<Circuito>>,
     num_salidas: usize,
 }
 
-struct CableSim {
-    orig: usize,
-    dest: usize,
-    pin_in: usize,
-    pin_out: usize,
-}
-
-struct CableBusSim {
-    a: usize,
-    b: usize,
-    ancho: usize,
-}
-
 pub struct Circuito {
     nodos: Vec<NodoSim>,
-    cables: Vec<CableSim>,
-    cables_bus: Vec<CableBusSim>,
+    cables: Vec<CableChp>,
+    cables_bus: Vec<CableBusChp>,
     pines_in: Vec<usize>,
     pines_out: Vec<usize>,
     // Estado persistente: salidas[nodo][pin_out]
@@ -42,51 +31,7 @@ pub struct Circuito {
 }
 
 // ==========================================
-// Bloque 3: Busqueda de Ficheros de Sub-chips
-// ==========================================
-fn buscar_fichero_chip(
-    carpeta: &Path,
-    nombre: &str,
-) -> Result<PathBuf, String> {
-    let objetivo = format!("{}.chp", nombre);
-    let entradas = fs::read_dir(carpeta)
-        .map_err(|e| {
-            format!(
-                "Error leyendo {:?}: {}",
-                carpeta, e
-            )
-        })?;
-
-    for entrada in entradas.flatten() {
-        let ruta = entrada.path();
-        let nom = ruta
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("");
-        if nom.eq_ignore_ascii_case(&objetivo) {
-            return Ok(ruta);
-        }
-    }
-
-    Err(format!(
-        "No se encontro el sub-chip {} en {:?}",
-        objetivo, carpeta
-    ))
-}
-
-fn ancho_bus(cod_tipo: &str) -> usize {
-    let partes: Vec<&str> = cod_tipo
-        .split(':')
-        .collect();
-    if partes.len() >= 2 {
-        partes[1].parse::<usize>().unwrap_or(1)
-    } else {
-        1
-    }
-}
-
-// ==========================================
-// Bloque 4: Carga Recursiva desde .chp
+// Bloque 2: Carga Recursiva desde .chp
 // ==========================================
 impl Circuito {
     pub fn cargar(
@@ -111,126 +56,33 @@ impl Circuito {
         contenido: &str,
         carpeta: &Path,
     ) -> Result<Self, String> {
+        let chp = parsear_chp_desde_str(contenido);
+        let mut nodos = Vec::with_capacity(chp.nodos.len());
 
-        let mut nodos = Vec::new();
-        let mut cables = Vec::new();
-        let mut cables_bus = Vec::new();
+        for n in chp.nodos {
+            let (subchip, num_salidas) =
+                if let Some(nom) =
+                    n.cod_tipo.strip_prefix("CHIP:")
+                {
+                    let r_sub =
+                        buscar_fichero_chip(carpeta, nom)?;
+                    let sub = Circuito::cargar(&r_sub)?;
+                    let n_out = sub.pines_out.len().max(1);
+                    (Some(Box::new(sub)), n_out)
+                } else if n.cod_tipo.starts_with("BUS:") {
+                    (None, ancho_bus(&n.cod_tipo))
+                } else {
+                    (None, 1)
+                };
 
-        for linea in contenido.lines() {
-            let p: Vec<&str> = linea
-                .split('|')
-                .collect();
-            if p.is_empty() {
-                continue;
-            }
-
-            if p[0] == "NODO" && p.len() >= 8 {
-                let cod_tipo = p[1].to_string();
-                let y = p[3]
-                    .parse::<f32>()
-                    .unwrap_or(0.0);
-                let rol = p[6].to_string();
-                let etiqueta = p[7].to_string();
-
-                let (subchip, num_salidas) =
-                    if let Some(nom) =
-                        cod_tipo.strip_prefix("CHIP:")
-                    {
-                        let r_sub =
-                            buscar_fichero_chip(
-                                carpeta,
-                                nom,
-                            )?;
-                        let sub =
-                            Circuito::cargar(&r_sub)?;
-                        let n_out = sub
-                            .pines_out
-                            .len()
-                            .max(1);
-                        (Some(Box::new(sub)), n_out)
-                    } else if cod_tipo
-                        .starts_with("BUS:")
-                    {
-                        (None, ancho_bus(&cod_tipo))
-                    } else {
-                        (None, 1)
-                    };
-
-                nodos.push(NodoSim {
-                    cod_tipo,
-                    y,
-                    rol,
-                    etiqueta,
-                    subchip,
-                    num_salidas,
-                });
-            } else if p[0] == "CABLE"
-                && p.len() >= 6
-            {
-                let orig = p[1]
-                    .parse::<usize>()
-                    .unwrap_or(0);
-                let dest = p[2]
-                    .parse::<usize>()
-                    .unwrap_or(0);
-                let pin_in = p[3]
-                    .parse::<usize>()
-                    .unwrap_or(0);
-                let pin_out = p[5]
-                    .parse::<usize>()
-                    .unwrap_or(0);
-
-                cables.push(CableSim {
-                    orig,
-                    dest,
-                    pin_in,
-                    pin_out,
-                });
-            } else if p[0] == "CABLE_BUS"
-                && p.len() >= 5
-            {
-                let a = p[1]
-                    .parse::<usize>()
-                    .unwrap_or(0);
-                let b = p[2]
-                    .parse::<usize>()
-                    .unwrap_or(0);
-                let ancho = p[4]
-                    .parse::<usize>()
-                    .unwrap_or(0);
-
-                cables_bus.push(CableBusSim {
-                    a,
-                    b,
-                    ancho,
-                });
-            }
+            nodos.push(NodoSim {
+                cod_tipo: n.cod_tipo,
+                rol: n.rol,
+                etiqueta: n.etiqueta,
+                subchip,
+                num_salidas,
+            });
         }
-
-        let mut pines_in = Vec::new();
-        let mut pines_out = Vec::new();
-
-        for (i, n) in nodos.iter().enumerate() {
-            if n.rol == "PIN_IN" {
-                pines_in.push(i);
-            } else if n.rol == "PIN_OUT" {
-                pines_out.push(i);
-            }
-        }
-
-        // Orden de arriba a abajo (Y descendente)
-        pines_in.sort_by(|&a, &b| {
-            nodos[b]
-                .y
-                .partial_cmp(&nodos[a].y)
-                .unwrap_or(Ordering::Equal)
-        });
-        pines_out.sort_by(|&a, &b| {
-            nodos[b]
-                .y
-                .partial_cmp(&nodos[a].y)
-                .unwrap_or(Ordering::Equal)
-        });
 
         let salidas_nodo = nodos
             .iter()
@@ -239,10 +91,10 @@ impl Circuito {
 
         Ok(Self {
             nodos,
-            cables,
-            cables_bus,
-            pines_in,
-            pines_out,
+            cables: chp.cables,
+            cables_bus: chp.cables_bus,
+            pines_in: chp.pines_in,
+            pines_out: chp.pines_out,
             salidas_nodo,
         })
     }
@@ -421,7 +273,7 @@ impl Circuito {
 // Bloque 7: Lectura de Pines de Entrada
 // ==========================================
 fn leer_pin(
-    cables: &[CableSim],
+    cables: &[CableChp],
     estado: &[Vec<bool>],
     dest: usize,
     pin_in: usize,

@@ -171,60 +171,11 @@ pub struct NodoLogico {
     pub tipo: TipoPuerta,
 }
 
-#[derive(Clone, Debug)]
-pub struct NodoInternoChip {
-    pub cod_tipo: String,
-    pub sub_chip: Option< Box<DatosChip> >,
-}
-
-#[derive(Clone, Debug, Default)]
-pub struct DatosChip {
-    pub nombre: String,
-    pub nodos: Vec<NodoInternoChip>,
-    pub cables: Vec<(usize, usize, usize, usize)>,
-    pub cables_bus: Vec<(usize, usize)>,
-    pub pines_entrada: Vec<usize>,
-    pub nombres_entrada: Vec<String>,
-    pub pines_salida: Vec<usize>,
-    pub nombres_salida: Vec<String>,
-}
-
-#[derive(Clone, Debug, Default)]
-pub struct EstadoRedChip {
-    pub salidas_nodos: Vec< Vec<bool> >,
-    pub sub_redes: Vec< Option<Box<EstadoRedChip>> >,
-}
-
-impl EstadoRedChip {
-    pub fn nuevo_desde_datos(datos: &DatosChip) -> Self {
-        let mut salidas_nodos = Vec::with_capacity(datos.nodos.len());
-        let mut sub_redes = Vec::with_capacity(datos.nodos.len());
-
-        for n in datos.nodos.iter() {
-            if let Some(sub) = &n.sub_chip {
-                let n_out = sub.pines_salida.len().max(1);
-                salidas_nodos.push(vec![false; n_out]);
-                sub_redes.push(Some(Box::new(Self::nuevo_desde_datos(sub))));
-            } else if let Some(cfg_bus) = n.cod_tipo.strip_prefix("BUS:") {
-                let n_hilos = cfg_bus
-                    .split(':')
-                    .next()
-                    .and_then(|s| s.parse::<usize>().ok())
-                    .unwrap_or(8);
-                salidas_nodos.push(vec![false; n_hilos.max(1)]);
-                sub_redes.push(None);
-            } else {
-                salidas_nodos.push(vec![false; 1]);
-                sub_redes.push(None);
-            }
-        }
-
-        Self {
-            salidas_nodos,
-            sub_redes,
-        }
-    }
-}
+pub use simulador_circuitos::formato_chp::{
+    DatosChip,
+    EstadoRedChip,
+    NodoInternoChip,
+};
 
 #[derive(Component, Clone)]
 pub struct InstanciaChip {

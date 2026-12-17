@@ -1,38 +1,16 @@
-  // ==========================================
-// Fichero: src/vhdl.rs
-// ==========================================
-
 // ==========================================
 // Fichero: src/vhdl.rs
-// Bloque 1: Importaciones
+// Bloque 1: Importaciones y Estructuras Auxiliares
 // ==========================================
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use bevy::prelude::*;
-
-// ==========================================
-// Bloque 2: Estructuras Auxiliares de Lectura
-// ==========================================
-struct NodoChp {
-    cod_tipo: String,
-    y: f32,
-    rol: String,
-    etiqueta: String,
-}
-
-struct CableChp {
-    orig: usize,
-    dest: usize,
-    pin_in: usize,
-    pin_out: usize,
-}
-
-struct CableBusChp {
-    a: usize,
-    b: usize,
-    ancho: usize,
-}
+use crate::formato_chp::{
+    ancho_bus,
+    buscar_fichero_chip,
+    parsear_chp_desde_str,
+};
 
 struct InfoChipVhdl {
     entidad: String,
@@ -41,7 +19,7 @@ struct InfoChipVhdl {
 }
 
 // ==========================================
-// Bloque 3: Utilidades de Nombres, Busqueda y Buses
+// Bloque 2: Utilidades de Nombres y Union-Find
 // ==========================================
 pub fn sanitizar_entidad_vhdl(nombre: &str) -> String {
     let mut limpio = String::from("chip_");
@@ -53,37 +31,6 @@ pub fn sanitizar_entidad_vhdl(nombre: &str) -> String {
         }
     }
     limpio
-}
-
-fn buscar_subchip(
-    carpeta: &Path,
-    nombre: &str,
-) -> Result<PathBuf, String> {
-    let objetivo = format!("{}.chp", nombre);
-    let entradas = fs::read_dir(carpeta).map_err(|e| {
-        format!("Error leyendo {:?}: {}", carpeta, e)
-    })?;
-
-    for ent in entradas.flatten() {
-        let ruta = ent.path();
-        let nom = ruta
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or("");
-        if nom.eq_ignore_ascii_case(&objetivo) {
-            return Ok(ruta);
-        }
-    }
-    Err(format!("Sub-chip no encontrado: {}", objetivo))
-}
-
-fn ancho_bus(cod_tipo: &str) -> usize {
-    cod_tipo
-        .strip_prefix("BUS:")
-        .and_then(|r| r.split(':').next())
-        .and_then(|n| n.parse::<usize>().ok())
-        .unwrap_or(8)
-        .max(1)
 }
 
 fn find_raiz(padre: &mut [usize], mut x: usize) -> usize {
@@ -158,50 +105,10 @@ fn generar_vhdl_desde_contenido(
         });
     }
 
-    let mut nodos: Vec<NodoChp> = Vec::new();
-    let mut cables: Vec<CableChp> = Vec::new();
-    let mut cables_bus: Vec<CableBusChp> = Vec::new();
-
-    for linea in contenido.lines() {
-        let partes: Vec<&str> = linea.split('|').collect();
-        if partes.is_empty() {
-            continue;
-        }
-
-        if partes[0] == "NODO" && partes.len() >= 8 {
-            let y: f32 = partes[3].parse().unwrap_or(0.0);
-            nodos.push(NodoChp {
-                cod_tipo: partes[1].to_string(),
-                y,
-                rol: partes[6].to_string(),
-                etiqueta: partes[7].to_string(),
-            });
-        } else if partes[0] == "CABLE" && partes.len() >= 6
-        {
-            let orig: usize =
-                partes[1].parse().unwrap_or(0);
-            let dest: usize =
-                partes[2].parse().unwrap_or(0);
-            let pin_in: usize =
-                partes[3].parse().unwrap_or(0);
-            let pin_out: usize =
-                partes[5].parse().unwrap_or(0);
-            cables.push(CableChp {
-                orig,
-                dest,
-                pin_in,
-                pin_out,
-            });
-        } else if partes[0] == "CABLE_BUS"
-            && partes.len() >= 5
-        {
-            let a: usize = partes[1].parse().unwrap_or(0);
-            let b: usize = partes[2].parse().unwrap_or(0);
-            let ancho: usize =
-                partes[4].parse().unwrap_or(8);
-            cables_bus.push(CableBusChp { a, b, ancho });
-        }
-    }
+    let chp = parsear_chp_desde_str(contenido);
+    let nodos = chp.nodos;
+    let cables = chp.cables;
+    let cables_bus = chp.cables_bus;
 
     // 1. Generar primero todos los sub-chips anidados
     let mut info_subchips: HashMap<usize, InfoChipVhdl> =
@@ -211,7 +118,7 @@ fn generar_vhdl_desde_contenido(
             nodo.cod_tipo.strip_prefix("CHIP:")
         {
             let ruta_sub =
-                buscar_subchip(carpeta, nom_sub)?;
+                buscar_fichero_chip(carpeta, nom_sub)?;
             let info_sub = generar_vhdl_recursivo(
                 &ruta_sub,
                 generados,
@@ -245,30 +152,9 @@ fn generar_vhdl_desde_contenido(
         }
     }
 
-    // 3. Ordenar pines de entrada y salida (Y descendente)
-    let mut pines_in: Vec<usize> = Vec::new();
-    let mut pines_out: Vec<usize> = Vec::new();
-
-    for (idx, nodo) in nodos.iter().enumerate() {
-        if nodo.rol == "PIN_IN" {
-            pines_in.push(idx);
-        } else if nodo.rol == "PIN_OUT" {
-            pines_out.push(idx);
-        }
-    }
-
-    pines_in.sort_by(|&a, &b| {
-        nodos[b]
-            .y
-            .partial_cmp(&nodos[a].y)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    pines_out.sort_by(|&a, &b| {
-        nodos[b]
-            .y
-            .partial_cmp(&nodos[a].y)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    // 3. Pines de entrada y salida ordenados (Y descendente)
+    let pines_in = chp.pines_in;
+    let pines_out = chp.pines_out;
 
     if pines_in.is_empty() || pines_out.is_empty() {
         return Err(format!(

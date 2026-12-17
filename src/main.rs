@@ -19,8 +19,11 @@ pub mod raton;
 pub mod lineas;
 pub mod logica;
 pub mod archivo;
+pub mod archivo_ui;
 pub mod vhdl;
 pub mod analizador;
+
+pub use simulador_circuitos::{formato_chp, motor_chip};
 
 use configuracion::ConfigApp;
 use componentes::*;
