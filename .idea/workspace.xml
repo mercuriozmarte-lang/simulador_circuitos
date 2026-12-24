@@ -11,11 +11,22 @@
     </cargoProject>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="2618afb4-c3cf-4788-a1e8-25c942bf80d0" name="Changes" comment="">
+    <list default="true" id="eae09a13-8824-4d7a-8b01-1f28d20042be" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/analizador.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/analizador.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/raton.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/raton.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/23.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/23.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/alu.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/alu.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/alufinalsta.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/alufinalsta.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/alustackramshif.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/alustackramshif.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/and3.chp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/and4.chp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/arithmaticunit.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/arithmaticunit.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/blankdrv.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/blankdrv.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/h.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/h.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/mi_adder4.chp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/negate.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/negate.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/or4.chp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/zeroflag.chp" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -23,83 +34,17 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="ExecutionTargetManager" SELECTED_TARGET="RsBuildProfile:release" />
-  <component name="FileTemplateManagerImpl">
-    <option name="RECENT_TEMPLATES">
-      <list>
-        <option value="Rust File" />
-      </list>
-    </option>
-  </component>
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="MacroExpansionManager">
-    <option name="directoryName" value="5Zeu4nNo" />
+    <option name="directoryName" value="nFo6D9zu" />
   </component>
-  <component name="NextEditCompletionFeaturesState">
-    <decayedCancelled>
-      <entry key="MS100" value="1.3855660245549948" />
-      <entry key="MS500" value="3.8729590329541157" />
-      <entry key="S2" value="11.448059753203216" />
-      <entry key="S5" value="19.71439898915057" />
-      <entry key="S10" value="25.06082067666304" />
-      <entry key="S30" value="29.985208371612924" />
-      <entry key="S60" value="31.44028708867742" />
-      <entry key="M2" value="32.20801253351599" />
-      <entry key="M5" value="33.53639583841464" />
-      <entry key="M10" value="40.68538561891013" />
-      <entry key="M15" value="49.96865632130594" />
-      <entry key="M30" value="71.54442948352725" />
-      <entry key="H1" value="93.81353704247638" />
-      <entry key="H2" value="114.4992178317657" />
-      <entry key="H4" value="139.59173789841066" />
-      <entry key="D1" value="269.0522774652557" />
-      <entry key="W1" value="339.16306165272385" />
-    </decayedCancelled>
-    <decayedSelected>
-      <entry key="MS100" value="0.0" />
-      <entry key="MS500" value="0.0" />
-      <entry key="S2" value="0.0" />
-      <entry key="S5" value="0.0" />
-      <entry key="S10" value="0.0" />
-      <entry key="S30" value="0.0" />
-      <entry key="S60" value="0.0" />
-      <entry key="M2" value="2.2518190403224488E-164" />
-      <entry key="M5" value="3.4754688055119664E-66" />
-      <entry key="M10" value="1.864260927421901E-33" />
-      <entry key="M15" value="1.5147389683429336E-22" />
-      <entry key="M30" value="1.230747321078914E-11" />
-      <entry key="H1" value="3.5082008509760658E-6" />
-      <entry key="H2" value="0.0018730191806215154" />
-      <entry key="H4" value="0.043278391613154034" />
-      <entry key="D1" value="0.5925320579162874" />
-      <entry key="W1" value="0.9279621545617269" />
-    </decayedSelected>
-    <decayedShown>
-      <entry key="MS100" value="1.3322603229175285" />
-      <entry key="MS500" value="3.8469888716854617" />
-      <entry key="S2" value="11.429214157326392" />
-      <entry key="S5" value="19.700673007210536" />
-      <entry key="S10" value="25.051848832991055" />
-      <entry key="S30" value="29.981554198974667" />
-      <entry key="S60" value="31.43836076704914" />
-      <entry key="M2" value="32.20702308180584" />
-      <entry key="M5" value="33.53597435991719" />
-      <entry key="M10" value="40.68504478617705" />
-      <entry key="M15" value="49.96827322768502" />
-      <entry key="M30" value="71.54401243092207" />
-      <entry key="H1" value="93.8132018241587" />
-      <entry key="H2" value="114.50085386752109" />
-      <entry key="H4" value="139.63476401363843" />
-      <entry key="D1" value="269.6445152720262" />
-      <entry key="W1" value="340.0909600001324" />
-    </decayedShown>
-  </component>
-  <component name="ProjectColorInfo">{
-  &quot;associatedIndex&quot;: 5,
-  &quot;fromUser&quot;: false
-}</component>
-  <component name="ProjectId" id="3NFpilUNt7UQDloy32JKB6rP6L0" />
+  <component name="ProjectColorInfo"><![CDATA[{
+  "customColor": "",
+  "associatedIndex": 6
+}]]></component>
+  <component name="ProjectId" id="3NwEIe8pKffsPxuNcdPYYKCXcYe" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
@@ -107,14 +52,12 @@
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
     "Cargo.Run simulador_circuitos.executor": "Run",
-    "Cargo.Test simulador_circuitos.executor": "Run",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.rust.reset.selective.auto.import": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "git-widget-placeholder": "main",
-    "last_opened_file_path": "/home/luis/temp/simulador_circuitos-f4563d1b3a8ab1ba076b85fb5dcd3c05e5a20da5/Cargo.toml",
+    "last_opened_file_path": "/run/media/luis/WNFN/Proyectos_Programacion/Rust/Simulador_Circuitos_conIA/simulador_circuitos02/Cargo.toml",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -144,7 +87,6 @@
       </method>
     </configuration>
     <configuration name="Test simulador_circuitos" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
-      <option name="buildProfileId" value="test" />
       <option name="command" value="test --workspace" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
@@ -167,11 +109,11 @@
   </component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
-      <changelist id="2618afb4-c3cf-4788-a1e8-25c942bf80d0" name="Changes" comment="" />
-      <created>1796852798361</created>
+      <changelist id="eae09a13-8824-4d7a-8b01-1f28d20042be" name="Changes" comment="" />
+      <created>1798149650804</created>
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
-      <updated>1796852798361</updated>
+      <updated>1798149650804</updated>
     </task>
     <servers />
   </component>
