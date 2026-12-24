@@ -11,23 +11,7 @@
     </cargoProject>
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="eae09a13-8824-4d7a-8b01-1f28d20042be" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/23.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/23.chp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/alu.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/alu.chp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/alufinalsta.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/alufinalsta.chp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/alustackramshif.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/alustackramshif.chp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/and3.chp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/and4.chp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/arithmaticunit.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/arithmaticunit.chp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/blankdrv.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/blankdrv.chp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/h.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/h.chp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/mi_adder4.chp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/negate.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/negate.chp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/or4.chp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/chips/zeroflag.chp" beforeDir="false" />
-    </list>
+    <list default="true" id="eae09a13-8824-4d7a-8b01-1f28d20042be" name="Changes" comment="" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -40,33 +24,33 @@
   <component name="MacroExpansionManager">
     <option name="directoryName" value="nFo6D9zu" />
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "customColor": "",
-  "associatedIndex": 6
-}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 6
+}</component>
   <component name="ProjectId" id="3NwEIe8pKffsPxuNcdPYYKCXcYe" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Cargo.Run simulador_circuitos.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.rust.reset.selective.auto.import": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "git-widget-placeholder": "main",
-    "last_opened_file_path": "/run/media/luis/WNFN/Proyectos_Programacion/Rust/Simulador_Circuitos_conIA/simulador_circuitos02/Cargo.toml",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "org.rust.cargo.project.model.PROJECT_DISCOVERY": "true",
-    "org.rust.first.attach.projects": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Cargo.Run simulador_circuitos.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/run/media/luis/WNFN/Proyectos_Programacion/Rust/Simulador_Circuitos_conIA/simulador_circuitos02/Cargo.toml&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;org.rust.cargo.project.model.PROJECT_DISCOVERY&quot;: &quot;true&quot;,
+    &quot;org.rust.first.attach.projects&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager" selected="Cargo.Run simulador_circuitos">
     <configuration name="Run simulador_circuitos" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
       <option name="buildProfileId" value="release" />
