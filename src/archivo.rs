@@ -43,7 +43,7 @@ pub fn leer_datos_chip_desde_chp(
 
 // ==========================================
 // Fichero: src/archivo.rs
-// Bloque 8: Procesador de Guardado, Carga, Inspección y Deshacer (Ctrl + Z)
+// Bloque 3: Procesador de Guardado, Carga, Inspección y Deshacer (Ctrl + Z)
 // ==========================================
 pub fn procesar_guardado_y_carga(
     keys: Res<ButtonInput<KeyCode>>,
@@ -56,6 +56,7 @@ pub fn procesar_guardado_y_carga(
         Query<Entity, With<BarraInferiorChips>>,
         Query<Entity, With<BarraSuperiorInspeccion>>,
         Query<Entity, With<BarraChip>>,
+        Query<&Transform>,
     ),
     q_nodos: Query<(
         Entity,
@@ -90,6 +91,7 @@ pub fn procesar_guardado_y_carga(
         ref q_barra_inf,
         ref q_barra_sup,
         ref q_barras,
+        ref q_transforms_hijos,
     ) = q_ui_barras;
     let (
         ref q_botones,
@@ -156,6 +158,7 @@ pub fn procesar_guardado_y_carga(
             q_conectores,
             q_pines_in,
             q_pines_out,
+            q_transforms_hijos,
         );
 
         if historial_undo
@@ -182,6 +185,7 @@ pub fn procesar_guardado_y_carga(
             q_conectores,
             q_pines_in,
             q_pines_out,
+            q_transforms_hijos,
         );
         if peticion.es_chip {
             reconstruir_barra_inferior_chips(
@@ -225,6 +229,7 @@ pub fn procesar_guardado_y_carga(
             q_conectores,
             q_pines_in,
             q_pines_out,
+            q_transforms_hijos,
         );
         pila_inspeccion
             .niveles
@@ -278,7 +283,7 @@ pub fn procesar_guardado_y_carga(
 
 // ==========================================
 // Fichero: src/archivo.rs
-// Bloque 9: Lógica de Serialización a Texto y Guardado
+// Bloque 4: Lógica de Serialización a Texto y Guardado
 // ==========================================
 pub fn serializar_circuito_a_texto(
     q_nodos: &Query<(
@@ -298,8 +303,10 @@ pub fn serializar_circuito_a_texto(
     q_conectores: &Query<&TipoConector>,
     q_pines_in: &Query<&PinEntrada>,
     q_pines_out: &Query<&PinSalida>,
+    q_transforms_hijos: &Query<&Transform>,
 ) -> String {
     let mut lineas_nodos = Vec::new();
+    let mut lineas_offsets = Vec::new();
     let mut mapa_salidas: HashMap<Entity, (usize, usize)> =
         HashMap::new();
     let mut mapa_entradas: HashMap<Entity, (usize, usize)> =
@@ -327,6 +334,8 @@ pub fn serializar_circuito_a_texto(
     {
         let mut estado_bool = 0;
         let mut indice_frec = 1;
+        let mut pines_in_y: Vec<(usize, f32)> = Vec::new();
+        let mut pines_out_y: Vec<(usize, f32)> = Vec::new();
 
         for hijo in hijos.iter() {
             if let Ok(btn) = q_botones.get(hijo) {
@@ -338,6 +347,10 @@ pub fn serializar_circuito_a_texto(
                 indice_frec = rel.indice_frec;
             }
             if let Ok(tipo_con) = q_conectores.get(hijo) {
+                let y_hijo = q_transforms_hijos
+                    .get(hijo)
+                    .map(|t| t.translation.y)
+                    .unwrap_or(0.0);
                 match tipo_con {
                     TipoConector::Salida => {
                         let pin_s = q_pines_out
@@ -346,6 +359,7 @@ pub fn serializar_circuito_a_texto(
                             .unwrap_or(0);
                         mapa_salidas
                             .insert(hijo, (idx_nodo, pin_s));
+                        pines_out_y.push((pin_s, y_hijo));
                     }
                     TipoConector::Entrada => {
                         let pin_e = q_pines_in
@@ -354,6 +368,7 @@ pub fn serializar_circuito_a_texto(
                             .unwrap_or(0);
                         mapa_entradas
                             .insert(hijo, (idx_nodo, pin_e));
+                        pines_in_y.push((pin_e, y_hijo));
                     }
                 }
             }
@@ -399,6 +414,21 @@ pub fn serializar_circuito_a_texto(
                 format!("CHIP:{}", nom)
             }
         };
+
+        if cod_tipo.starts_with("CHIP:") {
+            for (pin_e, y_e) in pines_in_y {
+                lineas_offsets.push(format!(
+                    "PIN_OFF_IN|{}|{}|{}",
+                    idx_nodo, pin_e, y_e
+                ));
+            }
+            for (pin_s, y_s) in pines_out_y {
+                lineas_offsets.push(format!(
+                    "PIN_OFF_OUT|{}|{}|{}",
+                    idx_nodo, pin_s, y_s
+                ));
+            }
+        }
 
         let x = trf.translation.x;
         let y = trf.translation.y;
@@ -504,8 +534,10 @@ pub fn serializar_circuito_a_texto(
     }
 
     lineas_nodos.extend(lineas_cables);
+    lineas_nodos.extend(lineas_offsets);
     lineas_nodos.join("\n")
 }
+
 fn guardar_en_disco(
     ruta_archivo: &str,
     q_nodos: &Query<(
@@ -525,6 +557,7 @@ fn guardar_en_disco(
     q_conectores: &Query<&TipoConector>,
     q_pines_in: &Query<&PinEntrada>,
     q_pines_out: &Query<&PinSalida>,
+    q_transforms_hijos: &Query<&Transform>,
 ) {
     asegurar_carpetas();
     let contenido = serializar_circuito_a_texto(
@@ -536,6 +569,7 @@ fn guardar_en_disco(
         q_conectores,
         q_pines_in,
         q_pines_out,
+        q_transforms_hijos,
     );
 
     if let Err(err) = fs::write(ruta_archivo, contenido) {
@@ -553,7 +587,7 @@ fn guardar_en_disco(
 
 // ==============================================================
 // Fichero: src/archivo.rs
-// Bloque 10: Actualización Visual de Conectores y Reconstrucción en Lienzo
+// Bloque 5: Actualización Visual de Conectores y Reconstrucción en Lienzo
 // ==============================================================
 pub fn actualizar_visuales_conectores(
     q_cables: Query<&Cable>,
@@ -642,6 +676,10 @@ pub fn reconstruir_circuito_desde_texto(
         Vec<Entity>,
         Vec<Entity>,
     )> = Vec::new();
+    let mut pendientes_in: Vec<(usize, usize, f32)> =
+        Vec::new();
+    let mut pendientes_out: Vec<(usize, usize, f32)> =
+        Vec::new();
 
     for linea in contenido.lines() {
         let partes: Vec<&str> = linea.split('|').collect();
@@ -892,21 +930,21 @@ pub fn reconstruir_circuito_desde_texto(
         } else if partes[0] == "PIN_OFF_IN"
             && partes.len() >= 4
         {
-            // Reservado para offsets Y de pines de entrada
-            let _ = (
-                partes[1].parse::<usize>(),
-                partes[2].parse::<usize>(),
-                partes[3].parse::<f32>(),
-            );
+            let idx_n: usize =
+                partes[1].parse().unwrap_or(9999);
+            let idx_p: usize =
+                partes[2].parse().unwrap_or(9999);
+            let y_loc: f32 = partes[3].parse().unwrap_or(0.0);
+            pendientes_in.push((idx_n, idx_p, y_loc));
         } else if partes[0] == "PIN_OFF_OUT"
             && partes.len() >= 4
         {
-            // Reservado para offsets Y de pines de salida
-            let _ = (
-                partes[1].parse::<usize>(),
-                partes[2].parse::<usize>(),
-                partes[3].parse::<f32>(),
-            );
+            let idx_n: usize =
+                partes[1].parse().unwrap_or(9999);
+            let idx_p: usize =
+                partes[2].parse().unwrap_or(9999);
+            let y_loc: f32 = partes[3].parse().unwrap_or(0.0);
+            pendientes_out.push((idx_n, idx_p, y_loc));
         } else if partes[0] == "CABLE" && partes.len() >= 4
         {
             let orig_idx: usize =
@@ -1004,6 +1042,181 @@ pub fn reconstruir_circuito_desde_texto(
         }
     }
 
+    if !pendientes_in.is_empty()
+        || !pendientes_out.is_empty()
+    {
+        let nodos_snap = entidades_nodos.clone();
+        let conectores_snap = conectores_creados.clone();
+        let ins_snap = pendientes_in.clone();
+        let outs_snap = pendientes_out.clone();
+
+        commands.queue(move |world: &mut World| {
+            let mut y_inicial_pin: HashMap<Entity, f32> =
+                HashMap::new();
+            for (salidas, entradas) in &conectores_snap {
+                for &e in entradas {
+                    if e != Entity::PLACEHOLDER {
+                        if let Some(t) =
+                            world.get::<Transform>(e)
+                        {
+                            y_inicial_pin.insert(
+                                e,
+                                t.translation.y,
+                            );
+                        }
+                    }
+                }
+                for &e in salidas {
+                    if e != Entity::PLACEHOLDER {
+                        if let Some(t) =
+                            world.get::<Transform>(e)
+                        {
+                            y_inicial_pin.insert(
+                                e,
+                                t.translation.y,
+                            );
+                        }
+                    }
+                }
+            }
+
+            let mut deltas_por_padre: HashMap<
+                Entity,
+                Vec<(bool, f32, f32)>,
+            > = HashMap::new();
+
+            for (idx_n, idx_p, y_loc) in ins_snap {
+                let Some(&ent_padre) =
+                    nodos_snap.get(idx_n)
+                else {
+                    continue;
+                };
+                let Some((_, entradas_vec)) =
+                    conectores_snap.get(idx_n)
+                else {
+                    continue;
+                };
+                let Some(&ent_pin) = entradas_vec.get(idx_p)
+                else {
+                    continue;
+                };
+                if ent_padre == Entity::PLACEHOLDER
+                    || ent_pin == Entity::PLACEHOLDER
+                {
+                    continue;
+                }
+                let Some(&y_antes) =
+                    y_inicial_pin.get(&ent_pin)
+                else {
+                    continue;
+                };
+                if let Some(mut trf_pin) =
+                    world.get_mut::<Transform>(ent_pin)
+                {
+                    trf_pin.translation.y = y_loc;
+                }
+                let delta_y = y_loc - y_antes;
+                if delta_y.abs() > 0.0 {
+                    deltas_por_padre
+                        .entry(ent_padre)
+                        .or_default()
+                        .push((false, y_antes, delta_y));
+                }
+            }
+
+            for (idx_n, idx_p, y_loc) in outs_snap {
+                let Some(&ent_padre) =
+                    nodos_snap.get(idx_n)
+                else {
+                    continue;
+                };
+                let Some((salidas_vec, _)) =
+                    conectores_snap.get(idx_n)
+                else {
+                    continue;
+                };
+                let Some(&ent_pin) = salidas_vec.get(idx_p)
+                else {
+                    continue;
+                };
+                if ent_padre == Entity::PLACEHOLDER
+                    || ent_pin == Entity::PLACEHOLDER
+                {
+                    continue;
+                }
+                let Some(&y_antes) =
+                    y_inicial_pin.get(&ent_pin)
+                else {
+                    continue;
+                };
+                if let Some(mut trf_pin) =
+                    world.get_mut::<Transform>(ent_pin)
+                {
+                    trf_pin.translation.y = y_loc;
+                }
+                let delta_y = y_loc - y_antes;
+                if delta_y.abs() > 0.0 {
+                    deltas_por_padre
+                        .entry(ent_padre)
+                        .or_default()
+                        .push((true, y_antes, delta_y));
+                }
+            }
+
+            for (ent_padre, ajustes) in deltas_por_padre {
+                let hijos: Vec<Entity> = world
+                    .get::<Children>(ent_padre)
+                    .map(|c| c.iter().collect())
+                    .unwrap_or_default();
+
+                for hijo in hijos {
+                    if y_inicial_pin.contains_key(&hijo) {
+                        continue;
+                    }
+                    let es_acompanante =
+                        world.get::<Text2d>(hijo).is_some()
+                            || world
+                            .get::<Sprite>(hijo)
+                            .is_some();
+                    if !es_acompanante {
+                        continue;
+                    }
+                    let Some(trf_orig) =
+                        world.get::<Transform>(hijo).copied()
+                    else {
+                        continue;
+                    };
+                    let lado_der = trf_orig.translation.x > 0.0;
+                    let lado_izq = trf_orig.translation.x < 0.0;
+
+                    let ajuste_match = ajustes.iter().find(
+                        |(es_sal, y_antes, _)| {
+                            let lado_ok = if *es_sal {
+                                lado_der
+                            } else {
+                                lado_izq
+                            };
+                            lado_ok
+                                && (trf_orig.translation.y
+                                - *y_antes)
+                                .abs()
+                                <= 8.0
+                        },
+                    );
+
+                    if let Some((_, _, delta_y)) = ajuste_match
+                    {
+                        if let Some(mut trf_h) =
+                            world.get_mut::<Transform>(hijo)
+                        {
+                            trf_h.translation.y += *delta_y;
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     if necesita_barras {
         let x_izq = x_barra_izq.unwrap_or(-500.0);
         let x_der = x_barra_der.unwrap_or(500.0);
@@ -1017,7 +1230,6 @@ pub fn reconstruir_circuito_desde_texto(
         );
     }
 }
-
 
 fn cargar_desde_disco(
     ruta_archivo: &str,
