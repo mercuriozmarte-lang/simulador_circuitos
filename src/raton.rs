@@ -1422,6 +1422,7 @@ pub fn mover_nodo_arrastrado(
     }
 }
 
+
 pub fn gestionar_reposicion_vertical_conexiones(
     modo_app: Res<State<ModoApp>>,
     buttons: Res<ButtonInput<MouseButton>>,
@@ -1504,21 +1505,23 @@ pub fn gestionar_reposicion_vertical_conexiones(
         let mut mejor_in: Option<(
             Entity,
             Entity,
+            usize,
             f32,
             f32,
             f32,
         )> = None;
-        for (ent, padre, _, g_trf, trf) in q_entradas.iter() {
+        for (ent, padre, pin, g_trf, trf) in q_entradas.iter() {
             let g_pos = g_trf.translation().truncate();
             let dist = g_pos.distance(mundo_pos);
             if dist <= radio_hit {
                 let es_mejor = mejor_in
-                    .map(|(_, _, d, _, _)| dist < d)
+                    .map(|(_, _, _, d, _, _)| dist < d)
                     .unwrap_or(true);
                 if es_mejor {
                     mejor_in = Some((
                         ent,
                         padre.parent(),
+                        pin.0,
                         dist,
                         trf.translation.y,
                         g_pos.y,
@@ -1530,21 +1533,23 @@ pub fn gestionar_reposicion_vertical_conexiones(
         let mut mejor_out: Option<(
             Entity,
             Entity,
+            usize,
             f32,
             f32,
             f32,
         )> = None;
-        for (ent, padre, _, g_trf, trf) in q_salidas.iter() {
+        for (ent, padre, pin, g_trf, trf) in q_salidas.iter() {
             let g_pos = g_trf.translation().truncate();
             let dist = g_pos.distance(mundo_pos);
             if dist <= radio_hit {
                 let es_mejor = mejor_out
-                    .map(|(_, _, d, _, _)| dist < d)
+                    .map(|(_, _, _, d, _, _)| dist < d)
                     .unwrap_or(true);
                 if es_mejor {
                     mejor_out = Some((
                         ent,
                         padre.parent(),
+                        pin.0,
                         dist,
                         trf.translation.y,
                         g_pos.y,
@@ -1555,8 +1560,8 @@ pub fn gestionar_reposicion_vertical_conexiones(
 
         let usar_salida = match (&mejor_in, &mejor_out) {
             (
-                Some((_, _, d_in, _, _)),
-                Some((_, _, d_out, _, _)),
+                Some((_, _, _, d_in, _, _)),
+                Some((_, _, _, d_out, _, _)),
             ) => d_out < d_in,
             (None, Some(_)) => true,
             _ => false,
@@ -1568,8 +1573,10 @@ pub fn gestionar_reposicion_vertical_conexiones(
             mejor_in.map(|x| (x, false))
         };
 
-        if let Some(((ent, padre_ent, _, y_loc, g_y), es_sal)) =
-            seleccion
+        if let Some((
+                        (ent, padre_ent, idx_pin, _, y_loc, g_y),
+                        es_sal,
+                    )) = seleccion
         {
             estado.conector_arrastrado = Some(ent);
             estado.nodo_padre = Some(padre_ent);
@@ -1577,9 +1584,34 @@ pub fn gestionar_reposicion_vertical_conexiones(
             estado.y_inicial_local = y_loc;
             estado.offset_y_cursor = mundo_pos.y - g_y;
 
+            let mut pines_mismo_lado: Vec<(Entity, usize, f32)> =
+                if es_sal {
+                    q_salidas
+                        .iter()
+                        .filter(|(_, p, _, _, _)| {
+                            p.parent() == padre_ent
+                        })
+                        .map(|(e, _, p, _, t)| {
+                            (e, p.0, t.translation.y)
+                        })
+                        .collect()
+                } else {
+                    q_entradas
+                        .iter()
+                        .filter(|(_, p, _, _, _)| {
+                            p.parent() == padre_ent
+                        })
+                        .map(|(e, _, p, _, t)| {
+                            (e, p.0, t.translation.y)
+                        })
+                        .collect()
+                };
+            pines_mismo_lado.sort_by_key(|(_, idx, _)| *idx);
+
             if let Ok((_, _, Some(hijos))) =
                 q_padres.get(padre_ent)
             {
+                let mut candidatos: Vec<Entity> = Vec::new();
                 for hijo in hijos.iter() {
                     if let Ok(t_hijo) =
                         q_acompanantes.get(hijo)
@@ -1589,14 +1621,52 @@ pub fn gestionar_reposicion_vertical_conexiones(
                         } else {
                             t_hijo.translation.x < 0.0
                         };
-                        let misma_y = (t_hijo.translation.y
-                            - y_loc)
-                            .abs()
-                            <= 4.0;
-                        if mismo_lado && misma_y {
-                            estado.hijos_asociados.push(hijo);
+                        let y_h = t_hijo.translation.y;
+                        let dist_sel = (y_h - y_loc).abs();
+                        if !mismo_lado || dist_sel > 4.0 {
+                            continue;
+                        }
+
+                        let otro_mas_cerca = pines_mismo_lado
+                            .iter()
+                            .any(|(e_p, _, y_p)| {
+                                *e_p != ent
+                                    && (y_h - *y_p).abs()
+                                    < dist_sel
+                            });
+
+                        if !otro_mas_cerca {
+                            candidatos.push(hijo);
                         }
                     }
+                }
+
+                // Si varios pines comparten esta Y, reparte los
+                // candidatos de forma determinista por indice.
+                let solapados: Vec<usize> = pines_mismo_lado
+                    .iter()
+                    .filter(|(_, _, y_p)| {
+                        (*y_p - y_loc).abs() <= 4.0
+                    })
+                    .map(|(_, idx, _)| *idx)
+                    .collect();
+
+                if solapados.len() > 1 {
+                    if let Some(pos_slot) = solapados
+                        .iter()
+                        .position(|&i| i == idx_pin)
+                    {
+                        let total = candidatos.len();
+                        let n_sol = solapados.len();
+                        let ini = (pos_slot * total) / n_sol;
+                        let fin =
+                            ((pos_slot + 1) * total) / n_sol;
+                        estado.hijos_asociados.extend(
+                            candidatos[ini..fin].iter().copied(),
+                        );
+                    }
+                } else {
+                    estado.hijos_asociados.extend(candidatos);
                 }
             }
             return;

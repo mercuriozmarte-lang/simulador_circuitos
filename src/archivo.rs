@@ -2,6 +2,7 @@
 // Fichero: src/archivo.rs
 // Bloque 1: Importaciones y Re-exportación de UI
 // ==========================================
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use bevy::prelude::*;
@@ -35,10 +36,11 @@ pub fn leer_datos_chip_desde_chp(
         Path::new(ruta_archivo),
         false,
     )
-    .ok()?;
+        .ok()?;
     crate::motor_chip::precompilar_chip(&chip);
     Some(chip)
 }
+
 // ==========================================
 // Fichero: src/archivo.rs
 // Bloque 8: Procesador de Guardado, Carga, Inspección y Deshacer (Ctrl + Z)
@@ -298,18 +300,12 @@ pub fn serializar_circuito_a_texto(
     q_pines_out: &Query<&PinSalida>,
 ) -> String {
     let mut lineas_nodos = Vec::new();
-    let mut mapa_salidas: std::collections::HashMap<
-        Entity,
-        (usize, usize),
-    > = std::collections::HashMap::new();
-    let mut mapa_entradas: std::collections::HashMap<
-        Entity,
-        (usize, usize),
-    > = std::collections::HashMap::new();
-    let mut indice_por_entidad: std::collections::HashMap<
-        Entity,
-        usize,
-    > = std::collections::HashMap::new();
+    let mut mapa_salidas: HashMap<Entity, (usize, usize)> =
+        HashMap::new();
+    let mut mapa_entradas: HashMap<Entity, (usize, usize)> =
+        HashMap::new();
+    let mut indice_por_entidad: HashMap<Entity, usize> =
+        HashMap::new();
 
     let mut nodos_ordenados: Vec<_> = q_nodos.iter().collect();
     nodos_ordenados
@@ -415,7 +411,8 @@ pub fn serializar_circuito_a_texto(
                      BarraChip::DerechaSalidas,
                  )) => "PIN_OUT",
             None => {
-                if cod_tipo == "INT" && (x - (-500.0)).abs() < 20.0
+                if cod_tipo == "INT"
+                    && (x - (-500.0)).abs() < 20.0
                 {
                     "PIN_IN"
                 } else if cod_tipo == "LED"
@@ -509,7 +506,6 @@ pub fn serializar_circuito_a_texto(
     lineas_nodos.extend(lineas_cables);
     lineas_nodos.join("\n")
 }
-
 fn guardar_en_disco(
     ruta_archivo: &str,
     q_nodos: &Query<(
@@ -543,9 +539,15 @@ fn guardar_en_disco(
     );
 
     if let Err(err) = fs::write(ruta_archivo, contenido) {
-        println!("Error al guardar {}: {}", ruta_archivo, err);
+        println!(
+            "Error al guardar {}: {}",
+            ruta_archivo, err
+        );
     } else {
-        println!("Guardado correctamente en {}", ruta_archivo);
+        println!(
+            "Guardado correctamente en {}",
+            ruta_archivo
+        );
     }
 }
 
@@ -690,7 +692,9 @@ pub fn reconstruir_circuito_desde_texto(
                         CARPETA_CHIPS, nom_chip
                     );
                     if let Some(datos_sub) =
-                        leer_datos_chip_desde_chp(&arch_sub_min)
+                        leer_datos_chip_desde_chp(
+                            &arch_sub_min,
+                        )
                             .or_else(|| {
                                 leer_datos_chip_desde_chp(
                                     &arch_sub_orig,
@@ -873,7 +877,8 @@ pub fn reconstruir_circuito_desde_texto(
                         ),
                         _ => (None, Vec::new()),
                     };
-                    let v_sal = info_simple.0.into_iter().collect();
+                    let v_sal =
+                        info_simple.0.into_iter().collect();
                     (
                         Entity::PLACEHOLDER,
                         v_sal,
@@ -884,7 +889,26 @@ pub fn reconstruir_circuito_desde_texto(
             entidades_nodos.push(ent_creada);
             conectores_creados
                 .push((salidas_vec, entradas_vec));
-        } else if partes[0] == "CABLE" && partes.len() >= 4 {
+        } else if partes[0] == "PIN_OFF_IN"
+            && partes.len() >= 4
+        {
+            // Reservado para offsets Y de pines de entrada
+            let _ = (
+                partes[1].parse::<usize>(),
+                partes[2].parse::<usize>(),
+                partes[3].parse::<f32>(),
+            );
+        } else if partes[0] == "PIN_OFF_OUT"
+            && partes.len() >= 4
+        {
+            // Reservado para offsets Y de pines de salida
+            let _ = (
+                partes[1].parse::<usize>(),
+                partes[2].parse::<usize>(),
+                partes[3].parse::<f32>(),
+            );
+        } else if partes[0] == "CABLE" && partes.len() >= 4
+        {
             let orig_idx: usize =
                 partes[1].parse().unwrap_or(9999);
             let dest_idx: usize =
@@ -932,7 +956,9 @@ pub fn reconstruir_circuito_desde_texto(
                     });
                 }
             }
-        } else if partes[0] == "CABLE_BUS" && partes.len() >= 5 {
+        } else if partes[0] == "CABLE_BUS"
+            && partes.len() >= 5
+        {
             let orig_idx: usize =
                 partes[1].parse().unwrap_or(9999);
             let dest_idx: usize =
@@ -968,7 +994,10 @@ pub fn reconstruir_circuito_desde_texto(
                         destino_nodo: ent_d,
                         puntos_intermedios,
                         num_hilos,
-                        estados: vec![false; num_hilos.max(2)],
+                        estados: vec![
+                            false;
+                            num_hilos.max(2)
+                        ],
                     });
                 }
             }
@@ -988,6 +1017,7 @@ pub fn reconstruir_circuito_desde_texto(
         );
     }
 }
+
 
 fn cargar_desde_disco(
     ruta_archivo: &str,
