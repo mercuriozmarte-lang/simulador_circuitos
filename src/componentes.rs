@@ -63,6 +63,8 @@ pub struct EstadoReposicionConexion {
     pub nodo_padre: Option<Entity>,
     pub es_salida: bool,
     pub y_inicial_local: f32,
+    pub offset_y_cursor: f32,
+    pub hijos_asociados: Vec<Entity>,
 }
 
 // ==========================================

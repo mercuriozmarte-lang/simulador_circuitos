@@ -1,10 +1,5 @@
 // ==========================================
 // Fichero: src/raton.rs
-// Bloque 1
-// ==========================================
-
-// ==========================================
-// Fichero: src/raton.rs
 // Bloque: Bloque 1: Importaciones
 // ==========================================
 use bevy::prelude::*;
@@ -28,14 +23,13 @@ use crate::{
 // Fichero: src/raton.rs
 // Bloque: Bloque 2: Detectar Clic Izquierdo, Atajos de Teclado y Trazado de Cables
 // ==========================================
-
 pub fn detectar_clic_nodo(
     buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
     q_camera: Query<
         (&Camera, &GlobalTransform),
-        With<CamaraPrincipal>
+        With<CamaraPrincipal>,
     >,
     q_ui_abierta: Query<
         Entity,
@@ -120,18 +114,6 @@ pub fn detectar_clic_nodo(
         return;
     }
 
-    let Ok(window) = q_windows.single() else { return; };
-    let Ok((cam, cam_trf)) = q_camera.single() else { return; };
-    let Some(pos_pantalla) = window.cursor_position() else {
-        return;
-    };
-    let Ok(pos_mundo) = cam.viewport_to_world_2d(
-        cam_trf,
-        pos_pantalla
-    ) else {
-        return;
-    };
-
     let (
         ref q_nodos,
         mut q_sondas_debug,
@@ -153,6 +135,26 @@ pub fn detectar_clic_nodo(
         ref mut caja_sel,
         ref mut next_state,
     ) = estados_edicion;
+
+    if *estado_app.get() == ModoApp::ReposicionConexiones {
+        caja_sel.activa = false;
+        estado_linea.origen_entidad = None;
+        estado_linea.puntos_intermedios.clear();
+        estado_linea.es_bus = false;
+        return;
+    }
+
+    let Ok(window) = q_windows.single() else { return; };
+    let Ok((cam, cam_trf)) = q_camera.single() else { return; };
+    let Some(pos_pantalla) = window.cursor_position() else {
+        return;
+    };
+    let Ok(pos_mundo) = cam.viewport_to_world_2d(
+        cam_trf,
+        pos_pantalla
+    ) else {
+        return;
+    };
 
     if keys.just_pressed(KeyCode::Delete)
         || keys.just_pressed(KeyCode::Backspace)
@@ -908,8 +910,6 @@ pub fn detectar_clic_nodo(
 // Fichero: src/raton.rs
 // Bloque: Bloque 3: Soltar Ratón, Cerrar Selección, Snap e Imantar a Barras
 // =======================================================================
-
-// Finaliza arrastres, selecciones o conexiones al soltar el botón izquierdo.
 pub fn soltar_nodo(
     buttons: Res<ButtonInput<MouseButton>>,
     q_nodos_todos: Query<
@@ -951,7 +951,6 @@ pub fn soltar_nodo(
     mut commands: Commands,
     config: Res<ConfigApp>,
 ) {
-    // Salir si no se soltó el botón izquierdo en este frame.
     if !buttons.just_released(MouseButton::Left) {
         return;
     }
@@ -971,7 +970,11 @@ pub fn soltar_nodo(
         ref mut next_state,
     ) = estados_soltar;
 
-    // Cerrar caja de selección y seleccionar nodos dentro del área.
+    if *estado_app.get() == ModoApp::ReposicionConexiones {
+        caja_sel.activa = false;
+        return;
+    }
+
     if caja_sel.activa {
         caja_sel.activa = false;
         let min_x = caja_sel.inicio.x.min(caja_sel.actual.x);
@@ -994,7 +997,6 @@ pub fn soltar_nodo(
         return;
     }
 
-    // Liberar arrastre de barra lateral si estaba activo.
     if arrastre_barra.activo.take().is_some() {
         return;
     }
@@ -1006,7 +1008,6 @@ pub fn soltar_nodo(
         }
     }
 
-    // Aplicar snap a codos de CableBus arrastrados.
     if !codo_arrastrado.seleccion_bus.is_empty() {
         let paso_codo = config.paso_snap_codo;
         for (ent_cb, idx) in codo_arrastrado.seleccion_bus.drain(..) {
@@ -1020,7 +1021,6 @@ pub fn soltar_nodo(
         return;
     }
 
-    // Aplicar snap a codo de cable simple arrastrado.
     if let Some((ent_cable, idx)) = codo_arrastrado.seleccion.take() {
         if let Ok(mut cable) = q_cables.get_mut(ent_cable) {
             if let Some(codo) = cable.puntos_intermedios.get_mut(idx) {
@@ -1032,7 +1032,6 @@ pub fn soltar_nodo(
         return;
     }
 
-    // Aplicar snap e imantar a barras a nodos o sondas arrastrados.
     for (entidad, mut trf, opt_nodo) in q_arrastrando.iter_mut() {
         let Some(nodo) = opt_nodo else {
             let paso = config.paso_snap_io;
@@ -1103,7 +1102,6 @@ pub fn soltar_nodo(
         commands.entity(entidad).remove::<Arrastrando>();
     }
 
-    // Completar conexión al soltar sobre un conector o puerto de bus.
     if *estado_app.get() == ModoApp::CreandoLinea
         && estado_linea.puntos_intermedios.is_empty()
     {
@@ -1179,12 +1177,11 @@ pub fn soltar_nodo(
         }
     }
 }
+
 // =======================================================================
 // Fichero: src/raton.rs
 // Bloque: Bloque 4: Mover Nodo(s), Codos de Cable/Bus, Barras o Selección
 // =======================================================================
-
-// Actualiza posiciones durante el arrastre con ajuste a cuadrícula.
 pub fn mover_nodo_arrastrado(
     keys: Res<ButtonInput<KeyCode>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
@@ -1333,7 +1330,6 @@ pub fn mover_nodo_arrastrado(
         return;
     }
 
-    // Mover nodos o sondas haciendo snap al paso configurado.
     for (mut trf, arr, opt_nodo) in q_arrastrando.iter_mut() {
         let paso = match opt_nodo {
             Some(nodo) => if matches!(
@@ -1357,7 +1353,6 @@ pub fn mover_nodo_arrastrado(
         trf.translation.y = (raw_y / paso).round() * paso;
     }
 
-    // Mover codos de CableBus haciendo snap al paso de codo.
     let paso_codo = config.paso_snap_codo;
     if !codo_arrastrado.seleccion_bus.is_empty() {
         for &(ent_cb, idx) in
@@ -1393,7 +1388,6 @@ pub fn mover_nodo_arrastrado(
         return;
     }
 
-    // Mover codo de cable simple haciendo snap al paso de codo.
     if let Some((ent_cable, idx)) = codo_arrastrado.seleccion {
         if let Ok(mut cable) = q_cables.get_mut(ent_cable) {
             let pto_ref = if idx > 0 {
@@ -1427,6 +1421,258 @@ pub fn mover_nodo_arrastrado(
         }
     }
 }
+
+pub fn gestionar_reposicion_vertical_conexiones(
+    modo_app: Res<State<ModoApp>>,
+    buttons: Res<ButtonInput<MouseButton>>,
+    q_windows: Query<&Window, With<PrimaryWindow>>,
+    q_camera: Query<
+        (&Camera, &GlobalTransform),
+        With<CamaraPrincipal>,
+    >,
+    mut estado: ResMut<EstadoReposicionConexion>,
+    mut estado_linea: ResMut<EstadoCrearLinea>,
+    mut caja_sel: ResMut<CajaSeleccion>,
+    q_padres: Query<(
+        &GlobalTransform,
+        Option<&Sprite>,
+        Option<&Children>,
+    )>,
+    mut q_entradas: Query<
+        (
+            Entity,
+            &ChildOf,
+            &PinEntrada,
+            &GlobalTransform,
+            &mut Transform,
+        ),
+        Without<PinSalida>,
+    >,
+    mut q_salidas: Query<
+        (
+            Entity,
+            &ChildOf,
+            &PinSalida,
+            &GlobalTransform,
+            &mut Transform,
+        ),
+        Without<PinEntrada>,
+    >,
+    mut q_acompanantes: Query<
+        &mut Transform,
+        (
+            Or<(With<Text2d>, With<Sprite>)>,
+            Without<PinEntrada>,
+            Without<PinSalida>,
+        ),
+    >,
+    config: Res<ConfigApp>,
+) {
+    if *modo_app.get() != ModoApp::ReposicionConexiones {
+        estado.conector_arrastrado = None;
+        estado.nodo_padre = None;
+        estado.hijos_asociados.clear();
+        return;
+    }
+
+    caja_sel.activa = false;
+    estado_linea.origen_entidad = None;
+    estado_linea.puntos_intermedios.clear();
+    estado_linea.es_bus = false;
+
+    let Ok(window) = q_windows.single() else {
+        return;
+    };
+    let Ok((camera, cam_trf)) = q_camera.single() else {
+        return;
+    };
+    let Some(cursor_pos) = window.cursor_position() else {
+        return;
+    };
+    let Ok(mundo_pos) =
+        camera.viewport_to_world_2d(cam_trf, cursor_pos)
+    else {
+        return;
+    };
+
+    let radio_hit = 16.0_f32;
+    let paso_y = config.paso_snap_puerta.max(1.0);
+
+    if buttons.just_pressed(MouseButton::Left) {
+        estado.hijos_asociados.clear();
+
+        let mut mejor_in: Option<(
+            Entity,
+            Entity,
+            f32,
+            f32,
+            f32,
+        )> = None;
+        for (ent, padre, _, g_trf, trf) in q_entradas.iter() {
+            let g_pos = g_trf.translation().truncate();
+            let dist = g_pos.distance(mundo_pos);
+            if dist <= radio_hit {
+                let es_mejor = mejor_in
+                    .map(|(_, _, d, _, _)| dist < d)
+                    .unwrap_or(true);
+                if es_mejor {
+                    mejor_in = Some((
+                        ent,
+                        padre.parent(),
+                        dist,
+                        trf.translation.y,
+                        g_pos.y,
+                    ));
+                }
+            }
+        }
+
+        let mut mejor_out: Option<(
+            Entity,
+            Entity,
+            f32,
+            f32,
+            f32,
+        )> = None;
+        for (ent, padre, _, g_trf, trf) in q_salidas.iter() {
+            let g_pos = g_trf.translation().truncate();
+            let dist = g_pos.distance(mundo_pos);
+            if dist <= radio_hit {
+                let es_mejor = mejor_out
+                    .map(|(_, _, d, _, _)| dist < d)
+                    .unwrap_or(true);
+                if es_mejor {
+                    mejor_out = Some((
+                        ent,
+                        padre.parent(),
+                        dist,
+                        trf.translation.y,
+                        g_pos.y,
+                    ));
+                }
+            }
+        }
+
+        let usar_salida = match (&mejor_in, &mejor_out) {
+            (
+                Some((_, _, d_in, _, _)),
+                Some((_, _, d_out, _, _)),
+            ) => d_out < d_in,
+            (None, Some(_)) => true,
+            _ => false,
+        };
+
+        let seleccion = if usar_salida {
+            mejor_out.map(|x| (x, true))
+        } else {
+            mejor_in.map(|x| (x, false))
+        };
+
+        if let Some(((ent, padre_ent, _, y_loc, g_y), es_sal)) =
+            seleccion
+        {
+            estado.conector_arrastrado = Some(ent);
+            estado.nodo_padre = Some(padre_ent);
+            estado.es_salida = es_sal;
+            estado.y_inicial_local = y_loc;
+            estado.offset_y_cursor = mundo_pos.y - g_y;
+
+            if let Ok((_, _, Some(hijos))) =
+                q_padres.get(padre_ent)
+            {
+                for hijo in hijos.iter() {
+                    if let Ok(t_hijo) =
+                        q_acompanantes.get(hijo)
+                    {
+                        let mismo_lado = if es_sal {
+                            t_hijo.translation.x > 0.0
+                        } else {
+                            t_hijo.translation.x < 0.0
+                        };
+                        let misma_y = (t_hijo.translation.y
+                            - y_loc)
+                            .abs()
+                            <= 4.0;
+                        if mismo_lado && misma_y {
+                            estado.hijos_asociados.push(hijo);
+                        }
+                    }
+                }
+            }
+            return;
+        }
+    }
+
+    if buttons.pressed(MouseButton::Left) {
+        let (Some(ent_con), Some(ent_padre)) = (
+            estado.conector_arrastrado,
+            estado.nodo_padre,
+        ) else {
+            return;
+        };
+        let Ok((padre_g_trf, padre_spr_opt, _)) =
+            q_padres.get(ent_padre)
+        else {
+            return;
+        };
+
+        let y_mundo_objetivo =
+            mundo_pos.y - estado.offset_y_cursor;
+        let y_local_objetivo =
+            y_mundo_objetivo - padre_g_trf.translation().y;
+
+        let mut y_snapped =
+            (y_local_objetivo / paso_y).round() * paso_y;
+
+        if let Some(spr) = padre_spr_opt {
+            if let Some(tam) = spr.custom_size {
+                let margen = 12.0;
+                let max_y = (tam.y / 2.0 - margen).max(0.0);
+                y_snapped = y_snapped.clamp(-max_y, max_y);
+            }
+        }
+
+        let y_previa = if estado.es_salida {
+            q_salidas
+                .get_mut(ent_con)
+                .ok()
+                .map(|(_, _, _, _, mut trf)| {
+                    let prev = trf.translation.y;
+                    trf.translation.y = y_snapped;
+                    prev
+                })
+        } else {
+            q_entradas
+                .get_mut(ent_con)
+                .ok()
+                .map(|(_, _, _, _, mut trf)| {
+                    let prev = trf.translation.y;
+                    trf.translation.y = y_snapped;
+                    prev
+                })
+        };
+
+        if let Some(prev) = y_previa {
+            let delta_y = y_snapped - prev;
+            if delta_y.abs() > 0.0 {
+                for &ent_h in estado.hijos_asociados.iter() {
+                    if let Ok(mut t_h) =
+                        q_acompanantes.get_mut(ent_h)
+                    {
+                        t_h.translation.y += delta_y;
+                    }
+                }
+            }
+        }
+    }
+
+    if buttons.just_released(MouseButton::Left) {
+        estado.conector_arrastrado = None;
+        estado.nodo_padre = None;
+        estado.hijos_asociados.clear();
+    }
+}
+
 // =======================================================================
 // Fichero: src/raton.rs
 // Bloque: Bloque 5: Borrar Elementos con Clic Derecho, Insertar Codos y Menú

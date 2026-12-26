@@ -106,6 +106,10 @@ fn main() {
         .add_systems(Update, detectar_clic_nodo)
         .add_systems(Update, soltar_nodo)
         .add_systems(Update, mover_nodo_arrastrado)
+        .add_systems(
+            Update,
+            gestionar_reposicion_vertical_conexiones,
+        )
         .add_systems(Update, borrar_con_clic_derecho)
         .add_systems(Update, procesar_guardado_y_carga)
         .add_systems(
@@ -136,7 +140,6 @@ fn main() {
         .add_systems(Update, gestionar_exportacion_vhdl)
         .run();
 }
-
 // ==========================================
 // Fichero: src/main.rs
 // Bloque: Bloque 4: Inicialización del Entorno (setup_entorno)
