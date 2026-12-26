@@ -24,6 +24,39 @@ pub enum ModoApp {
     ReposicionConexiones,
 }
 
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Default,
+)]
+pub enum ModoBarra {
+    #[default]
+    Emulacion,
+    Edicion,
+    EdConect,
+}
+
+impl ModoBarra {
+    pub fn siguiente(self) -> Self {
+        match self {
+            Self::Emulacion => Self::Edicion,
+            Self::Edicion => Self::EdConect,
+            Self::EdConect => Self::Emulacion,
+        }
+    }
+
+    pub fn texto(self) -> &'static str {
+        match self {
+            Self::Emulacion => "EMULACION",
+            Self::Edicion => "EDICION",
+            Self::EdConect => "ED CONECT",
+        }
+    }
+}
+
 #[derive(Resource, Default)]
 pub struct EstadoReposicionConexion {
     pub conector_arrastrado: Option<Entity>,
@@ -81,11 +114,15 @@ impl Default for DesplazamientoBarraChips {
 #[derive(Resource)]
 pub struct ModoEmulacion {
     pub activa: bool,
+    pub modo_barra: ModoBarra,
 }
 
 impl Default for ModoEmulacion {
     fn default() -> Self {
-        Self { activa: true }
+        Self {
+            activa: true,
+            modo_barra: ModoBarra::Emulacion,
+        }
     }
 }
 
@@ -106,7 +143,6 @@ pub struct CajaSeleccion {
     pub inicio: Vec2,
     pub actual: Vec2,
 }
-
 // ==========================================
 // Fichero: src/componentes.rs
 // Bloque: Bloque 4: Componentes de Nodos, Etiquetas, Buses y Chips

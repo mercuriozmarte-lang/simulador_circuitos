@@ -649,8 +649,34 @@ pub fn reconstruir_barra_inferior_chips(
         indice_inicio,
         1,
         false,
-        true,
+        ModoBarra::Emulacion,
     );
+}
+
+fn colores_boton_modo_barra(
+    modo: ModoBarra,
+    hover: bool,
+) -> Color {
+    match (modo, hover) {
+        (ModoBarra::Emulacion, false) => {
+            Color::srgb(0.16, 0.48, 0.26)
+        }
+        (ModoBarra::Emulacion, true) => {
+            Color::srgb(0.22, 0.62, 0.34)
+        }
+        (ModoBarra::Edicion, false) => {
+            Color::srgb(0.58, 0.42, 0.12)
+        }
+        (ModoBarra::Edicion, true) => {
+            Color::srgb(0.75, 0.55, 0.16)
+        }
+        (ModoBarra::EdConect, false) => {
+            Color::srgb(0.22, 0.38, 0.68)
+        }
+        (ModoBarra::EdConect, true) => {
+            Color::srgb(0.32, 0.52, 0.86)
+        }
+    }
 }
 
 pub fn reconstruir_barra_inferior_con_estado(
@@ -662,7 +688,7 @@ pub fn reconstruir_barra_inferior_con_estado(
     _indice_inicio: usize,
     cantidad_copias: usize,
     modo_vhdl: bool,
-    emulacion_activa: bool,
+    modo_barra: ModoBarra,
 ) {
     for ent in q_barra_previa.iter() {
         commands.entity(ent).despawn();
@@ -870,17 +896,9 @@ pub fn reconstruir_barra_inferior_con_estado(
             cursor_x += w_vhdl + 8.0;
 
             let w_emu = 96.0;
-            let (texto_emu, col_emu) = if emulacion_activa {
-                (
-                    "EMULACION",
-                    Color::srgb(0.16, 0.48, 0.26),
-                )
-            } else {
-                (
-                    "EDICION",
-                    Color::srgb(0.58, 0.42, 0.12),
-                )
-            };
+            let texto_emu = modo_barra.texto();
+            let col_emu =
+                colores_boton_modo_barra(modo_barra, false);
             barra
                 .spawn((
                     Node {
@@ -1182,6 +1200,31 @@ pub fn reconstruir_barra_superior_inspeccion(
         });
 }
 
+fn avanzar_modo_barra_ui(
+    commands: &mut Commands,
+    q_barra_inf: &Query<Entity, With<BarraInferiorChips>>,
+    scroll_barra: &DesplazamientoBarraChips,
+    emulacion: &mut ModoEmulacion,
+    next_modo_app: &mut ResMut<NextState<ModoApp>>,
+) {
+    let sig = emulacion.modo_barra.siguiente();
+    emulacion.modo_barra = sig;
+    emulacion.activa = sig == ModoBarra::Emulacion;
+    if sig == ModoBarra::EdConect {
+        next_modo_app.set(ModoApp::ReposicionConexiones);
+    } else {
+        next_modo_app.set(ModoApp::Edicion);
+    }
+    reconstruir_barra_inferior_con_estado(
+        commands,
+        q_barra_inf,
+        scroll_barra.indice_inicio,
+        scroll_barra.cantidad_copias,
+        scroll_barra.modo_vhdl,
+        sig,
+    );
+}
+
 // ==========================================
 // Fichero: src/menus.rs
 // Bloque 5: Interacción con las Barras Flotantes UI y Selector Modal
@@ -1198,6 +1241,7 @@ pub fn gestionar_clic_barras_ui(
     q_selector_chips: Query<Entity, With<SelectorChips>>,
     mut scroll_barra: ResMut<DesplazamientoBarraChips>,
     mut emulacion: ResMut<ModoEmulacion>,
+    mut next_modo_app: ResMut<NextState<ModoApp>>,
     q_botones_ui: (
         Query<
             (&BotonAbrirSelectorChips, &mut BackgroundColor),
@@ -1282,14 +1326,12 @@ pub fn gestionar_clic_barras_ui(
     ) = q_botones_ui;
 
     if keys.just_pressed(KeyCode::Tab) {
-        emulacion.activa = !emulacion.activa;
-        reconstruir_barra_inferior_con_estado(
+        avanzar_modo_barra_ui(
             &mut commands,
             &q_barra_inf,
-            scroll_barra.indice_inicio,
-            scroll_barra.cantidad_copias,
-            scroll_barra.modo_vhdl,
-            emulacion.activa,
+            &scroll_barra,
+            &mut emulacion,
+            &mut next_modo_app,
         );
         return;
     }
@@ -1484,7 +1526,7 @@ pub fn gestionar_clic_barras_ui(
             scroll_barra.indice_inicio,
             scroll_barra.cantidad_copias,
             scroll_barra.modo_vhdl,
-            emulacion.activa,
+            emulacion.modo_barra,
         );
         return;
     }
@@ -1519,11 +1561,12 @@ pub fn gestionar_clic_barras_ui(
             scroll_barra.indice_inicio,
             scroll_barra.cantidad_copias,
             scroll_barra.modo_vhdl,
-            emulacion.activa,
+            emulacion.modo_barra,
         );
         return;
     }
 
+    let modo_actual = emulacion.modo_barra;
     let mut toggle_emu = false;
     for (btn_e, mut color_e) in q_boton_emu.iter_mut() {
         let dentro_x = pos_cursor.x >= btn_e.x_min
@@ -1532,29 +1575,29 @@ pub fn gestionar_clic_barras_ui(
             if buttons.just_pressed(MouseButton::Left) {
                 toggle_emu = true;
             }
-            *color_e = if emulacion.activa {
-                BackgroundColor(Color::srgb(0.22, 0.62, 0.34))
-            } else {
-                BackgroundColor(Color::srgb(0.75, 0.55, 0.16))
-            };
+            *color_e = BackgroundColor(
+                colores_boton_modo_barra(
+                    modo_actual,
+                    true,
+                ),
+            );
         } else {
-            *color_e = if emulacion.activa {
-                BackgroundColor(Color::srgb(0.16, 0.48, 0.26))
-            } else {
-                BackgroundColor(Color::srgb(0.58, 0.42, 0.12))
-            };
+            *color_e = BackgroundColor(
+                colores_boton_modo_barra(
+                    modo_actual,
+                    false,
+                ),
+            );
         }
     }
 
     if toggle_emu {
-        emulacion.activa = !emulacion.activa;
-        reconstruir_barra_inferior_con_estado(
+        avanzar_modo_barra_ui(
             &mut commands,
             &q_barra_inf,
-            scroll_barra.indice_inicio,
-            scroll_barra.cantidad_copias,
-            scroll_barra.modo_vhdl,
-            emulacion.activa,
+            &scroll_barra,
+            &mut emulacion,
+            &mut next_modo_app,
         );
         return;
     }

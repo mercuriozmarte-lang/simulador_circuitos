@@ -45,6 +45,7 @@ fn emulacion_encendida(
     emulacion: Res<ModoEmulacion>,
 ) -> bool {
     emulacion.activa
+        && emulacion.modo_barra == ModoBarra::Emulacion
 }
 
 fn gestionar_cierre_ventana_principal(
@@ -82,6 +83,7 @@ fn main() {
         .insert_resource(ClearColor(color_fondo))
         .insert_resource(config_inicial)
         .init_resource::<EstadoCrearLinea>()
+        .init_resource::<EstadoReposicionConexion>()
         .init_resource::<CodoArrastrado>()
         .init_resource::<EstadoArrastreBarra>()
         .init_resource::<CajaSeleccion>()
