@@ -8,11 +8,28 @@ use bevy::prelude::*;
 // Fichero: src/componentes.rs
 // --- Bloque 2: Estados de la Aplicación ---
 // ==========================================
-#[derive(States, Debug, Clone, PartialEq, Eq, Hash, Default)]
+#[derive(
+    States,
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Hash,
+    Default,
+)]
 pub enum ModoApp {
     #[default]
     Edicion,
     CreandoLinea,
+    ReposicionConexiones,
+}
+
+#[derive(Resource, Default)]
+pub struct EstadoReposicionConexion {
+    pub conector_arrastrado: Option<Entity>,
+    pub nodo_padre: Option<Entity>,
+    pub es_salida: bool,
+    pub y_inicial_local: f32,
 }
 
 // ==========================================
