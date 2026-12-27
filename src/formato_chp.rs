@@ -144,8 +144,9 @@ pub fn buscar_fichero_chip(
         objetivo, carpeta
     ))
 }
-// Bloque 4:
-// ==========================================
+// Fichero: src/formato_chp.rs
+// Bloque 4
+// Función: parsear_chp_desde_str
 // Parsea el contenido textual de un `.chp` en listas de nodos, cables, buses y pines ordenados.
 pub fn parsear_chp_desde_str(contenido: &str) -> CircuitoChp {
     let mut nodos = Vec::new();
@@ -209,8 +210,9 @@ pub fn parsear_chp_desde_str(contenido: &str) -> CircuitoChp {
     let mut pines_in = Vec::new();
     let mut pines_out = Vec::new();
 
-    // Conserva el orden de aparición para evitar cruces
-    // entre índices de pines y pin_in / pin_out de cables.
+    // Ordena por `y` descendente (arriba -> abajo) para
+    // igualar el orden de las barras; los cables del `.chp`
+    // usan índices de `NODO`, no índices de pin.
     for (idx, n) in nodos.iter().enumerate() {
         let es_pin_in = n.rol == "PIN_IN"
             || (n.cod_tipo == "INT"
@@ -228,6 +230,21 @@ pub fn parsear_chp_desde_str(contenido: &str) -> CircuitoChp {
         }
     }
 
+    pines_in.sort_by(|&a, &b| {
+        nodos[b]
+            .y
+            .partial_cmp(&nodos[a].y)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.cmp(&b))
+    });
+    pines_out.sort_by(|&a, &b| {
+        nodos[b]
+            .y
+            .partial_cmp(&nodos[a].y)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.cmp(&b))
+    });
+
     CircuitoChp {
         nodos,
         cables,
@@ -236,8 +253,63 @@ pub fn parsear_chp_desde_str(contenido: &str) -> CircuitoChp {
         pines_out,
     }
 }
+
 // Bloque 5:
 // ==========================================
+pub fn buscar_indice_pin_entrada(
+    datos: &DatosChip,
+    etiqueta: &str,
+) -> Option<usize> {
+    let objetivo = etiqueta.trim();
+    if objetivo.is_empty() {
+        return None;
+    }
+    datos
+        .nombres_entrada
+        .iter()
+        .position(|n| n.trim().eq_ignore_ascii_case(objetivo))
+}
+
+pub fn buscar_indice_pin_salida(
+    datos: &DatosChip,
+    etiqueta: &str,
+) -> Option<usize> {
+    let objetivo = etiqueta.trim();
+    if objetivo.is_empty() {
+        return None;
+    }
+    datos
+        .nombres_salida
+        .iter()
+        .position(|n| n.trim().eq_ignore_ascii_case(objetivo))
+}
+
+pub fn resolver_pin_entrada_o_indice(
+    datos: &DatosChip,
+    etiqueta_opt: Option<&str>,
+    indice_fallback: usize,
+) -> usize {
+    if let Some(etq) = etiqueta_opt {
+        if let Some(idx) = buscar_indice_pin_entrada(datos, etq) {
+            return idx;
+        }
+    }
+    indice_fallback
+}
+
+pub fn resolver_pin_salida_o_indice(
+    datos: &DatosChip,
+    etiqueta_opt: Option<&str>,
+    indice_fallback: usize,
+) -> usize {
+    if let Some(etq) = etiqueta_opt {
+        if let Some(idx) = buscar_indice_pin_salida(datos, etq) {
+            return idx;
+        }
+    }
+    indice_fallback
+}
+
 // Construye un `DatosChip` recursivo desde texto `.chp`.
 // Si `estricto` es `true`, falla si falta algún sub-chip referenciado.
 pub fn cargar_datos_chip_desde_str(

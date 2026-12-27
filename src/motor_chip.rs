@@ -46,6 +46,8 @@ static CACHE_CHIPS_COMPILADOS: OnceLock<
     Mutex<HashMap<u64, Arc<ChipCompilado>>>,
 > = OnceLock::new();
 
+// Bloque 2:
+// ==========================================
 fn cache_chips()
     -> &'static Mutex<HashMap<u64, Arc<ChipCompilado>>>
 {
@@ -79,7 +81,8 @@ fn hashear_datos_chip_recursivo<H: Hasher>(
     datos.pines_entrada.hash(hasher);
     datos.pines_salida.hash(hasher);
 }
-
+// Bloque 3:
+// ==========================================
 fn huella_datos_chip(datos: &DatosChip) -> u64 {
     let mut hasher =
         std::collections::hash_map::DefaultHasher::new();
@@ -128,7 +131,8 @@ fn clasificar_cod_tipo(
         _ => TipoNodoCompilado::Otro,
     }
 }
-
+// Bloque 4:
+// ==========================================
 fn compilar_chip(datos: &DatosChip) -> ChipCompilado {
     let n_nodos = datos.nodos.len();
     let mut tipos = Vec::with_capacity(n_nodos);
@@ -153,14 +157,29 @@ fn compilar_chip(datos: &DatosChip) -> ChipCompilado {
     }
 
     let mut entrantes_por_nodo = vec![Vec::new(); n_nodos];
-    for &(orig, pin_out, dest, pin_in) in datos.cables.iter() {
-        if dest < n_nodos {
-            entrantes_por_nodo[dest].push(ConexionEntrante {
-                orig,
-                pin_out,
-                pin_in,
-            });
+    for &(orig, pin_out, dest, pin_in) in
+        datos.cables.iter()
+    {
+        if orig >= n_nodos || dest >= n_nodos {
+            continue;
         }
+        let pin_in_seguro = if let Some(sub) =
+            datos.nodos[dest].sub_chip.as_deref()
+        {
+            let n_in = sub.pines_entrada.len();
+            if n_in == 0 {
+                0
+            } else {
+                pin_in.min(n_in - 1)
+            }
+        } else {
+            pin_in
+        };
+        entrantes_por_nodo[dest].push(ConexionEntrante {
+            orig,
+            pin_out,
+            pin_in: pin_in_seguro,
+        });
     }
 
     ChipCompilado {
@@ -171,7 +190,10 @@ fn compilar_chip(datos: &DatosChip) -> ChipCompilado {
     }
 }
 
-/// Precompila y guarda en caché el plan de simulación de un chip.
+// Bloque 5:
+// Precompila y guarda en caché el plan de simulación de un chip.
+// ==========================================
+
 pub fn precompilar_chip(datos: &DatosChip) {
     let clave = huella_datos_chip(datos);
     if let Ok(mut mapa) = cache_chips().lock() {
@@ -210,8 +232,9 @@ fn copiar_matriz_bool(
         d.copy_from_slice(s.as_slice());
     }
 }
-
-/// Ejecuta un paso discreto de simulación sobre un chip y sus sub-chips anidados.
+// Bloque 6:
+// Ejecuta un paso discreto de simulación sobre un chip y sus sub-chips anidados.
+// ==========================================
 pub fn simular_red_chip(
     datos: &DatosChip,
     memoria: &mut EstadoRedChip,
@@ -220,6 +243,9 @@ pub fn simular_red_chip(
     let n_nodos = datos.nodos.len();
     if memoria.salidas_nodos.len() != n_nodos {
         *memoria = EstadoRedChip::nuevo_desde_datos(datos);
+    }
+    if memoria.sub_redes.len() != n_nodos {
+        memoria.sub_redes.resize_with(n_nodos, || None);
     }
 
     let plan = obtener_o_compilar_chip(datos);
@@ -295,7 +321,7 @@ pub fn simular_red_chip(
                         let comb = memoria.salidas_nodos
                             [b_orig][k]
                             || memoria.salidas_nodos
-                                [b_dest][k];
+                            [b_dest][k];
                         memoria.salidas_nodos[b_orig][k] =
                             comb;
                         memoria.salidas_nodos[b_dest][k] =
@@ -354,13 +380,22 @@ pub fn simular_red_chip(
                     ),
                 ));
             }
+            let n_in_sub = sub_datos.pines_entrada.len();
+            if in_pines.len() < n_in_sub {
+                in_pines.resize(n_in_sub, false);
+            }
             if let Some(sub_mem) = &mut memoria.sub_redes[i] {
                 let sal_sub = simular_red_chip(
                     sub_datos,
                     sub_mem,
-                    &in_pines,
+                    &in_pines[..n_in_sub],
                 );
-                memoria.salidas_nodos[i] = sal_sub;
+                let n_out_sub = sub_datos.pines_salida.len().max(1);
+                let mut sal_normalizada = sal_sub;
+                if sal_normalizada.len() < n_out_sub {
+                    sal_normalizada.resize(n_out_sub, false);
+                }
+                memoria.salidas_nodos[i] = sal_normalizada;
             }
             continue;
         }

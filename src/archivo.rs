@@ -313,6 +313,10 @@ pub fn serializar_circuito_a_texto(
         HashMap::new();
     let mut indice_por_entidad: HashMap<Entity, usize> =
         HashMap::new();
+    let mut pines_chip_por_nodo: HashMap<
+        usize,
+        (Vec<String>, Vec<String>),
+    > = HashMap::new();
 
     let mut nodos_ordenados: Vec<_> = q_nodos.iter().collect();
     nodos_ordenados
@@ -332,6 +336,16 @@ pub fn serializar_circuito_a_texto(
         ),
     ) in nodos_ordenados.into_iter().enumerate()
     {
+        if let Some(chip) = opt_chip {
+            pines_chip_por_nodo.insert(
+                idx_nodo,
+                (
+                    chip.datos.nombres_salida.clone(),
+                    chip.datos.nombres_entrada.clone(),
+                ),
+            );
+        }
+
         let mut estado_bool = 0;
         let mut indice_frec = 1;
         let mut pines_in_y: Vec<(usize, f32)> = Vec::new();
@@ -416,16 +430,36 @@ pub fn serializar_circuito_a_texto(
         };
 
         if cod_tipo.starts_with("CHIP:") {
+            let nombres_chip = opt_chip.map(|c| {
+                (
+                    &c.datos.nombres_entrada,
+                    &c.datos.nombres_salida,
+                )
+            });
             for (pin_e, y_e) in pines_in_y {
+                let nom_e = nombres_chip
+                    .and_then(|(ins, _)| ins.get(pin_e))
+                    .map(|s| s.trim())
+                    .unwrap_or("");
                 lineas_offsets.push(format!(
-                    "PIN_OFF_IN|{}|{}|{}",
-                    idx_nodo, pin_e, y_e
+                    "PIN_OFF_IN|{}|{}|{}|{}",
+                    idx_nodo,
+                    pin_e,
+                    y_e,
+                    nom_e
                 ));
             }
             for (pin_s, y_s) in pines_out_y {
+                let nom_s = nombres_chip
+                    .and_then(|(_, outs)| outs.get(pin_s))
+                    .map(|s| s.trim())
+                    .unwrap_or("");
                 lineas_offsets.push(format!(
-                    "PIN_OFF_OUT|{}|{}|{}",
-                    idx_nodo, pin_s, y_s
+                    "PIN_OFF_OUT|{}|{}|{}|{}",
+                    idx_nodo,
+                    pin_s,
+                    y_s,
+                    nom_s
                 ));
             }
         }
@@ -493,13 +527,26 @@ pub fn serializar_circuito_a_texto(
                 .map(|p| format!("{},{}", p.x, p.y))
                 .collect();
 
+            let nom_orig = pines_chip_por_nodo
+                .get(&orig)
+                .and_then(|(outs, _)| outs.get(pin_origen))
+                .map(|s| s.trim())
+                .unwrap_or("");
+            let nom_dest = pines_chip_por_nodo
+                .get(&dest)
+                .and_then(|(_, ins)| ins.get(pin_destino))
+                .map(|s| s.trim())
+                .unwrap_or("");
+
             let linea = format!(
-                "CABLE|{}|{}|{}|{}|{}",
+                "CABLE|{}|{}|{}|{}|{}|{}|{}",
                 orig,
                 dest,
                 pin_destino,
                 codos_str.join(";"),
-                pin_origen
+                pin_origen,
+                nom_orig,
+                nom_dest
             );
             lineas_cables.push(linea);
         }
@@ -634,6 +681,19 @@ pub fn actualizar_visuales_conectores(
     }
 }
 
+fn buscar_indice_pin_por_nombre(
+    nombres: &[String],
+    nombre_buscado: &str,
+) -> Option<usize> {
+    let objetivo = nombre_buscado.trim();
+    if objetivo.is_empty() {
+        return None;
+    }
+    nombres
+        .iter()
+        .position(|n| n.trim().eq_ignore_ascii_case(objetivo))
+}
+
 pub fn reconstruir_circuito_desde_texto(
     contenido: &str,
     q_nodos: &Query<(
@@ -676,6 +736,8 @@ pub fn reconstruir_circuito_desde_texto(
         Vec<Entity>,
         Vec<Entity>,
     )> = Vec::new();
+    let mut datos_chips_creados: Vec<Option<DatosChip>> =
+        Vec::new();
     let mut pendientes_in: Vec<(usize, usize, f32)> =
         Vec::new();
     let mut pendientes_out: Vec<(usize, usize, f32)> =
@@ -716,234 +778,288 @@ pub fn reconstruir_circuito_desde_texto(
 
             let pos = Vec2::new(x, y);
 
-            let (ent_creada, salidas_vec, entradas_vec) =
-                if let Some(nom_chip) =
-                    cod.strip_prefix("CHIP:")
-                {
-                    let arch_sub_min = format!(
-                        "{}/{}.chp",
-                        CARPETA_CHIPS,
-                        nom_chip.to_lowercase()
-                    );
-                    let arch_sub_orig = format!(
-                        "{}/{}.chp",
-                        CARPETA_CHIPS, nom_chip
-                    );
-                    if let Some(datos_sub) =
-                        leer_datos_chip_desde_chp(
-                            &arch_sub_min,
-                        )
-                            .or_else(|| {
-                                leer_datos_chip_desde_chp(
-                                    &arch_sub_orig,
-                                )
-                            })
-                    {
-                        crear_chip_personalizado(
-                            commands, pos, datos_sub, config,
-                        )
-                    } else {
-                        (
-                            Entity::PLACEHOLDER,
-                            Vec::new(),
-                            Vec::new(),
-                        )
-                    }
-                } else if let Some(cfg_bus) =
-                    cod.strip_prefix("BUS:")
-                {
-                    let p_b: Vec<&str> =
-                        cfg_bus.split(':').collect();
-                    let num_hilos: usize = p_b
-                        .first()
-                        .and_then(|s| s.parse().ok())
-                        .unwrap_or(8);
-                    let rotacion: u8 = p_b
-                        .get(1)
-                        .and_then(|s| s.parse().ok())
-                        .unwrap_or(0);
-                    let modo_u8: u8 = p_b
-                        .get(2)
-                        .and_then(|s| s.parse().ok())
-                        .unwrap_or(0);
-
-                    crear_conector_bus(
-                        commands,
-                        pos,
-                        DatosConectorBus {
-                            num_hilos,
-                            rotacion,
-                            modo: ModoDireccionBus::desde_u8(
-                                modo_u8,
-                            ),
-                        },
-                        config,
+            let (
+                ent_creada,
+                salidas_vec,
+                entradas_vec,
+                datos_chip_opt,
+            ) = if let Some(nom_chip) =
+                cod.strip_prefix("CHIP:")
+            {
+                let arch_sub_min = format!(
+                    "{}/{}.chp",
+                    CARPETA_CHIPS,
+                    nom_chip.to_lowercase()
+                );
+                let arch_sub_orig = format!(
+                    "{}/{}.chp",
+                    CARPETA_CHIPS, nom_chip
+                );
+                if let Some(datos_sub) =
+                    leer_datos_chip_desde_chp(
+                        &arch_sub_min,
                     )
-                } else if cod == "INT" {
-                    let (ent_i, s_i, e_i) = crear_interruptor(
-                        commands, meshes, materials, pos, est,
-                        etq_nodo, config,
-                    );
-                    if tag_barra == "PIN_IN" {
-                        commands.entity(ent_i).insert(
-                            PegadoABarra(
-                                BarraChip::IzquierdaEntradas,
-                            ),
+                        .or_else(|| {
+                            leer_datos_chip_desde_chp(
+                                &arch_sub_orig,
+                            )
+                        })
+                {
+                    let copia_datos = datos_sub.clone();
+                    let (e_c, s_c, e_c_in) =
+                        crear_chip_personalizado(
+                            commands,
+                            pos,
+                            datos_sub,
+                            config,
                         );
-                    }
-                    (ent_i, s_i.into_iter().collect(), e_i)
-                } else if cod == "LED" {
-                    let (ent_l, s_l, e_l) = crear_led(
-                        commands, meshes, materials, pos,
-                        etq_nodo, config,
-                    );
-                    if tag_barra == "PIN_OUT" {
-                        commands.entity(ent_l).insert(
-                            PegadoABarra(
-                                BarraChip::DerechaSalidas,
-                            ),
-                        );
-                    }
-                    (ent_l, s_l.into_iter().collect(), e_l)
+                    (e_c, s_c, e_c_in, Some(copia_datos))
                 } else {
-                    let info_simple = match cod {
-                        "AND" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::And,
-                            config,
-                        ),
-                        "AND3" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::And3,
-                            config,
-                        ),
-                        "AND4" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::And4,
-                            config,
-                        ),
-                        "OR" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::Or,
-                            config,
-                        ),
-                        "OR3" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::Or3,
-                            config,
-                        ),
-                        "OR4" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::Or4,
-                            config,
-                        ),
-                        "NOT" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::Not,
-                            config,
-                        ),
-                        "NAND" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::Nand,
-                            config,
-                        ),
-                        "NOR" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::Nor,
-                            config,
-                        ),
-                        "XOR" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::Xor,
-                            config,
-                        ),
-                        "XNOR" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::Xnor,
-                            config,
-                        ),
-                        "TRI" => crear_puerta(
-                            commands,
-                            meshes,
-                            materials,
-                            pos,
-                            TipoPuerta::TriState,
-                            config,
-                        ),
-                        "CLK" => crear_reloj(
-                            commands, meshes, materials, pos,
-                            frec, config,
-                        ),
-                        "D7S" => crear_display(
-                            commands, pos, false, config,
-                        ),
-                        "D4B" => crear_display(
-                            commands, pos, true, config,
-                        ),
-                        _ => (None, Vec::new()),
-                    };
-                    let v_sal =
-                        info_simple.0.into_iter().collect();
                     (
                         Entity::PLACEHOLDER,
-                        v_sal,
-                        info_simple.1,
+                        Vec::new(),
+                        Vec::new(),
+                        None,
                     )
+                }
+            } else if let Some(cfg_bus) =
+                cod.strip_prefix("BUS:")
+            {
+                let p_b: Vec<&str> =
+                    cfg_bus.split(':').collect();
+                let num_hilos: usize = p_b
+                    .first()
+                    .and_then(|s| s.parse().ok())
+                    .unwrap_or(8);
+                let rotacion: u8 = p_b
+                    .get(1)
+                    .and_then(|s| s.parse().ok())
+                    .unwrap_or(0);
+                let modo_u8: u8 = p_b
+                    .get(2)
+                    .and_then(|s| s.parse().ok())
+                    .unwrap_or(0);
+
+                let (e_b, s_b, e_b_in) = crear_conector_bus(
+                    commands,
+                    pos,
+                    DatosConectorBus {
+                        num_hilos,
+                        rotacion,
+                        modo: ModoDireccionBus::desde_u8(
+                            modo_u8,
+                        ),
+                    },
+                    config,
+                );
+                (e_b, s_b, e_b_in, None)
+            } else if cod == "INT" {
+                let (ent_i, s_i, e_i) = crear_interruptor(
+                    commands, meshes, materials, pos, est,
+                    etq_nodo, config,
+                );
+                if tag_barra == "PIN_IN" {
+                    commands.entity(ent_i).insert(
+                        PegadoABarra(
+                            BarraChip::IzquierdaEntradas,
+                        ),
+                    );
+                }
+                (
+                    ent_i,
+                    s_i.into_iter().collect(),
+                    e_i,
+                    None,
+                )
+            } else if cod == "LED" {
+                let (ent_l, s_l, e_l) = crear_led(
+                    commands, meshes, materials, pos,
+                    etq_nodo, config,
+                );
+                if tag_barra == "PIN_OUT" {
+                    commands.entity(ent_l).insert(
+                        PegadoABarra(
+                            BarraChip::DerechaSalidas,
+                        ),
+                    );
+                }
+                (
+                    ent_l,
+                    s_l.into_iter().collect(),
+                    e_l,
+                    None,
+                )
+            } else {
+                let info_simple = match cod {
+                    "AND" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::And,
+                        config,
+                    ),
+                    "AND3" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::And3,
+                        config,
+                    ),
+                    "AND4" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::And4,
+                        config,
+                    ),
+                    "OR" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::Or,
+                        config,
+                    ),
+                    "OR3" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::Or3,
+                        config,
+                    ),
+                    "OR4" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::Or4,
+                        config,
+                    ),
+                    "NOT" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::Not,
+                        config,
+                    ),
+                    "NAND" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::Nand,
+                        config,
+                    ),
+                    "NOR" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::Nor,
+                        config,
+                    ),
+                    "XOR" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::Xor,
+                        config,
+                    ),
+                    "XNOR" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::Xnor,
+                        config,
+                    ),
+                    "TRI" => crear_puerta(
+                        commands,
+                        meshes,
+                        materials,
+                        pos,
+                        TipoPuerta::TriState,
+                        config,
+                    ),
+                    "CLK" => crear_reloj(
+                        commands, meshes, materials, pos,
+                        frec, config,
+                    ),
+                    "D7S" => crear_display(
+                        commands, pos, false, config,
+                    ),
+                    "D4B" => crear_display(
+                        commands, pos, true, config,
+                    ),
+                    _ => (None, Vec::new()),
                 };
+                let v_sal =
+                    info_simple.0.into_iter().collect();
+                (
+                    Entity::PLACEHOLDER,
+                    v_sal,
+                    info_simple.1,
+                    None,
+                )
+            };
 
             entidades_nodos.push(ent_creada);
             conectores_creados
                 .push((salidas_vec, entradas_vec));
+            datos_chips_creados.push(datos_chip_opt);
         } else if partes[0] == "PIN_OFF_IN"
             && partes.len() >= 4
         {
             let idx_n: usize =
                 partes[1].parse().unwrap_or(9999);
-            let idx_p: usize =
+            let idx_p_raw: usize =
                 partes[2].parse().unwrap_or(9999);
             let y_loc: f32 = partes[3].parse().unwrap_or(0.0);
+            let nom_p = if partes.len() >= 5 {
+                partes[4]
+            } else {
+                ""
+            };
+            let idx_p = datos_chips_creados
+                .get(idx_n)
+                .and_then(|opt| opt.as_ref())
+                .and_then(|d| {
+                    buscar_indice_pin_por_nombre(
+                        &d.nombres_entrada,
+                        nom_p,
+                    )
+                })
+                .unwrap_or(idx_p_raw);
             pendientes_in.push((idx_n, idx_p, y_loc));
         } else if partes[0] == "PIN_OFF_OUT"
             && partes.len() >= 4
         {
             let idx_n: usize =
                 partes[1].parse().unwrap_or(9999);
-            let idx_p: usize =
+            let idx_p_raw: usize =
                 partes[2].parse().unwrap_or(9999);
             let y_loc: f32 = partes[3].parse().unwrap_or(0.0);
+            let nom_p = if partes.len() >= 5 {
+                partes[4]
+            } else {
+                ""
+            };
+            let idx_p = datos_chips_creados
+                .get(idx_n)
+                .and_then(|opt| opt.as_ref())
+                .and_then(|d| {
+                    buscar_indice_pin_por_nombre(
+                        &d.nombres_salida,
+                        nom_p,
+                    )
+                })
+                .unwrap_or(idx_p_raw);
             pendientes_out.push((idx_n, idx_p, y_loc));
         } else if partes[0] == "CABLE" && partes.len() >= 4
         {
@@ -951,12 +1067,23 @@ pub fn reconstruir_circuito_desde_texto(
                 partes[1].parse().unwrap_or(9999);
             let dest_idx: usize =
                 partes[2].parse().unwrap_or(9999);
-            let pin_in_idx: usize =
+            let pin_in_idx_raw: usize =
                 partes[3].parse().unwrap_or(0);
-            let pin_out_idx: usize = if partes.len() >= 6 {
+            let pin_out_idx_raw: usize = if partes.len() >= 6
+            {
                 partes[5].parse().unwrap_or(0)
             } else {
                 0
+            };
+            let nom_out_cable = if partes.len() >= 7 {
+                partes[6]
+            } else {
+                ""
+            };
+            let nom_in_cable = if partes.len() >= 8 {
+                partes[7]
+            } else {
+                ""
             };
 
             let mut puntos_intermedios = Vec::new();
@@ -978,6 +1105,28 @@ pub fn reconstruir_circuito_desde_texto(
             if orig_idx < conectores_creados.len()
                 && dest_idx < conectores_creados.len()
             {
+                let pin_out_idx = datos_chips_creados
+                    .get(orig_idx)
+                    .and_then(|opt| opt.as_ref())
+                    .and_then(|d| {
+                        buscar_indice_pin_por_nombre(
+                            &d.nombres_salida,
+                            nom_out_cable,
+                        )
+                    })
+                    .unwrap_or(pin_out_idx_raw);
+
+                let pin_in_idx = datos_chips_creados
+                    .get(dest_idx)
+                    .and_then(|opt| opt.as_ref())
+                    .and_then(|d| {
+                        buscar_indice_pin_por_nombre(
+                            &d.nombres_entrada,
+                            nom_in_cable,
+                        )
+                    })
+                    .unwrap_or(pin_in_idx_raw);
+
                 let salidas_orig =
                     &conectores_creados[orig_idx].0;
                 let entradas_dest =
@@ -992,6 +1141,16 @@ pub fn reconstruir_circuito_desde_texto(
                         destino,
                         puntos_intermedios,
                     });
+                } else {
+                    println!(
+                        "[WARN CABLE] Sin pin al cargar: orig={} out={}/{} dest={} in={}/{}",
+                        orig_idx,
+                        nom_out_cable,
+                        pin_out_idx_raw,
+                        dest_idx,
+                        nom_in_cable,
+                        pin_in_idx_raw
+                    );
                 }
             }
         } else if partes[0] == "CABLE_BUS"

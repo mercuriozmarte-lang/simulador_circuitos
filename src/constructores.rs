@@ -1833,6 +1833,24 @@ pub fn crear_barras_chip_con_dimensiones(
 // Fichero: src/constructores.rs
 // Bloque 10: Creador de Chips Personalizados y Conector de Bus
 // ==========================================
+// Busca el índice de pin de entrada o salida por etiqueta (fallback por posición).
+fn indice_pin_chip_por_nombre(
+    nombres: &[String],
+    indice_defecto: usize,
+) -> usize {
+    let Some(objetivo) = nombres.get(indice_defecto) else {
+        return indice_defecto;
+    };
+    let limpio = objetivo.trim();
+    if limpio.is_empty() {
+        return indice_defecto;
+    }
+    nombres
+        .iter()
+        .position(|n| n.trim().eq_ignore_ascii_case(limpio))
+        .unwrap_or(indice_defecto)
+}
+
 // Instancia un chip personalizado con sus pines etiquetados y botón VER
 pub fn crear_chip_personalizado(
     commands: &mut Commands,
@@ -1845,8 +1863,9 @@ pub fn crear_chip_personalizado(
     let max_pines = num_in.max(num_out).max(1);
 
     let sep = config.sep_pines_chip;
-    let alto_caja =
-        (max_pines as f32 * sep + 36.0).max(90.0);
+    let alto_caja = (
+        max_pines as f32 * sep + 36.0
+    ).max(90.0);
 
     let max_len_in = datos
         .nombres_entrada
@@ -1871,11 +1890,13 @@ pub fn crear_chip_personalizado(
     } else {
         0.0
     };
-    let w_titulo =
-        (datos.nombre.chars().count() as f32) * 9.5 + 30.0;
+    let w_titulo = (
+        datos.nombre.chars().count() as f32
+    ) * 9.5 + 30.0;
 
-    let ancho_caja =
-        (w_in + w_titulo + w_out + 36.0).max(120.0);
+    let ancho_caja = (
+        w_in + w_titulo + w_out + 36.0
+    ).max(120.0);
 
     let mut salidas = Vec::new();
     let mut entradas = Vec::new();
@@ -1885,15 +1906,17 @@ pub fn crear_chip_personalizado(
         "chips/{}.chp",
         datos.nombre.to_lowercase()
     );
-    let memoria_inicial =
-        EstadoRedChip::nuevo_desde_datos(&datos);
+    let memoria_inicial = EstadoRedChip::nuevo_desde_datos(
+        &datos,
+    );
 
     let entidad_chip = commands
         .spawn((
             Sprite {
                 color: Color::srgb(0.18, 0.30, 0.45),
                 custom_size: Some(Vec2::new(
-                    ancho_caja, alto_caja,
+                    ancho_caja,
+                    alto_caja,
                 )),
                 ..default()
             },
@@ -1910,8 +1933,7 @@ pub fn crear_chip_personalizado(
             padre.spawn((
                 Text2d::new(nombre_titulo),
                 TextFont {
-                    font_size:
-                    bevy::text::FontSize::Px(14.0),
+                    font_size: bevy::text::FontSize::Px(14.0),
                     ..default()
                 },
                 TextColor(Color::WHITE),
@@ -1921,11 +1943,10 @@ pub fn crear_chip_personalizado(
             padre
                 .spawn((
                     Sprite {
-                        color: Color::srgb(
-                            0.10, 0.18, 0.28,
-                        ),
+                        color: Color::srgb(0.10, 0.18, 0.28),
                         custom_size: Some(Vec2::new(
-                            40.0, 16.0,
+                            40.0,
+                            16.0,
                         )),
                         ..default()
                     },
@@ -1942,24 +1963,23 @@ pub fn crear_chip_personalizado(
                     btn.spawn((
                         Text2d::new("VER"),
                         TextFont {
-                            font_size:
-                            bevy::text::FontSize::Px(
+                            font_size: bevy::text::FontSize::Px(
                                 10.0,
                             ),
                             ..default()
                         },
-                        TextColor(Color::srgb(
-                            0.75, 0.90, 1.0,
-                        )),
-                        Transform::from_xyz(
-                            0.0, 0.0, 0.1,
-                        ),
+                        TextColor(Color::srgb(0.75, 0.90, 1.0)),
+                        Transform::from_xyz(0.0, 0.0, 0.1),
                     ));
                 });
 
             let inicio_in = ((num_in / 2) as f32) * sep;
             for i in 0..num_in {
                 let y = inicio_in - (i as f32 * sep);
+                let pin_logico_in = indice_pin_chip_por_nombre(
+                    &datos.nombres_entrada,
+                    i,
+                );
                 let e_in = padre
                     .spawn((
                         bundle_conector(
@@ -1971,7 +1991,7 @@ pub fn crear_chip_personalizado(
                             TipoConector::Entrada,
                             config,
                         ),
-                        PinEntrada(i),
+                        PinEntrada(pin_logico_in),
                     ))
                     .with_children(|con| {
                         poblar_interior_conector(
@@ -1983,46 +2003,33 @@ pub fn crear_chip_personalizado(
                     .id();
                 entradas.push(e_in);
 
-                if let Some(nom_in) =
-                    datos.nombres_entrada.get(i)
-                {
+                if let Some(nom_in) = datos.nombres_entrada.get(i) {
                     if !nom_in.is_empty() {
-                        let w_box =
-                            ancho_caja_etiqueta(nom_in);
+                        let w_box = ancho_caja_etiqueta(nom_in);
                         let x_box = -ancho_caja / 2.0
                             + 10.0
                             + w_box / 2.0;
                         padre.spawn((
                             Sprite {
-                                color: config
-                                    .col_etiqueta_fondo,
-                                custom_size: Some(
-                                    Vec2::new(
-                                        w_box, 16.0,
-                                    ),
-                                ),
+                                color: config.col_etiqueta_fondo,
+                                custom_size: Some(Vec2::new(
+                                    w_box,
+                                    16.0,
+                                )),
                                 ..default()
                             },
-                            Transform::from_xyz(
-                                x_box, y, 0.15,
-                            ),
+                            Transform::from_xyz(x_box, y, 0.15),
                         ));
                         padre.spawn((
                             Text2d::new(nom_in.clone()),
                             TextFont {
-                                font_size:
-                                bevy::text::FontSize::Px(
+                                font_size: bevy::text::FontSize::Px(
                                     11.0,
                                 ),
                                 ..default()
                             },
-                            TextColor(
-                                config
-                                    .col_etiqueta_texto,
-                            ),
-                            Transform::from_xyz(
-                                x_box, y, 0.20,
-                            ),
+                            TextColor(config.col_etiqueta_texto),
+                            Transform::from_xyz(x_box, y, 0.20),
                         ));
                     }
                 }
@@ -2031,6 +2038,10 @@ pub fn crear_chip_personalizado(
             let inicio_out = ((num_out / 2) as f32) * sep;
             for j in 0..num_out {
                 let y = inicio_out - (j as f32 * sep);
+                let pin_logico_out = indice_pin_chip_por_nombre(
+                    &datos.nombres_salida,
+                    j,
+                );
                 let e_out = padre
                     .spawn((
                         bundle_conector(
@@ -2042,7 +2053,7 @@ pub fn crear_chip_personalizado(
                             TipoConector::Salida,
                             config,
                         ),
-                        PinSalida(j),
+                        PinSalida(pin_logico_out),
                     ))
                     .with_children(|con| {
                         poblar_interior_conector(
@@ -2054,46 +2065,33 @@ pub fn crear_chip_personalizado(
                     .id();
                 salidas.push(e_out);
 
-                if let Some(nom_out) =
-                    datos.nombres_salida.get(j)
-                {
+                if let Some(nom_out) = datos.nombres_salida.get(j) {
                     if !nom_out.is_empty() {
-                        let w_box =
-                            ancho_caja_etiqueta(nom_out);
+                        let w_box = ancho_caja_etiqueta(nom_out);
                         let x_box = ancho_caja / 2.0
                             - 10.0
                             - w_box / 2.0;
                         padre.spawn((
                             Sprite {
-                                color: config
-                                    .col_etiqueta_fondo,
-                                custom_size: Some(
-                                    Vec2::new(
-                                        w_box, 16.0,
-                                    ),
-                                ),
+                                color: config.col_etiqueta_fondo,
+                                custom_size: Some(Vec2::new(
+                                    w_box,
+                                    16.0,
+                                )),
                                 ..default()
                             },
-                            Transform::from_xyz(
-                                x_box, y, 0.15,
-                            ),
+                            Transform::from_xyz(x_box, y, 0.15),
                         ));
                         padre.spawn((
                             Text2d::new(nom_out.clone()),
                             TextFont {
-                                font_size:
-                                bevy::text::FontSize::Px(
+                                font_size: bevy::text::FontSize::Px(
                                     11.0,
                                 ),
                                 ..default()
                             },
-                            TextColor(
-                                config
-                                    .col_etiqueta_texto,
-                            ),
-                            Transform::from_xyz(
-                                x_box, y, 0.20,
-                            ),
+                            TextColor(config.col_etiqueta_texto),
+                            Transform::from_xyz(x_box, y, 0.20),
                         ));
                     }
                 }
@@ -2124,34 +2122,26 @@ pub fn crear_conector_bus(
         1.0
     };
 
-    let angulo =
-        (rot as f32) * std::f32::consts::FRAC_PI_2;
-    let mut trf_padre =
-        Transform::from_xyz(pos.x, pos.y, 1.0);
+    let angulo = (rot as f32) * std::f32::consts::FRAC_PI_2;
+    let mut trf_padre = Transform::from_xyz(pos.x, pos.y, 1.0);
     trf_padre.rotation = Quat::from_rotation_z(angulo);
 
     let mut salidas = Vec::new();
     let mut entradas = Vec::new();
 
     let tipo_patilla = match datos_bus.modo {
-        ModoDireccionBus::HaciaBus => {
-            TipoConector::Entrada
-        }
-        ModoDireccionBus::DesdeBus => {
-            TipoConector::Salida
-        }
-        ModoDireccionBus::Bidireccional => {
-            TipoConector::Salida
-        }
+        ModoDireccionBus::HaciaBus => TipoConector::Entrada,
+        ModoDireccionBus::DesdeBus => TipoConector::Salida,
+        ModoDireccionBus::Bidireccional => TipoConector::Salida,
     };
-    let es_bidireccional =
-        datos_bus.modo == ModoDireccionBus::Bidireccional;
+    let es_bidireccional = datos_bus.modo
+        == ModoDireccionBus::Bidireccional;
 
-    let grosor_cuello =
-        ((n as f32) * 2.0 + 4.0).clamp(12.0, 28.0);
+    let grosor_cuello = (
+        (n as f32) * 2.0 + 4.0
+    ).clamp(12.0, 28.0);
     let largo_cuello = 39.0;
-    let x_centro_cuello =
-        ancho_barra / 2.0 + largo_cuello / 2.0;
+    let x_centro_cuello = ancho_barra / 2.0 + largo_cuello / 2.0;
     let x_fin_cuello = ancho_barra / 2.0 + largo_cuello;
 
     let ent_padre = commands
@@ -2206,11 +2196,10 @@ pub fn crear_conector_bus(
                 for dy in [-6.0f32, 0.0, 6.0] {
                     agarre.spawn((
                         Sprite {
-                            color: Color::srgb(
-                                0.32, 0.38, 0.46,
-                            ),
+                            color: Color::srgb(0.32, 0.38, 0.46),
                             custom_size: Some(Vec2::new(
-                                6.0, 2.0,
+                                6.0,
+                                2.0,
                             )),
                             ..default()
                         },
@@ -2225,16 +2214,11 @@ pub fn crear_conector_bus(
                 custom_size: Some(Vec2::new(7.0, 7.0)),
                 ..default()
             },
-            Transform::from_xyz(
-                3.0,
-                inicio_y * signo_y,
-                0.15,
-            ),
+            Transform::from_xyz(3.0, inicio_y * signo_y, 0.15),
         ));
 
         for i in 0..n {
-            let y =
-                (inicio_y - (i as f32 * sep)) * signo_y;
+            let y = (inicio_y - (i as f32 * sep)) * signo_y;
             let pos_pin = Vec3::new(
                 -ancho_barra / 2.0 - 4.0,
                 y,
@@ -2304,13 +2288,15 @@ pub fn crear_conector_bus(
             }
         }
 
-        let mut trf_texto_flecha =
-            Transform::from_xyz(-3.0, 0.0, 0.20);
+        let mut trf_texto_flecha = Transform::from_xyz(
+            -3.0,
+            0.0,
+            0.20,
+        );
         if rot == 2 {
-            trf_texto_flecha.rotation =
-                Quat::from_rotation_z(
-                    std::f32::consts::PI,
-                );
+            trf_texto_flecha.rotation = Quat::from_rotation_z(
+                std::f32::consts::PI,
+            );
         }
         let txt_flecha = if rot == 2 {
             match datos_bus.modo {
@@ -2332,11 +2318,7 @@ pub fn crear_conector_bus(
                     )),
                     ..default()
                 },
-                Transform::from_xyz(
-                    x_centro_cuello,
-                    0.0,
-                    0.08,
-                ),
+                Transform::from_xyz(x_centro_cuello, 0.0, 0.08),
                 ControlFlechaBus {
                     nodo_padre: ent_padre,
                 },
@@ -2345,26 +2327,20 @@ pub fn crear_conector_bus(
                 cuello.spawn((
                     Text2d::new(txt_flecha),
                     TextFont {
-                        font_size:
-                        bevy::text::FontSize::Px(13.0),
+                        font_size: bevy::text::FontSize::Px(13.0),
                         ..default()
                     },
-                    TextColor(Color::srgb(
-                        0.95, 0.85, 0.25,
-                    )),
+                    TextColor(Color::srgb(0.95, 0.85, 0.25)),
                     trf_texto_flecha,
                 ));
             });
 
-        let y_reg =
-            (grosor_cuello / 2.0 + 11.0) * signo_y;
+        let y_reg = (grosor_cuello / 2.0 + 11.0) * signo_y;
         padre
             .spawn((
                 Sprite {
                     color: Color::srgb(0.20, 0.45, 0.30),
-                    custom_size: Some(Vec2::new(
-                        14.0, 14.0,
-                    )),
+                    custom_size: Some(Vec2::new(14.0, 14.0)),
                     ..default()
                 },
                 Transform::from_xyz(
@@ -2381,8 +2357,7 @@ pub fn crear_conector_bus(
                 b.spawn((
                     Text2d::new("+"),
                     TextFont {
-                        font_size:
-                        bevy::text::FontSize::Px(13.0),
+                        font_size: bevy::text::FontSize::Px(13.0),
                         ..default()
                     },
                     TextColor(Color::WHITE),
@@ -2408,9 +2383,7 @@ pub fn crear_conector_bus(
             .spawn((
                 Sprite {
                     color: Color::srgb(0.50, 0.22, 0.22),
-                    custom_size: Some(Vec2::new(
-                        14.0, 14.0,
-                    )),
+                    custom_size: Some(Vec2::new(14.0, 14.0)),
                     ..default()
                 },
                 Transform::from_xyz(
@@ -2427,8 +2400,7 @@ pub fn crear_conector_bus(
                 b.spawn((
                     Text2d::new("-"),
                     TextFont {
-                        font_size:
-                        bevy::text::FontSize::Px(13.0),
+                        font_size: bevy::text::FontSize::Px(13.0),
                         ..default()
                     },
                     TextColor(Color::WHITE),
@@ -2440,16 +2412,10 @@ pub fn crear_conector_bus(
             .spawn((
                 Sprite {
                     color: Color::srgb(0.10, 0.12, 0.15),
-                    custom_size: Some(Vec2::new(
-                        16.0, 16.0,
-                    )),
+                    custom_size: Some(Vec2::new(16.0, 16.0)),
                     ..default()
                 },
-                Transform::from_xyz(
-                    x_fin_cuello,
-                    0.0,
-                    0.22,
-                ),
+                Transform::from_xyz(x_fin_cuello, 0.0, 0.22),
                 PuertoTroncoBus {
                     nodo_padre: ent_padre,
                 },
@@ -2459,7 +2425,8 @@ pub fn crear_conector_bus(
                     Sprite {
                         color: Color::WHITE,
                         custom_size: Some(Vec2::new(
-                            10.0, 10.0,
+                            10.0,
+                            10.0,
                         )),
                         ..default()
                     },
@@ -2467,12 +2434,8 @@ pub fn crear_conector_bus(
                 ));
                 puerto.spawn((
                     Sprite {
-                        color: Color::srgb(
-                            0.10, 0.12, 0.15,
-                        ),
-                        custom_size: Some(Vec2::new(
-                            5.0, 5.0,
-                        )),
+                        color: Color::srgb(0.10, 0.12, 0.15),
+                        custom_size: Some(Vec2::new(5.0, 5.0)),
                         ..default()
                     },
                     Transform::from_xyz(0.0, 0.0, 0.10),
