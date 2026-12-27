@@ -1,8 +1,7 @@
 // ==========================================
 // Fichero: src/formato_chp.rs
-// Bloque 1: Estructuras y Parser Unificado (.chp)
+// Bloque 1:
 // ==========================================
-use std::cmp::Ordering;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -32,21 +31,31 @@ pub struct EstadoRedChip {
     pub salidas_nodos: Vec<Vec<bool>>,
     pub sub_redes: Vec<Option<Box<EstadoRedChip>>>,
 }
-
+// Bloque 2:
+// ==========================================
 impl EstadoRedChip {
     /// Inicializa las salidas y sub-redes recursivamente a `false`.
     pub fn nuevo_desde_datos(datos: &DatosChip) -> Self {
-        let mut salidas_nodos = Vec::with_capacity(datos.nodos.len());
-        let mut sub_redes = Vec::with_capacity(datos.nodos.len());
+        let mut salidas_nodos = Vec::with_capacity(
+            datos.nodos.len(),
+        );
+        let mut sub_redes = Vec::with_capacity(
+            datos.nodos.len(),
+        );
 
         for n in datos.nodos.iter() {
             if let Some(sub) = &n.sub_chip {
                 let n_out = sub.pines_salida.len().max(1);
                 salidas_nodos.push(vec![false; n_out]);
-                sub_redes.push(Some(Box::new(Self::nuevo_desde_datos(sub))));
+                sub_redes.push(Some(Box::new(
+                    Self::nuevo_desde_datos(sub),
+                )));
             } else if n.cod_tipo.starts_with("BUS:") {
                 let n_hilos = ancho_bus(&n.cod_tipo);
-                salidas_nodos.push(vec![false; n_hilos.max(1)]);
+                salidas_nodos.push(vec![
+                    false;
+                    n_hilos.max(1)
+                ]);
                 sub_redes.push(None);
             } else {
                 salidas_nodos.push(vec![false; 1]);
@@ -97,8 +106,9 @@ pub struct CircuitoChp {
     pub pines_in: Vec<usize>,
     pub pines_out: Vec<usize>,
 }
-
-/// Extrae el ancho en hilos de un código `BUS:<hilos>:<rot>:<modo>`.
+// Bloque 3:
+// ==========================================
+// Extrae el ancho en hilos de un código `BUS:<hilos>:<rot>:<modo>`.
 pub fn ancho_bus(cod_tipo: &str) -> usize {
     cod_tipo
         .strip_prefix("BUS:")
@@ -134,8 +144,9 @@ pub fn buscar_fichero_chip(
         objetivo, carpeta
     ))
 }
-
-/// Parsea el contenido textual de un `.chp` en listas de nodos, cables, buses y pines ordenados.
+// Bloque 4:
+// ==========================================
+// Parsea el contenido textual de un `.chp` en listas de nodos, cables, buses y pines ordenados.
 pub fn parsear_chp_desde_str(contenido: &str) -> CircuitoChp {
     let mut nodos = Vec::new();
     let mut cables = Vec::new();
@@ -198,15 +209,17 @@ pub fn parsear_chp_desde_str(contenido: &str) -> CircuitoChp {
     let mut pines_in = Vec::new();
     let mut pines_out = Vec::new();
 
+    // Conserva el orden de aparición para evitar cruces
+    // entre índices de pines y pin_in / pin_out de cables.
     for (idx, n) in nodos.iter().enumerate() {
         let es_pin_in = n.rol == "PIN_IN"
             || (n.cod_tipo == "INT"
-                && n.rol != "PIN_OUT"
-                && (n.x - (-500.0)).abs() < 25.0);
+            && n.rol != "PIN_OUT"
+            && (n.x - (-500.0)).abs() < 25.0);
         let es_pin_out = n.rol == "PIN_OUT"
             || (n.cod_tipo == "LED"
-                && n.rol != "PIN_IN"
-                && (n.x - 500.0).abs() < 25.0);
+            && n.rol != "PIN_IN"
+            && (n.x - 500.0).abs() < 25.0);
 
         if es_pin_in {
             pines_in.push(idx);
@@ -214,20 +227,6 @@ pub fn parsear_chp_desde_str(contenido: &str) -> CircuitoChp {
             pines_out.push(idx);
         }
     }
-
-    // Orden de arriba a abajo (Y descendente)
-    pines_in.sort_by(|&a, &b| {
-        nodos[b]
-            .y
-            .partial_cmp(&nodos[a].y)
-            .unwrap_or(Ordering::Equal)
-    });
-    pines_out.sort_by(|&a, &b| {
-        nodos[b]
-            .y
-            .partial_cmp(&nodos[a].y)
-            .unwrap_or(Ordering::Equal)
-    });
 
     CircuitoChp {
         nodos,
@@ -237,9 +236,10 @@ pub fn parsear_chp_desde_str(contenido: &str) -> CircuitoChp {
         pines_out,
     }
 }
-
-/// Construye un `DatosChip` recursivo desde texto `.chp`.
-/// Si `estricto` es `true`, falla si falta algún sub-chip referenciado.
+// Bloque 5:
+// ==========================================
+// Construye un `DatosChip` recursivo desde texto `.chp`.
+// Si `estricto` es `true`, falla si falta algún sub-chip referenciado.
 pub fn cargar_datos_chip_desde_str(
     nombre_limpio: &str,
     contenido: &str,
@@ -255,7 +255,10 @@ pub fn cargar_datos_chip_desde_str(
         {
             match buscar_fichero_chip(carpeta, nom_sub) {
                 Ok(ruta_sub) => {
-                    let sub = cargar_datos_chip(&ruta_sub, estricto)?;
+                    let sub = cargar_datos_chip(
+                        &ruta_sub,
+                        estricto,
+                    )?;
                     Some(Box::new(sub))
                 }
                 Err(err) => {
@@ -308,8 +311,9 @@ pub fn cargar_datos_chip_desde_str(
         nombres_salida,
     })
 }
-
-/// Carga un archivo `.chp` desde disco de forma recursiva en `DatosChip`.
+// Bloque 6:
+// ==========================================
+// Carga un archivo `.chp` desde disco de forma recursiva en `DatosChip`.
 pub fn cargar_datos_chip(
     ruta: &Path,
     estricto: bool,
