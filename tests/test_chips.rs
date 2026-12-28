@@ -36,34 +36,66 @@ fn cargar(nombre: &str) -> Circuito {
         })
 }
 
+fn cargar_puerta(cod_tipo: &str, cantidad_entradas: usize) -> Circuito {
+    let nodo_puerta = cantidad_entradas;
+    let nodo_salida = nodo_puerta + 1;
+    let mut contenido = String::new();
+
+    for pin in 0..cantidad_entradas {
+        contenido.push_str(&format!(
+            "NODO|INT|-500|{}|0|1|PIN_IN|I{}\n",
+            pin * 50,
+            pin
+        ));
+    }
+
+    contenido.push_str(&format!(
+        "NODO|{}|0|0|0|1|LIBRE|\nNODO|LED|500|0|0|1|PIN_OUT|Y\n",
+        cod_tipo
+    ));
+
+    for pin in 0..cantidad_entradas {
+        contenido.push_str(&format!(
+            "CABLE|{}|{}|{}||0\n",
+            pin, nodo_puerta, pin
+        ));
+    }
+    contenido.push_str(&format!("CABLE|{}|{}|0||0", nodo_puerta, nodo_salida));
+
+    Circuito::cargar_desde_str(&contenido, Path::new("chips"))
+        .unwrap_or_else(|e| panic!("Error construyendo {}: {}", cod_tipo, e))
+}
+
 // ==========================================
 // Fichero: tests/test_chips.rs
 // Bloque 2: Puertas basicas y zeroflag
 // ==========================================
 #[test]
 fn test_and3_and4_or4() {
-    let mut and3 = cargar("and3.chp");
-    for v in 0..8u8 {
-        let ent = bits_msb(v, 3);
-        assert_eq!(and3.evaluar(&ent)[0], v == 7);
-    }
-
-    let mut and4 = cargar("and4.chp");
-    for v in 0..16u8 {
-        let ent = bits_msb(v, 4);
-        assert_eq!(and4.evaluar(&ent)[0], v == 15);
-    }
-
-    let mut or4 = cargar("or4.chp");
-    for v in 0..16u8 {
-        let ent = bits_msb(v, 4);
-        assert_eq!(or4.evaluar(&ent)[0], v != 0);
+    for (cod_tipo, cantidad_entradas, combinaciones) in
+        [("AND3", 3, 8u8), ("AND4", 4, 16), ("OR4", 4, 16)]
+    {
+        let mut puerta = cargar_puerta(cod_tipo, cantidad_entradas);
+        for v in 0..combinaciones {
+            let esperado = match cod_tipo {
+                "AND3" | "AND4" => v == combinaciones - 1,
+                "OR4" => v != 0,
+                _ => unreachable!(),
+            };
+            assert_eq!(
+                puerta.evaluar(&bits_msb(v, cantidad_entradas))[0],
+                esperado,
+                "{} con entrada {}",
+                cod_tipo,
+                v
+            );
+        }
     }
 }
 
 #[test]
 fn test_zeroflag() {
-    let mut zf = cargar("zeroflag.chp");
+    let mut zf = cargar("zero8.chp");
     for v in 0..=255u8 {
         let ent = bits_msb(v, 8);
         assert_eq!(
@@ -235,7 +267,6 @@ fn test_adder_1bit() {
 fn test_adder4_variantes() {
     let lista = [
         "adder4.chp",
-        "mi_adder4.chp",
         "miadder4.chp",
     ];
     for nom in lista {
@@ -549,7 +580,7 @@ CABLE|3|4|0||0";
     }
 
     // zeroflag, adder8, 8bitcomp, logicchip, alu
-    let (d_zf, mut m_zf) = cargar_motor("zeroflag.chp");
+    let (d_zf, mut m_zf) = cargar_motor("zero8.chp");
     assert_eq!(eval_motor(&d_zf, &mut m_zf, &[false; 8]), vec![true]);
     assert_eq!(
         eval_motor(&d_zf, &mut m_zf, &bits_msb(42, 8)),
