@@ -122,7 +122,7 @@
     "settings.editor.selected.configurable": "preferences.pluginManager"
   }
 }]]></component>
-  <component name="RunManager" selected="Cargo.Run simulador_circuitos">
+  <component name="RunManager" selected="Cargo.Test simulador_circuitos">
     <configuration name="Run simulador_circuitos" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
       <option name="buildProfileId" value="test" />
       <option name="command" value="run --package simulador_circuitos --bin simulador_circuitos" />
