@@ -146,7 +146,6 @@ pub fn buscar_fichero_chip(
 }
 // Fichero: src/formato_chp.rs
 // Bloque 4
-// Función: parsear_chp_desde_str
 // Parsea el contenido textual de un `.chp` en listas de nodos, cables, buses y pines ordenados.
 pub fn parsear_chp_desde_str(contenido: &str) -> CircuitoChp {
     let mut nodos = Vec::new();
@@ -383,6 +382,7 @@ pub fn cargar_datos_chip_desde_str(
         nombres_salida,
     })
 }
+
 // Bloque 6:
 // ==========================================
 // Carga un archivo `.chp` desde disco de forma recursiva en `DatosChip`.
