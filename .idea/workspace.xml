@@ -14,6 +14,13 @@
   <component name="ChangeListManager">
     <list default="true" id="eae09a13-8824-4d7a-8b01-1f28d20042be" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/addsub3.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/addsub3.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/addsub4.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/addsub4.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/aluaddsub8.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/aluaddsub8.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/alumux8.chp" beforeDir="false" afterPath="$PROJECT_DIR$/chips/alumux8.chp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/chips/rom16x1.chp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/archivo.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/archivo.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/beh_core.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/beh_core.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/tests/test_chips.rs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/test_chips.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -21,7 +28,7 @@
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
-  <component name="ExecutionTargetManager" SELECTED_TARGET="RsBuildProfile:test" />
+  <component name="ExecutionTargetManager" SELECTED_TARGET="RsBuildProfile:release" />
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
       <list>
@@ -37,23 +44,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.142930001392432" />
-      <entry key="MS500" value="2.6135690684772674" />
-      <entry key="S2" value="4.1336996803296655" />
-      <entry key="S5" value="4.622815682545921" />
-      <entry key="S10" value="4.805841572460734" />
-      <entry key="S30" value="4.93650033513398" />
-      <entry key="S60" value="5.201042535685434" />
-      <entry key="M2" value="7.252256103099513" />
-      <entry key="M5" value="13.860589328311814" />
-      <entry key="M10" value="19.228860885731137" />
-      <entry key="M15" value="22.95746922954483" />
-      <entry key="M30" value="35.446196187618426" />
-      <entry key="H1" value="56.64576344224964" />
-      <entry key="H2" value="85.09340939773007" />
-      <entry key="H4" value="132.67574344974514" />
-      <entry key="D1" value="310.81018905436895" />
-      <entry key="W1" value="390.64082039276866" />
+      <entry key="MS100" value="1.0000000094962178" />
+      <entry key="MS500" value="1.025930261989792" />
+      <entry key="S2" value="1.6647076394729527" />
+      <entry key="S5" value="2.573504409758847" />
+      <entry key="S10" value="3.156666467785103" />
+      <entry key="S30" value="3.6830960756358424" />
+      <entry key="S60" value="3.850762479501731" />
+      <entry key="M2" value="4.123742195471314" />
+      <entry key="M5" value="4.995594051679596" />
+      <entry key="M10" value="5.741442224332114" />
+      <entry key="M15" value="6.128125364013336" />
+      <entry key="M30" value="8.095600693212088" />
+      <entry key="H1" value="19.347200127541093" />
+      <entry key="H2" value="48.65493649215038" />
+      <entry key="H4" value="102.11725248545515" />
+      <entry key="D1" value="309.1756833639111" />
+      <entry key="W1" value="407.4861860715223" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -75,23 +82,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.0898590084251993" />
-      <entry key="MS500" value="2.5908787525087673" />
-      <entry key="S2" value="4.124817337805377" />
-      <entry key="S5" value="4.618843266066401" />
-      <entry key="S10" value="4.80377657096817" />
-      <entry key="S30" value="4.935793217320603" />
-      <entry key="S60" value="5.200669944716415" />
-      <entry key="M2" value="7.251996312251327" />
-      <entry key="M5" value="13.860390950480884" />
-      <entry key="M10" value="19.228723247982686" />
-      <entry key="M15" value="22.957359278112737" />
-      <entry key="M30" value="35.44610994656543" />
-      <entry key="H1" value="56.64569191485214" />
-      <entry key="H2" value="85.09334215200919" />
-      <entry key="H4" value="132.67567027507678" />
-      <entry key="D1" value="310.81015319855027" />
-      <entry key="W1" value="390.6408139190303" />
+      <entry key="MS100" value="0.9460576557720538" />
+      <entry key="MS500" value="1.0146519713898587" />
+      <entry key="S2" value="1.6603279228732868" />
+      <entry key="S5" value="2.5708337463292747" />
+      <entry key="S10" value="3.1550294846107256" />
+      <entry key="S30" value="3.682458595054381" />
+      <entry key="S60" value="3.8504291916439333" />
+      <entry key="M2" value="4.123564627780094" />
+      <entry key="M5" value="4.995509498416091" />
+      <entry key="M10" value="5.7413941802792685" />
+      <entry key="M15" value="6.128091289541968" />
+      <entry key="M30" value="8.095577885306316" />
+      <entry key="H1" value="19.347172503710024" />
+      <entry key="H2" value="48.65489693044276" />
+      <entry key="H4" value="102.11719767266234" />
+      <entry key="D1" value="309.175648426145" />
+      <entry key="W1" value="407.48617942772455" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -131,7 +138,7 @@
     "settings.editor.selected.configurable": "preferences.pluginManager"
   }
 }]]></component>
-  <component name="RunManager" selected="Cargo.Test test_motor_chip_alu8_integracion_flags">
+  <component name="RunManager" selected="Cargo.Run simulador_circuitos">
     <configuration name="Run simulador_circuitos" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
       <option name="buildProfileId" value="release" />
       <option name="command" value="run --package simulador_circuitos --bin simulador_circuitos" />
@@ -187,6 +194,7 @@
       </method>
     </configuration>
     <configuration name="Test test_motor_chip_alu8_integracion_flags" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="buildProfileId" value="release" />
       <option name="command" value="test --package simulador_circuitos --test test_chips -- test_motor_chip_alu8_integracion_flags --exact" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />

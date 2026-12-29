@@ -759,16 +759,14 @@ fn leer_datos_chip_desde_beh(
     let ruta_existente = candidatos
         .iter()
         .find(|r| Path::new(r).exists())?;
-    let codigo_beh =
-        fs::read_to_string(ruta_existente).ok()?;
-
-    let chip_beh = simulador_circuitos::beh_core::cargar_beh_auto(
-        Path::new(CARPETA_BEH),
+    let chip_beh = simulador_circuitos::beh_core::cargar_beh_auto_desde_ruta(
+        Path::new(ruta_existente),
         nom_chip,
         &[],
         &[],
     )
         .ok()?;
+    let codigo_beh = chip_beh.codigo.clone();
 
     let errores = simulador_circuitos::beh_eval::validar_comb(
         &chip_beh.codigo,

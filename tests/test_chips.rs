@@ -662,7 +662,7 @@ fn test_motor_chip_alu8_carga_y_suma_basica() {
 
 // ==========================================
 // Fichero: tests/test_chips.rs
-// Bloque 9: Pruebas de sub-bloques ALU en motor_chip
+// Bloque 10: Pruebas de sub-bloques ALU en motor_chip
 // ==========================================
 fn poner_pin_por_nombre(
     datos: &DatosChip,
@@ -670,13 +670,15 @@ fn poner_pin_por_nombre(
     nombre: &str,
     valor: bool,
 ) {
-    if let Some(idx) = datos
+    let idx = datos
         .nombres_entrada
         .iter()
         .position(|n| n == nombre)
-    {
-        entradas[idx] = valor;
-    }
+        .unwrap_or_else(|| panic!("No existe el pin de entrada `{}`", nombre));
+    let entrada = entradas
+        .get_mut(idx)
+        .unwrap_or_else(|| panic!("No hay valor para el pin de entrada `{}`", nombre));
+    *entrada = valor;
 }
 
 fn poner_byte_msb(
@@ -705,14 +707,17 @@ fn leer_byte_salida(
     let mut acc = 0u8;
     for bit in 0..8 {
         let nombre = format!("{}{}", prefijo, bit);
-        if let Some(idx) = datos
+        let idx = datos
             .nombres_salida
             .iter()
             .position(|n| n == &nombre)
-        {
-            if salidas.get(idx).copied().unwrap_or(false) {
-                acc |= 1 << bit;
-            }
+            .unwrap_or_else(|| panic!("No existe el pin de salida `{}`", nombre));
+        let activo = salidas
+            .get(idx)
+            .copied()
+            .unwrap_or_else(|| panic!("No hay valor para el pin de salida `{}`", nombre));
+        if activo {
+            acc |= 1 << bit;
         }
     }
     acc
@@ -768,24 +773,27 @@ fn test_motor_chip_alulogic8_combinaciones() {
 
 // ==========================================
 // Fichero: tests/test_chips.rs
-// Bloque 9: Integracion completa de alu8.chp (Q + flags)
+// Bloque 11: Integracion completa de alu8.chp (Q + flags)
 // ==========================================
 fn leer_pin_salida(
     datos: &DatosChip,
     salidas: &[bool],
     nombre: &str,
 ) -> bool {
-    datos
+    let idx = datos
         .nombres_salida
         .iter()
         .position(|n| n == nombre)
-        .and_then(|idx| salidas.get(idx).copied())
-        .unwrap_or(false)
+        .unwrap_or_else(|| panic!("No existe el pin de salida `{}`", nombre));
+    salidas
+        .get(idx)
+        .copied()
+        .unwrap_or_else(|| panic!("No hay valor para el pin de salida `{}`", nombre))
 }
 
 // ==========================================
 // Fichero: tests/test_chips.rs
-// Bloque 9: Cierre de pruebas ALU (baseline + TODOs)
+// Bloque 12: Cierre de pruebas ALU (baseline + TODOs)
 // ==========================================
 #[test]
 fn test_motor_chip_aluaddsub8_basico() {
@@ -802,8 +810,7 @@ fn test_motor_chip_aluaddsub8_basico() {
     let sal = eval_motor(&datos, &mut mem, &ent);
     assert_eq!(sal.len(), datos.pines_salida.len());
     let q = leer_byte_salida(&datos, &sal, "Q");
-    // TODO: corregir cableado en aluaddsub8 para esperar 0x17
-    assert_eq!(q, 0x12);
+    assert_eq!(q, 0x17);
 }
 
 #[test]
@@ -854,8 +861,7 @@ fn test_motor_chip_alu8_integracion_flags() {
     let sal_and = eval_motor(&datos, &mut mem, &ent_and);
     assert_eq!(sal_and.len(), datos.pines_salida.len());
     let q_and = leer_byte_salida(&datos, &sal_and, "Q");
-    // TODO: revisar ALUMUX8/FLAGS8 para esperar 0x88
-    assert_eq!(q_and, 0x14);
+    assert_eq!(q_and, 0x88);
     assert_eq!(leer_pin_salida(&datos, &sal_and, "F_Z"), false);
 
     let mut ent_z = ent_and.clone();
@@ -864,4 +870,70 @@ fn test_motor_chip_alu8_integracion_flags() {
     let sal_z = eval_motor(&datos, &mut mem, &ent_z);
     assert_eq!(leer_byte_salida(&datos, &sal_z, "Q"), 0x00);
     assert_eq!(leer_pin_salida(&datos, &sal_z, "F_Z"), true);
+}
+
+#[test]
+fn test_motor_chip_addsub4_suma_basica() {
+    let (datos, mut mem) = cargar_motor("addsub4.chp");
+    let mut entradas = vec![false; datos.pines_entrada.len()];
+    for (nombre, valor) in [
+        ("A0", false),
+        ("A1", true),
+        ("A2", false),
+        ("A3", false),
+        ("B0", true),
+        ("B1", false),
+        ("B2", true),
+        ("B3", false),
+        ("CIN", false),
+        ("SUB", false),
+    ] {
+        poner_pin_por_nombre(&datos, &mut entradas, nombre, valor);
+    }
+    let salidas = eval_motor(&datos, &mut mem, &entradas);
+    assert_eq!(leer_pin_salida(&datos, &salidas, "S0"), true);
+    assert_eq!(leer_pin_salida(&datos, &salidas, "S1"), true);
+    assert_eq!(leer_pin_salida(&datos, &salidas, "S2"), true);
+    assert_eq!(leer_pin_salida(&datos, &salidas, "S3"), false);
+    assert_eq!(leer_pin_salida(&datos, &salidas, "COUT"), false);
+}
+
+#[test]
+fn test_motor_chip_alumux8_logica_and() {
+    let (datos, mut mem) = cargar_motor("alumux8.chp");
+    let mut entradas = vec![false; datos.pines_entrada.len()];
+    poner_byte_msb(&datos, &mut entradas, "A", 0b1010_1100);
+    poner_byte_msb(&datos, &mut entradas, "B", 0b1100_1010);
+    poner_pin_por_nombre(&datos, &mut entradas, "SEL_LOGIC", true);
+    poner_pin_por_nombre(&datos, &mut entradas, "SEL_ROT", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "LEFT", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "IN_R", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "IN_L", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "OP0", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "OP1", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "OP2", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "CIN_F", false);
+
+    let salidas = eval_motor(&datos, &mut mem, &entradas);
+    assert_eq!(leer_byte_salida(&datos, &salidas, "Q"), 0x88);
+}
+
+#[test]
+fn test_motor_chip_alumux8_suma() {
+    let (datos, mut mem) = cargar_motor("alumux8.chp");
+    let mut entradas = vec![false; datos.pines_entrada.len()];
+    poner_byte_msb(&datos, &mut entradas, "A", 0x12);
+    poner_byte_msb(&datos, &mut entradas, "B", 0x05);
+    poner_pin_por_nombre(&datos, &mut entradas, "SEL_LOGIC", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "SEL_ROT", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "LEFT", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "IN_R", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "IN_L", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "OP0", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "OP1", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "OP2", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "CIN_F", false);
+
+    let salidas = eval_motor(&datos, &mut mem, &entradas);
+    assert_eq!(leer_byte_salida(&datos, &salidas, "Q"), 0x17);
 }

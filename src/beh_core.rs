@@ -197,7 +197,22 @@ pub fn cargar_beh_auto(
     salidas_fallback: &[String],
 ) -> Result<ChipBeh, String> {
     let ruta = ruta_beh(carpeta, nombre);
-    let codigo = fs::read_to_string(&ruta).map_err(|e| {
+    cargar_beh_auto_desde_ruta(
+        &ruta,
+        nombre,
+        entradas_fallback,
+        salidas_fallback,
+    )
+}
+
+/// Carga un `.beh` desde una ruta exacta y deduce sus puertos de la cabecera.
+pub fn cargar_beh_auto_desde_ruta(
+    ruta: &Path,
+    nombre: &str,
+    entradas_fallback: &[String],
+    salidas_fallback: &[String],
+) -> Result<ChipBeh, String> {
+    let codigo = fs::read_to_string(ruta).map_err(|e| {
         format!("Error leyendo {:?}: {}", ruta, e)
     })?;
 
@@ -236,4 +251,40 @@ pub fn evaluar_chip_beh_bits(
         &mapa,
         &chip.salidas,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cargar_beh_auto_desde_ruta_usa_el_archivo_indicado() {
+        let marca = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("reloj del sistema valido")
+            .as_nanos();
+        let carpeta = std::env::temp_dir().join(format!(
+            "simulador_beh_ruta_{}_{}",
+            std::process::id(),
+            marca,
+        ));
+        fs::create_dir(&carpeta)
+            .expect("crear carpeta temporal de prueba");
+        let ruta = carpeta.join("ChipEspecial.beh");
+        fs::write(&ruta, "in A\nout Y\nY = A;\n")
+            .expect("escribir archivo BEH de prueba");
+
+        let chip = cargar_beh_auto_desde_ruta(
+            &ruta,
+            "ChipEspecial",
+            &[],
+            &[],
+        )
+        .expect("cargar archivo BEH desde la ruta exacta");
+
+        assert_eq!(chip.entradas, vec!["A"]);
+        assert_eq!(chip.salidas, vec!["Y"]);
+        assert_eq!(chip.codigo, "in A\nout Y\nY = A;\n");
+        let _ = fs::remove_dir_all(&carpeta);
+    }
 }
