@@ -5,3 +5,6 @@
 pub mod formato_chp;
 pub mod motor_chip;
 pub mod simulador;
+pub mod beh_core;
+pub mod beh_eval;
+mod beh_ui;
