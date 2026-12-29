@@ -237,11 +237,44 @@ fn copiar_matriz_bool(
 // Bloque 6:
 // Ejecuta un paso discreto de simulación sobre un chip y sus sub-chips anidados.
 // ==========================================
-pub fn simular_red_chip(
+static ERRORES_BEH_REPORTADOS: OnceLock<
+    Mutex<std::collections::HashSet<u64>>,
+> = OnceLock::new();
+
+fn registrar_errores_beh_una_vez(
+    nombre_chip: &str,
+    errores: &[String],
+) {
+    if errores.is_empty() {
+        return;
+    }
+    let mut hasher =
+        std::collections::hash_map::DefaultHasher::new();
+    nombre_chip.hash(&mut hasher);
+    for e in errores {
+        e.hash(&mut hasher);
+    }
+    let firma = hasher.finish();
+
+    let set = ERRORES_BEH_REPORTADOS
+        .get_or_init(|| Mutex::new(std::collections::HashSet::new()));
+    if let Ok(mut guard) = set.lock() {
+        if guard.insert(firma) {
+            eprintln!(
+                "[BEH ERROR {}] {}",
+                nombre_chip,
+                errores.join(" | ")
+            );
+        }
+    }
+}
+
+/// Ejecuta un paso discreto devolviendo `(salidas, errores_beh)`
+pub fn simular_red_chip_con_errores(
     datos: &DatosChip,
     memoria: &mut EstadoRedChip,
     entradas_ext: &[bool],
-) -> Vec<bool> {
+) -> (Vec<bool>, Vec<String>) {
     if let Some(codigo_beh) = &datos.codigo_beh {
         let mut mapa_in = HashMap::with_capacity(
             datos.nombres_entrada.len(),
@@ -261,6 +294,8 @@ pub fn simular_red_chip(
             &datos.nombres_salida,
         );
 
+        registrar_errores_beh_una_vez(&datos.nombre, &res.errores);
+
         let mut salidas_finales = Vec::with_capacity(
             datos.nombres_salida.len(),
         );
@@ -268,9 +303,31 @@ pub fn simular_red_chip(
             let v = res.salidas.get(nom_out).copied().unwrap_or(0) != 0;
             salidas_finales.push(v);
         }
-        return salidas_finales;
+        return (salidas_finales, res.errores);
     }
 
+    (simular_red_chip_interna(datos, memoria, entradas_ext), Vec::new())
+}
+
+pub fn simular_red_chip(
+    datos: &DatosChip,
+    memoria: &mut EstadoRedChip,
+    entradas_ext: &[bool],
+) -> Vec<bool> {
+    let (salidas, _) = simular_red_chip_con_errores(
+        datos,
+        memoria,
+        entradas_ext,
+    );
+    salidas
+}
+
+fn simular_red_chip_interna(
+    datos: &DatosChip,
+    memoria: &mut EstadoRedChip,
+    entradas_ext: &[bool],
+) -> Vec<bool> {
+    // Mueve aquí el cuerpo actual de `simular_red_chip` a partir de `let n_nodos = datos.nodos.len();`
     let n_nodos = datos.nodos.len();
     if memoria.salidas_nodos.len() != n_nodos {
         *memoria = EstadoRedChip::nuevo_desde_datos(datos);

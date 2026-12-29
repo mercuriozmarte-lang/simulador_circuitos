@@ -239,6 +239,11 @@ pub struct InstanciaChip {
     pub memoria: EstadoRedChip,
 }
 
+#[derive(Component, Clone, Default, Debug)]
+pub struct EstadoErrorBeh {
+    pub errores: Vec<String>,
+}
+
 #[derive(Component, Clone, Default)]
 pub struct EtiquetaNodo(pub String);
 

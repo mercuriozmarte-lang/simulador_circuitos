@@ -219,7 +219,7 @@ pub fn cerrar_editor_conductual(
 // BLOQUE 3: Validacion basica y guardado desde el modal
 // =========================================================================
 
-/// Comprueba sintaxis minima del bloque comb y guarda el .beh
+/// Comprueba sintaxis, señales y sentencias del bloque comb antes de guardar el .beh
 pub fn guardar_desde_modal(
     modal: &mut EstadoModalBeh,
     carpeta: &Path,
@@ -253,6 +253,17 @@ pub fn guardar_desde_modal(
         &chip.codigo,
     ) {
         modal.mensaje_estado = err;
+        modal.es_error = true;
+        return false;
+    }
+
+    let errores_comb = beh_eval::validar_comb(
+        &chip.codigo,
+        &chip.entradas,
+        &chip.salidas,
+    );
+    if !errores_comb.is_empty() {
+        modal.mensaje_estado = errores_comb.join(" | ");
         modal.es_error = true;
         return false;
     }

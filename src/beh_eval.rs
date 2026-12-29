@@ -253,6 +253,38 @@ pub fn evaluar_comb(
     ResultadoEval { salidas, errores }
 }
 
+/// Valida `comb { ... }` comprobando sintaxis, señales y cobertura total de salidas
+pub fn validar_comb(
+    codigo: &str,
+    entradas_validas: &[String],
+    salidas_validas: &[String],
+) -> Vec<String> {
+    let mut vars_prueba: HashMap<String, u8> = HashMap::new();
+    for nom in entradas_validas {
+        vars_prueba.insert(nom.clone(), 0);
+    }
+
+    let res = evaluar_comb(codigo, &vars_prueba, salidas_validas);
+    let mut errores = res.errores;
+
+    if salidas_validas.is_empty() {
+        errores.push(
+            "No hay salidas declaradas para validar el bloque comb".to_string(),
+        );
+    } else {
+        for nom_out in salidas_validas {
+            if !res.salidas.contains_key(nom_out) {
+                errores.push(format!(
+                    "Salida sin asignar en comb: {}",
+                    nom_out
+                ));
+            }
+        }
+    }
+
+    errores
+}
+
 // =========================================================================
 // BLOQUE 5: Ayuda grafica para marco interior de chip conductual
 // =========================================================================

@@ -8,6 +8,8 @@ use crate::componentes::*;
 use crate::configuracion::ConfigApp;
 use crate::motor_chip::simular_red_chip;
 pub use crate::motor_chip::precompilar_chip;
+use crate::motor_chip::simular_red_chip_con_errores;
+
 
 pub fn actualizar_relojes(
     time: Res<Time>,
@@ -232,7 +234,12 @@ pub fn propagar_cables(
 // ==========================================
 pub fn evaluar_puertas(
     mut q_puertas: Query<
-        (Entity, &NodoLogico, Option<&mut InstanciaChip>),
+        (
+            Entity,
+            &NodoLogico,
+            Option<&mut InstanciaChip>,
+            Option<&mut EstadoErrorBeh>,
+        ),
         With<NodoLogico>,
     >,
     q_sondas_debug: Query<(&SondaDebug, &Children)>,
@@ -275,7 +282,7 @@ pub fn evaluar_puertas(
     let mut leds: Vec<Entity> = Vec::with_capacity(4);
     let mut segmentos: Vec<Entity> = Vec::with_capacity(8);
 
-    for (entidad_puerta, puerta, opt_chip) in
+    for (entidad_puerta, puerta, opt_chip, opt_err_beh) in
         q_puertas.iter_mut()
     {
         let Ok(hijos) = q_children.get(entidad_puerta) else {
@@ -329,11 +336,16 @@ pub fn evaluar_puertas(
                     ref mut memoria,
                 } = *chip;
 
-                let resultados_chip = simular_red_chip(
-                    datos,
-                    memoria,
-                    &entradas_ordenadas,
-                );
+                let (resultados_chip, errores_beh) =
+                    simular_red_chip_con_errores(
+                        datos,
+                        memoria,
+                        &entradas_ordenadas,
+                    );
+
+                if let Some(mut estado_err) = opt_err_beh {
+                    estado_err.errores = errores_beh;
+                }
 
                 for id_salida in salidas.iter().copied() {
                     let idx_out = q_pines_out

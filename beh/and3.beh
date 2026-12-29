@@ -1,0 +1,6 @@
+# Chip conductual de prueba (3 entradas, 1 salida)
+in A, B, C
+out Y
+comb {
+    Y = A & B & C;
+}
