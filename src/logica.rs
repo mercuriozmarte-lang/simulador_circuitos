@@ -6,7 +6,6 @@ use std::collections::HashMap;
 use bevy::prelude::*;
 use crate::componentes::*;
 use crate::configuracion::ConfigApp;
-use crate::motor_chip::simular_red_chip;
 pub use crate::motor_chip::precompilar_chip;
 use crate::motor_chip::simular_red_chip_con_errores;
 
@@ -718,6 +717,27 @@ pub fn actualizar_visuales_conectores(
                 } else {
                     *vis_hueco = Visibility::Inherited;
                 }
+            }
+        }
+    }
+}
+
+pub fn actualizar_indicadores_error_beh(
+    q_chips: Query<(&EstadoErrorBeh, &Children), With<InstanciaChip>>,
+    mut q_indicadores: Query<
+        &mut Visibility,
+        With<IndicadorErrorBeh>,
+    >,
+) {
+    for (estado, hijos) in q_chips.iter() {
+        let visibilidad = if estado.errores.is_empty() {
+            Visibility::Hidden
+        } else {
+            Visibility::Visible
+        };
+        for hijo in hijos.iter() {
+            if let Ok(mut vis) = q_indicadores.get_mut(hijo) {
+                *vis = visibilidad;
             }
         }
     }

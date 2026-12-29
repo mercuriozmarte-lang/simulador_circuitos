@@ -244,6 +244,9 @@ pub struct EstadoErrorBeh {
     pub errores: Vec<String>,
 }
 
+#[derive(Component)]
+pub struct IndicadorErrorBeh;
+
 #[derive(Component, Clone, Default)]
 pub struct EtiquetaNodo(pub String);
 

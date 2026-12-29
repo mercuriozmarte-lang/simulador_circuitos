@@ -1953,6 +1953,7 @@ pub fn crear_chip_personalizado(
                 datos: datos.clone(),
                 memoria: memoria_inicial,
             },
+            EstadoErrorBeh::default(),
         ))
         .with_children(|padre| {
             if dibujar_marco_amarillo {
@@ -2029,6 +2030,24 @@ pub fn crear_chip_personalizado(
                 TextColor(Color::WHITE),
                 Transform::from_xyz(0.0, 6.0, 0.2),
             ));
+
+            if datos.codigo_beh.is_some() {
+                padre.spawn((
+                    Text2d::new("! BEH"),
+                    TextFont {
+                        font_size: bevy::text::FontSize::Px(11.0),
+                        ..default()
+                    },
+                    TextColor(Color::srgb(1.0, 0.2, 0.15)),
+                    Transform::from_xyz(
+                        0.0,
+                        mitad_h - 12.0,
+                        0.2,
+                    ),
+                    Visibility::Hidden,
+                    IndicadorErrorBeh,
+                ));
+            }
 
             padre
                 .spawn((

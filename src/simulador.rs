@@ -3,7 +3,7 @@
 // Bloque 1: Importaciones y Estructuras del Circuito
 // ==========================================
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use crate::formato_chp::{
     ancho_bus,
     buscar_fichero_chip,
@@ -49,14 +49,25 @@ impl Circuito {
                 )
             })?;
 
-        Self::cargar_desde_str(&contenido, carpeta)
+        let mut rutas_activas = vec![
+            fs::canonicalize(ruta).unwrap_or_else(|_| ruta.to_path_buf()),
+        ];
+        Self::cargar_interno(&contenido, carpeta, &mut rutas_activas)
     }
 
     pub fn cargar_desde_str(
         contenido: &str,
         carpeta: &Path,
     ) -> Result<Self, String> {
-        let chp = parsear_chp_desde_str(contenido);
+        Self::cargar_interno(contenido, carpeta, &mut Vec::new())
+    }
+
+    fn cargar_interno(
+        contenido: &str,
+        carpeta: &Path,
+        rutas_activas: &mut Vec<PathBuf>,
+    ) -> Result<Self, String> {
+        let chp = parsear_chp_desde_str(contenido)?;
         let mut nodos = Vec::with_capacity(chp.nodos.len());
 
         for n in chp.nodos {
@@ -66,7 +77,35 @@ impl Circuito {
                 {
                     let r_sub =
                         buscar_fichero_chip(carpeta, nom)?;
-                    let sub = Circuito::cargar(&r_sub)?;
+                    let identidad = fs::canonicalize(&r_sub)
+                        .unwrap_or_else(|_| r_sub.clone());
+                    if let Some(inicio_ciclo) = rutas_activas
+                        .iter()
+                        .position(|ruta| ruta == &identidad)
+                    {
+                        let mut ciclo: Vec<String> = rutas_activas
+                            [inicio_ciclo..]
+                            .iter()
+                            .map(|ruta| ruta.display().to_string())
+                            .collect();
+                        ciclo.push(identidad.display().to_string());
+                        return Err(format!(
+                            "Ciclo de sub-chips detectado: {}",
+                            ciclo.join(" -> "),
+                        ));
+                    }
+                    let contenido_sub = fs::read_to_string(&r_sub)
+                        .map_err(|e| {
+                            format!("Error leyendo {:?}: {}", r_sub, e)
+                        })?;
+                    rutas_activas.push(identidad);
+                    let resultado_sub = Self::cargar_interno(
+                        &contenido_sub,
+                        carpeta,
+                        rutas_activas,
+                    );
+                    rutas_activas.pop();
+                    let sub = resultado_sub?;
                     let n_out = sub.pines_out.len().max(1);
                     (Some(Box::new(sub)), n_out)
                 } else if n.cod_tipo.starts_with("BUS:") {
@@ -299,6 +338,21 @@ fn leer_pin(
 mod tests {
     use super::*;
 
+    fn carpeta_temporal() -> PathBuf {
+        let marca = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("reloj del sistema valido")
+            .as_nanos();
+        let carpeta = std::env::temp_dir().join(format!(
+            "simulador_recursion_chip_{}_{}",
+            std::process::id(),
+            marca,
+        ));
+        fs::create_dir(&carpeta)
+            .expect("crear carpeta temporal de prueba");
+        carpeta
+    }
+
     fn circuito_puerta_n(cod_tipo: &str, n: usize) -> Circuito {
         let mut chp = String::new();
         for p in 0..n {
@@ -355,5 +409,23 @@ mod tests {
             assert_eq!(and4.evaluar(&ent), vec![v == 15]);
             assert_eq!(or4.evaluar(&ent), vec![v != 0]);
         }
+    }
+
+    #[test]
+    fn rechaza_ciclo_entre_subchips_al_simular() {
+        let carpeta = carpeta_temporal();
+        let ruta_a = carpeta.join("a.chp");
+        fs::write(&ruta_a, "NODO|CHIP:b|0|0|0|1|LIBRE|\n")
+            .expect("escribir chip A de prueba");
+        fs::write(
+            carpeta.join("b.chp"),
+            "NODO|CHIP:a|0|0|0|1|LIBRE|\n",
+        )
+        .expect("escribir chip B de prueba");
+
+        let resultado = Circuito::cargar(&ruta_a);
+        let _ = fs::remove_dir_all(&carpeta);
+
+        assert!(matches!(resultado, Err(ref error) if error.contains("Ciclo de sub-chips")));
     }
 }

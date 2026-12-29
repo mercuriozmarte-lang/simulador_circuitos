@@ -13,12 +13,17 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="eae09a13-8824-4d7a-8b01-1f28d20042be" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/beh_eval.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/beh_eval.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/beh_ui.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/beh_ui.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/github_keygen" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/archivo.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/archivo.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/componentes.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/componentes.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/constructores.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/constructores.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/formato_chp.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/formato_chp.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/logica.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/logica.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/motor_chip.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/motor_chip.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/simulador.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/simulador.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/vhdl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/vhdl.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -41,23 +46,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0279700625504642" />
-      <entry key="MS500" value="1.5464480453835023" />
-      <entry key="S2" value="2.7731117371810443" />
-      <entry key="S5" value="4.305391862708557" />
-      <entry key="S10" value="5.368441170781187" />
-      <entry key="S30" value="6.374897692142576" />
-      <entry key="S60" value="6.678294482109334" />
-      <entry key="M2" value="6.982144744849016" />
-      <entry key="M5" value="8.66979118898312" />
-      <entry key="M10" value="10.919817796087573" />
-      <entry key="M15" value="12.179217050396614" />
-      <entry key="M30" value="13.897604410925974" />
-      <entry key="H1" value="16.573337467693378" />
-      <entry key="H2" value="30.904425099908835" />
-      <entry key="H4" value="71.78821348379905" />
-      <entry key="D1" value="230.3018242535209" />
-      <entry key="W1" value="298.264613709325" />
+      <entry key="MS100" value="1.001161446299459" />
+      <entry key="MS500" value="1.3012518859955517" />
+      <entry key="S2" value="2.6159139026082423" />
+      <entry key="S5" value="5.2997440098268465" />
+      <entry key="S10" value="9.107099552090236" />
+      <entry key="S30" value="18.16523281406639" />
+      <entry key="S60" value="25.19900852285" />
+      <entry key="M2" value="31.972273474149187" />
+      <entry key="M5" value="38.87977522863744" />
+      <entry key="M10" value="43.5099962486582" />
+      <entry key="M15" value="46.51761770352904" />
+      <entry key="M30" value="51.632722515091416" />
+      <entry key="H1" value="56.83850156582068" />
+      <entry key="H2" value="71.4805915952972" />
+      <entry key="H4" value="111.68443175152522" />
+      <entry key="D1" value="272.5508511137243" />
+      <entry key="W1" value="342.75416368472065" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -79,23 +84,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9792833494731089" />
-      <entry key="MS500" value="1.5316702654487333" />
-      <entry key="S2" value="2.7668335019344026" />
-      <entry key="S5" value="4.301577516809604" />
-      <entry key="S10" value="5.366082111052913" />
-      <entry key="S30" value="6.373969158132965" />
-      <entry key="S60" value="6.677808795281195" />
-      <entry key="M2" value="6.981890130380349" />
-      <entry key="M5" value="8.669660710035707" />
-      <entry key="M10" value="10.919733265544547" />
-      <entry key="M15" value="12.179153475737822" />
-      <entry key="M30" value="13.897567442548658" />
-      <entry key="H1" value="16.573309828771624" />
-      <entry key="H2" value="30.904378229261635" />
-      <entry key="H4" value="71.78814716980303" />
-      <entry key="D1" value="230.30179147933376" />
-      <entry key="W1" value="298.2646078893469" />
+      <entry key="MS100" value="0.9737768305870285" />
+      <entry key="MS500" value="1.2936411309955085" />
+      <entry key="S2" value="2.6115994950357244" />
+      <entry key="S5" value="5.295637329015664" />
+      <entry key="S10" value="9.10330374439113" />
+      <entry key="S30" value="18.162617669625373" />
+      <entry key="S60" value="25.197179917533305" />
+      <entry key="M2" value="31.971107518286743" />
+      <entry key="M5" value="38.87920583404347" />
+      <entry key="M10" value="43.50967645663925" />
+      <entry key="M15" value="46.517388953642815" />
+      <entry key="M30" value="51.63259453363505" />
+      <entry key="H1" value="56.838426496337476" />
+      <entry key="H2" value="71.48052362318398" />
+      <entry key="H4" value="111.68435629007314" />
+      <entry key="D1" value="272.5508164342283" />
+      <entry key="W1" value="342.75415754688026" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{

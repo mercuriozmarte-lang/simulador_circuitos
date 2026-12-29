@@ -770,6 +770,20 @@ fn leer_datos_chip_desde_beh(
     )
         .ok()?;
 
+    let errores = simulador_circuitos::beh_eval::validar_comb(
+        &chip_beh.codigo,
+        &chip_beh.entradas,
+        &chip_beh.salidas,
+    );
+    if !errores.is_empty() {
+        eprintln!(
+            "[BEH ERROR {}] {}",
+            nom_chip,
+            errores.join(" | "),
+        );
+        return None;
+    }
+
     let num_in = chip_beh.entradas.len();
     let num_out = chip_beh.salidas.len();
     Some(DatosChip {

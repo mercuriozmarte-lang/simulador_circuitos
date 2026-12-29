@@ -4,7 +4,7 @@
 // ==========================================
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use bevy::prelude::*;
 use crate::formato_chp::{
     ancho_bus,
@@ -61,7 +61,26 @@ fn generar_vhdl_recursivo(
     generados: &mut HashSet<String>,
     infos: &mut HashMap<String, InfoChipVhdl>,
     salida: &mut String,
+    rutas_activas: &mut Vec<PathBuf>,
 ) -> Result<InfoChipVhdl, String> {
+    let identidad = fs::canonicalize(ruta_chp)
+        .unwrap_or_else(|_| ruta_chp.to_path_buf());
+    if let Some(inicio_ciclo) = rutas_activas
+        .iter()
+        .position(|ruta| ruta == &identidad)
+    {
+        let mut ciclo: Vec<String> = rutas_activas[inicio_ciclo..]
+            .iter()
+            .map(|ruta| ruta.display().to_string())
+            .collect();
+        ciclo.push(identidad.display().to_string());
+        return Err(format!(
+            "Ciclo de sub-chips detectado al exportar VHDL: {}",
+            ciclo.join(" -> "),
+        ));
+    }
+    rutas_activas.push(identidad);
+
     let carpeta = ruta_chp
         .parent()
         .unwrap_or_else(|| Path::new("chips"));
@@ -71,19 +90,23 @@ fn generar_vhdl_recursivo(
         .and_then(|s| s.to_str())
         .unwrap_or("desconocido");
 
-    let contenido = fs::read_to_string(ruta_chp)
-        .map_err(|e| {
+    let resultado = (|| {
+        let contenido = fs::read_to_string(ruta_chp).map_err(|e| {
             format!("Error leyendo {:?}: {}", ruta_chp, e)
         })?;
 
-    generar_vhdl_desde_contenido(
-        nombre_base,
-        carpeta,
-        &contenido,
-        generados,
-        infos,
-        salida,
-    )
+        generar_vhdl_desde_contenido(
+            nombre_base,
+            carpeta,
+            &contenido,
+            generados,
+            infos,
+            salida,
+            rutas_activas,
+        )
+    })();
+    rutas_activas.pop();
+    resultado
 }
 
 fn generar_vhdl_desde_contenido(
@@ -93,6 +116,7 @@ fn generar_vhdl_desde_contenido(
     generados: &mut HashSet<String>,
     infos: &mut HashMap<String, InfoChipVhdl>,
     salida: &mut String,
+    rutas_activas: &mut Vec<PathBuf>,
 ) -> Result<InfoChipVhdl, String> {
     let nombre_entidad =
         sanitizar_entidad_vhdl(nombre_base);
@@ -105,7 +129,7 @@ fn generar_vhdl_desde_contenido(
         });
     }
 
-    let chp = parsear_chp_desde_str(contenido);
+    let chp = parsear_chp_desde_str(contenido)?;
     let nodos = chp.nodos;
     let cables = chp.cables;
     let cables_bus = chp.cables_bus;
@@ -124,6 +148,7 @@ fn generar_vhdl_desde_contenido(
                 generados,
                 infos,
                 salida,
+                rutas_activas,
             )?;
             info_subchips.insert(idx, info_sub);
         }
@@ -469,6 +494,7 @@ pub fn exportar_chip_a_vhdl(
     let mut generados = HashSet::new();
     let mut infos = HashMap::new();
     let mut vhdl = String::new();
+    let mut rutas_activas = Vec::new();
     vhdl.push_str(
         "-- Generado automaticamente desde el simulador\n\n",
     );
@@ -478,6 +504,7 @@ pub fn exportar_chip_a_vhdl(
         &mut generados,
         &mut infos,
         &mut vhdl,
+        &mut rutas_activas,
     )?;
 
     fs::create_dir_all("vhdl").map_err(|e| {
@@ -516,41 +543,60 @@ pub fn gestionar_exportacion_vhdl(
         return;
     };
 
-    let mut encontrado = false;
-    for entrada in entradas_dir.flatten() {
-        let ruta = entrada.path();
-        let nombre = ruta
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("");
+    let mut rutas_chp: Vec<PathBuf> = entradas_dir
+        .flatten()
+        .map(|entrada| entrada.path())
+        .filter(|ruta| {
+            ruta.is_file()
+                && ruta
+                    .extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("chp"))
+        })
+        .collect();
+    rutas_chp.sort();
 
-        if nombre.eq_ignore_ascii_case("and3.chp") {
-            encontrado = true;
-            match exportar_chip_a_vhdl(&ruta) {
-                Ok(fichero) => {
-                    println!(
-                        "VHDL generado correctamente: {}",
-                        fichero
-                    );
-                }
-                Err(err) => {
-                    println!(
-                        "Error exportando VHDL: {}",
-                        err
-                    );
-                }
-            }
-        }
+    if rutas_chp.is_empty() {
+        println!("No se encontraron archivos .chp en chips/");
+        return;
     }
 
-    if !encontrado {
-        println!("No se encontro and3.chp en chips/");
+    for ruta in rutas_chp {
+        match exportar_chip_a_vhdl(&ruta) {
+            Ok(fichero) => {
+                println!(
+                    "VHDL generado correctamente: {}",
+                    fichero
+                );
+            }
+            Err(err) => {
+                println!(
+                    "Error exportando VHDL: {}",
+                    err
+                );
+            }
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn carpeta_temporal() -> PathBuf {
+        let marca = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("reloj del sistema valido")
+            .as_nanos();
+        let carpeta = std::env::temp_dir().join(format!(
+            "simulador_vhdl_ciclo_{}_{}",
+            std::process::id(),
+            marca,
+        ));
+        fs::create_dir(&carpeta)
+            .expect("crear carpeta temporal de prueba");
+        carpeta
+    }
 
     fn generar_vhdl_puerta_n(cod_tipo: &str, n: usize) -> String {
         let mut chp = String::new();
@@ -582,6 +628,7 @@ mod tests {
         let mut generados = HashSet::new();
         let mut infos = HashMap::new();
         let mut salida = String::new();
+        let mut rutas_activas = Vec::new();
         generar_vhdl_desde_contenido(
             &format!("pba_{}", cod_tipo),
             Path::new("chips"),
@@ -589,6 +636,7 @@ mod tests {
             &mut generados,
             &mut infos,
             &mut salida,
+            &mut rutas_activas,
         )
         .expect("vhdl valido");
         salida
@@ -607,5 +655,29 @@ mod tests {
 
         let v_or4 = generar_vhdl_puerta_n("OR4", 4);
         assert!(v_or4.contains("n_4 <= n_0 or n_1 or n_2 or n_3;"));
+    }
+
+    #[test]
+    fn rechaza_ciclo_entre_subchips_al_exportar() {
+        let carpeta = carpeta_temporal();
+        let ruta_a = carpeta.join("a.chp");
+        fs::write(&ruta_a, "NODO|CHIP:b|0|0|0|1|LIBRE|\n")
+            .expect("escribir chip A de prueba");
+        fs::write(
+            carpeta.join("b.chp"),
+            "NODO|CHIP:a|0|0|0|1|LIBRE|\n",
+        )
+        .expect("escribir chip B de prueba");
+
+        let resultado = generar_vhdl_recursivo(
+            &ruta_a,
+            &mut HashSet::new(),
+            &mut HashMap::new(),
+            &mut String::new(),
+            &mut Vec::new(),
+        );
+        let _ = fs::remove_dir_all(&carpeta);
+
+        assert!(matches!(resultado, Err(ref error) if error.contains("Ciclo de sub-chips")));
     }
 }

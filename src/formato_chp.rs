@@ -153,62 +153,137 @@ pub fn buscar_fichero_chip(
 // Fichero: src/formato_chp.rs
 // Bloque 4
 // Parsea el contenido textual de un `.chp` en listas de nodos, cables, buses y pines ordenados.
-pub fn parsear_chp_desde_str(contenido: &str) -> CircuitoChp {
+pub fn parsear_chp_desde_str(
+    contenido: &str,
+) -> Result<CircuitoChp, String> {
     let mut nodos = Vec::new();
     let mut cables = Vec::new();
     let mut cables_bus = Vec::new();
 
-    for linea in contenido.lines() {
+    for (num_linea, linea) in contenido.lines().enumerate() {
         let partes: Vec<&str> = linea.split('|').collect();
-        if partes.is_empty() {
-            continue;
+        match partes.first().copied() {
+            Some("NODO") => {
+                if partes.len() < 6 {
+                    return Err(format!(
+                        "NODO malformado en linea {}",
+                        num_linea + 1,
+                    ));
+                }
+                let x: f32 = partes[2].trim().parse().map_err(|_| {
+                    format!("Coordenada x invalida en linea {}", num_linea + 1)
+                })?;
+                let y: f32 = partes[3].trim().parse().map_err(|_| {
+                    format!("Coordenada y invalida en linea {}", num_linea + 1)
+                })?;
+                if !x.is_finite() || !y.is_finite() {
+                    return Err(format!(
+                        "Coordenadas no finitas en linea {}",
+                        num_linea + 1,
+                    ));
+                }
+                let rol = if partes.len() >= 7 {
+                    partes[6].trim().to_string()
+                } else {
+                    String::new()
+                };
+                let etiqueta = if partes.len() >= 8 {
+                    partes[7].trim().to_string()
+                } else {
+                    String::new()
+                };
+                nodos.push(NodoChp {
+                    cod_tipo: partes[1].to_string(),
+                    x,
+                    y,
+                    rol,
+                    etiqueta,
+                });
+            }
+            Some("CABLE") => {
+                if partes.len() < 4 {
+                    return Err(format!(
+                        "CABLE malformado en linea {}",
+                        num_linea + 1,
+                    ));
+                }
+                let parsear_indice = |indice: usize, campo: &str| {
+                    partes[indice].trim().parse::<usize>().map_err(|_| {
+                        format!(
+                            "{} invalido en CABLE, linea {}",
+                            campo,
+                            num_linea + 1,
+                        )
+                    })
+                };
+                let orig = parsear_indice(1, "origen")?;
+                let dest = parsear_indice(2, "destino")?;
+                let pin_in = parsear_indice(3, "pin de entrada")?;
+                let pin_out = if partes.len() >= 6
+                    && !partes[5].trim().is_empty()
+                {
+                    parsear_indice(5, "pin de salida")?
+                } else {
+                    0
+                };
+                cables.push(CableChp {
+                    orig,
+                    dest,
+                    pin_in,
+                    pin_out,
+                });
+            }
+            Some("CABLE_BUS") => {
+                if partes.len() < 3 {
+                    return Err(format!(
+                        "CABLE_BUS malformado en linea {}",
+                        num_linea + 1,
+                    ));
+                }
+                let parsear_indice = |indice: usize, campo: &str| {
+                    partes[indice].trim().parse::<usize>().map_err(|_| {
+                        format!(
+                            "{} invalido en CABLE_BUS, linea {}",
+                            campo,
+                            num_linea + 1,
+                        )
+                    })
+                };
+                let a = parsear_indice(1, "extremo A")?;
+                let b = parsear_indice(2, "extremo B")?;
+                let ancho = if partes.len() >= 5 {
+                    parsear_indice(4, "ancho")?
+                } else {
+                    8
+                };
+                if ancho == 0 {
+                    return Err(format!(
+                        "Ancho cero en CABLE_BUS, linea {}",
+                        num_linea + 1,
+                    ));
+                }
+                cables_bus.push(CableBusChp { a, b, ancho });
+            }
+            _ => {}
         }
+    }
 
-        if partes[0] == "NODO" && partes.len() >= 6 {
-            let cod_tipo = partes[1].to_string();
-            let x: f32 = partes[2].parse().unwrap_or(0.0);
-            let y: f32 = partes[3].parse().unwrap_or(0.0);
-            let rol = if partes.len() >= 7 {
-                partes[6].trim().to_string()
-            } else {
-                String::new()
-            };
-            let etiqueta = if partes.len() >= 8 {
-                partes[7].trim().to_string()
-            } else {
-                String::new()
-            };
-            nodos.push(NodoChp {
-                cod_tipo,
-                x,
-                y,
-                rol,
-                etiqueta,
-            });
-        } else if partes[0] == "CABLE" && partes.len() >= 4 {
-            let orig: usize = partes[1].parse().unwrap_or(0);
-            let dest: usize = partes[2].parse().unwrap_or(0);
-            let pin_in: usize = partes[3].parse().unwrap_or(0);
-            let pin_out: usize = if partes.len() >= 6 {
-                partes[5].trim().parse().unwrap_or(0)
-            } else {
-                0
-            };
-            cables.push(CableChp {
-                orig,
-                dest,
-                pin_in,
-                pin_out,
-            });
-        } else if partes[0] == "CABLE_BUS" && partes.len() >= 3 {
-            let a: usize = partes[1].parse().unwrap_or(0);
-            let b: usize = partes[2].parse().unwrap_or(0);
-            let ancho: usize = if partes.len() >= 5 {
-                partes[4].trim().parse().unwrap_or(8)
-            } else {
-                8
-            };
-            cables_bus.push(CableBusChp { a, b, ancho });
+    for (indice, cable) in cables.iter().enumerate() {
+        if cable.orig >= nodos.len() || cable.dest >= nodos.len() {
+            return Err(format!(
+                "CABLE {} referencia un nodo fuera de rango (hay {} nodos)",
+                indice,
+                nodos.len(),
+            ));
+        }
+    }
+    for (indice, cable) in cables_bus.iter().enumerate() {
+        if cable.a >= nodos.len() || cable.b >= nodos.len() {
+            return Err(format!(
+                "CABLE_BUS {} referencia un nodo fuera de rango (hay {} nodos)",
+                indice,
+                nodos.len(),
+            ));
         }
     }
 
@@ -250,14 +325,15 @@ pub fn parsear_chp_desde_str(contenido: &str) -> CircuitoChp {
             .then_with(|| a.cmp(&b))
     });
 
-    CircuitoChp {
+    Ok(CircuitoChp {
         nodos,
         cables,
         cables_bus,
         pines_in,
         pines_out,
-    }
+    })
 }
+
 
 // Bloque 5:
 // ==========================================
@@ -323,7 +399,31 @@ pub fn cargar_datos_chip_desde_str(
     carpeta: &Path,
     estricto: bool,
 ) -> Result<DatosChip, String> {
-    let chp = parsear_chp_desde_str(contenido);
+    let mut rutas_activas = Vec::new();
+    if let Ok(ruta_raiz) = buscar_fichero_chip(carpeta, nombre_limpio) {
+        rutas_activas.push(identidad_ruta(&ruta_raiz));
+    }
+    cargar_datos_chip_desde_str_interno(
+        nombre_limpio,
+        contenido,
+        carpeta,
+        estricto,
+        &mut rutas_activas,
+    )
+}
+
+fn identidad_ruta(ruta: &Path) -> PathBuf {
+    fs::canonicalize(ruta).unwrap_or_else(|_| ruta.to_path_buf())
+}
+
+fn cargar_datos_chip_desde_str_interno(
+    nombre_limpio: &str,
+    contenido: &str,
+    carpeta: &Path,
+    estricto: bool,
+    rutas_activas: &mut Vec<PathBuf>,
+) -> Result<DatosChip, String> {
+    let chp = parsear_chp_desde_str(contenido)?;
 
     let mut nodos = Vec::with_capacity(chp.nodos.len());
     for n in &chp.nodos {
@@ -332,10 +432,40 @@ pub fn cargar_datos_chip_desde_str(
         {
             match buscar_fichero_chip(carpeta, nom_sub) {
                 Ok(ruta_sub) => {
-                    let sub = cargar_datos_chip(
-                        &ruta_sub,
+                    let identidad = identidad_ruta(&ruta_sub);
+                    if let Some(inicio_ciclo) = rutas_activas
+                        .iter()
+                        .position(|ruta| ruta == &identidad)
+                    {
+                        let mut ciclo: Vec<String> = rutas_activas
+                            [inicio_ciclo..]
+                            .iter()
+                            .map(|ruta| ruta.display().to_string())
+                            .collect();
+                        ciclo.push(identidad.display().to_string());
+                        return Err(format!(
+                            "Ciclo de sub-chips detectado: {}",
+                            ciclo.join(" -> "),
+                        ));
+                    }
+                    let contenido_sub = fs::read_to_string(&ruta_sub)
+                        .map_err(|e| {
+                            format!("Error leyendo {:?}: {}", ruta_sub, e)
+                        })?;
+                    let nombre_sub = ruta_sub
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or(nom_sub);
+                    rutas_activas.push(identidad);
+                    let resultado_sub = cargar_datos_chip_desde_str_interno(
+                        nombre_sub,
+                        &contenido_sub,
+                        carpeta,
                         estricto,
-                    )?;
+                        rutas_activas,
+                    );
+                    rutas_activas.pop();
+                    let sub = resultado_sub?;
                     Some(Box::new(sub))
                 }
                 Err(err) => {
@@ -407,11 +537,13 @@ pub fn cargar_datos_chip(
     let contenido = fs::read_to_string(ruta).map_err(|e| {
         format!("Error leyendo {:?}: {}", ruta, e)
     })?;
-    cargar_datos_chip_desde_str(
+    let mut rutas_activas = vec![identidad_ruta(ruta)];
+    cargar_datos_chip_desde_str_interno(
         nombre_limpio,
         &contenido,
         carpeta,
         estricto,
+        &mut rutas_activas,
     )
 }
 
@@ -432,5 +564,79 @@ pub fn datos_chip_desde_beh(
         pines_salida: (0..salidas.len()).collect(),
         nombres_salida: salidas.to_vec(),
         codigo_beh: Some(codigo.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn carpeta_temporal() -> PathBuf {
+        let marca = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("reloj del sistema valido")
+            .as_nanos();
+        let carpeta = std::env::temp_dir().join(format!(
+            "simulador_chp_ciclo_{}_{}",
+            std::process::id(),
+            marca,
+        ));
+        fs::create_dir(&carpeta)
+            .expect("crear carpeta temporal de prueba");
+        carpeta
+    }
+
+    #[test]
+    fn rechaza_indices_fuera_de_rango_en_cable_bus() {
+        let contenido = concat!(
+            "NODO|BUS:8:0:0|0|0|0|1|LIBRE|\n",
+            "NODO|BUS:8:0:0|0|0|0|1|LIBRE|\n",
+            "CABLE_BUS|0|2||8\n",
+        );
+
+        let resultado = cargar_datos_chip_desde_str(
+            "prueba",
+            contenido,
+            Path::new("chips"),
+            true,
+        );
+
+        assert!(resultado.is_err());
+    }
+
+    #[test]
+    fn rechaza_indices_malformados_en_cable() {
+        let contenido = concat!(
+            "NODO|INT|0|0|0|1|PIN_IN|A\n",
+            "NODO|LED|0|0|0|1|PIN_OUT|Y\n",
+            "CABLE|no-es-un-indice|1|0||0\n",
+        );
+
+        let resultado = cargar_datos_chip_desde_str(
+            "prueba",
+            contenido,
+            Path::new("chips"),
+            true,
+        );
+
+        assert!(resultado.is_err());
+    }
+
+    #[test]
+    fn rechaza_ciclo_entre_subchips() {
+        let carpeta = carpeta_temporal();
+        let ruta_a = carpeta.join("a.chp");
+        fs::write(&ruta_a, "NODO|CHIP:b|0|0|0|1|LIBRE|\n")
+            .expect("escribir chip A de prueba");
+        fs::write(
+            carpeta.join("b.chp"),
+            "NODO|CHIP:a|0|0|0|1|LIBRE|\n",
+        )
+        .expect("escribir chip B de prueba");
+
+        let resultado = cargar_datos_chip(&ruta_a, true);
+        let _ = fs::remove_dir_all(&carpeta);
+
+        assert!(matches!(resultado, Err(ref error) if error.contains("Ciclo de sub-chips")));
     }
 }

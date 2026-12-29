@@ -136,6 +136,11 @@ fn main() {
                 .chain()
                 .run_if(emulacion_encendida),
         )
+        .add_systems(
+            Update,
+            logica::actualizar_indicadores_error_beh
+                .after(evaluar_puertas),
+        )
         .add_systems(Update, muestrear_senales_ag)
         .add_systems(
             Update,
@@ -196,6 +201,21 @@ pub fn instanciar_chip_beh_pendiente(
         println!("[BEH] F5 sin chip_activo");
         return;
     };
+
+    let errores_beh = simulador_circuitos::beh_eval::validar_comb(
+        &chip.codigo,
+        &chip.entradas,
+        &chip.salidas,
+    );
+    if !errores_beh.is_empty() {
+        modal.mensaje_estado = format!(
+            "No se puede instanciar '{}': {}",
+            chip.nombre,
+            errores_beh.join(" | "),
+        );
+        modal.es_error = true;
+        return;
+    }
 
     println!(
         "[BEH] F5 recibido: nombre='{}' in={} out={}",
