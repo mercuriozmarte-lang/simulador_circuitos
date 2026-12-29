@@ -1851,7 +1851,25 @@ fn indice_pin_chip_por_nombre(
         .unwrap_or(indice_defecto)
 }
 
-// Instancia un chip personalizado con sus pines etiquetados y botón VER
+// Determina si el chip es conductual (sin red interna de puertas o con .beh)
+fn es_chip_comportamiento(
+    datos: &DatosChip,
+) -> bool {
+    let sin_red_puertas =
+        datos.nodos.is_empty()
+            && datos.cables.is_empty()
+            && datos.cables_bus.is_empty();
+    if sin_red_puertas {
+        return true;
+    }
+    let stem = datos.nombre.to_lowercase();
+    let ruta_beh = format!("beh/{}.beh", stem);
+    let ruta_chips_beh = format!("chips/{}.beh", stem);
+    std::path::Path::new(&ruta_beh).exists()
+        || std::path::Path::new(&ruta_chips_beh).exists()
+}
+
+// Instancia un chip personalizado con marco amarillo solo si es conductual
 pub fn crear_chip_personalizado(
     commands: &mut Commands,
     pos: Vec2,
@@ -1909,6 +1927,13 @@ pub fn crear_chip_personalizado(
     let memoria_inicial = EstadoRedChip::nuevo_desde_datos(
         &datos,
     );
+    let dibujar_marco_amarillo =
+        es_chip_comportamiento(&datos);
+
+    let grosor_marco = 3.5;
+    let color_marco = Color::srgb(0.98, 0.84, 0.14);
+    let mitad_w = ancho_caja / 2.0;
+    let mitad_h = alto_caja / 2.0;
 
     let entidad_chip = commands
         .spawn((
@@ -1930,6 +1955,71 @@ pub fn crear_chip_personalizado(
             },
         ))
         .with_children(|padre| {
+            if dibujar_marco_amarillo {
+                padre.spawn((
+                    Sprite {
+                        color: color_marco,
+                        custom_size: Some(Vec2::new(
+                            ancho_caja
+                                + grosor_marco * 2.0,
+                            grosor_marco,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        0.0,
+                        mitad_h + grosor_marco / 2.0,
+                        0.05,
+                    ),
+                ));
+                padre.spawn((
+                    Sprite {
+                        color: color_marco,
+                        custom_size: Some(Vec2::new(
+                            ancho_caja
+                                + grosor_marco * 2.0,
+                            grosor_marco,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        0.0,
+                        -mitad_h - grosor_marco / 2.0,
+                        0.05,
+                    ),
+                ));
+                padre.spawn((
+                    Sprite {
+                        color: color_marco,
+                        custom_size: Some(Vec2::new(
+                            grosor_marco,
+                            alto_caja,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        -mitad_w - grosor_marco / 2.0,
+                        0.0,
+                        0.05,
+                    ),
+                ));
+                padre.spawn((
+                    Sprite {
+                        color: color_marco,
+                        custom_size: Some(Vec2::new(
+                            grosor_marco,
+                            alto_caja,
+                        )),
+                        ..default()
+                    },
+                    Transform::from_xyz(
+                        mitad_w + grosor_marco / 2.0,
+                        0.0,
+                        0.05,
+                    ),
+                ));
+            }
+
             padre.spawn((
                 Text2d::new(nombre_titulo),
                 TextFont {

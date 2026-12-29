@@ -7,6 +7,7 @@ use std::path::Path;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::input::ButtonState;
 use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
 use crate::beh_core;
 use crate::beh_eval;
 
@@ -34,6 +35,12 @@ pub struct EstadoModalBeh {
     pub mensaje_estado: String,
     pub es_error: bool,
     pub pendiente_instanciar: bool,
+    pub pos_x: f32,
+    pub pos_y: f32,
+    pub ancho: f32,
+    pub arrastrando: bool,
+    pub offset_x: f32,
+    pub offset_y: f32,
 }
 
 impl EstadoModalBeh {
@@ -48,6 +55,12 @@ impl EstadoModalBeh {
             mensaje_estado: String::new(),
             es_error: false,
             pendiente_instanciar: false,
+            pos_x: 620.0,
+            pos_y: 70.0,
+            ancho: 460.0,
+            arrastrando: false,
+            offset_x: 0.0,
+            offset_y: 0.0,
         }
     }
 }
@@ -307,49 +320,135 @@ pub fn obtener_rects_marco(
 // BLOQUE 5: Sistema Bevy para mostrar/ocultar y editar el modal .beh
 // =========================================================================
 
-/// Sincroniza la ventana UI y la entrada de teclado con `EstadoModalBeh`
+/// Sincroniza la ventana UI, el arrastre y la entrada de teclado con `EstadoModalBeh`
 pub fn sincronizar_modal_beh_ui(
+    buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
+    q_windows: Query<&Window, With<PrimaryWindow>>,
     mut ev_teclado: MessageReader<KeyboardInput>,
     mut modal: ResMut<EstadoModalBeh>,
     mut commands: Commands,
-    q_modales: Query<Entity, With<ModalBehUi>>,
+    mut q_modales: Query<
+        (Entity, &mut Node),
+        With<ModalBehUi>,
+    >,
     mut q_textos: Query<
         &mut Text,
         With<TextoModalBeh>,
     >,
 ) {
     if !modal.visible {
+        modal.arrastrando = false;
         ev_teclado.clear();
-        for ent in q_modales.iter() {
+        for (ent, _) in q_modales.iter() {
             commands.entity(ent).despawn();
         }
         return;
     }
 
-    if keys.just_pressed(KeyCode::Escape) {
-        cerrar_editor_conductual(&mut modal);
-        for ent in q_modales.iter() {
-            commands.entity(ent).despawn();
-        }
-        return;
-    }
+    if let Ok(window) = q_windows.single() {
+        if let Some(cursor) = window.cursor_position() {
+            let alto_cabecera = 38.0;
+            let dentro_x = cursor.x >= modal.pos_x
+                && cursor.x <= modal.pos_x + modal.ancho;
+            let dentro_cab = cursor.y >= modal.pos_y
+                && cursor.y <= modal.pos_y + alto_cabecera;
 
-    if keys.just_pressed(KeyCode::F5)
-        && modal.chip_activo.is_some()
-    {
-        modal.pendiente_instanciar = true;
-        modal.mensaje_estado =
-            "Colocando chip en lienzo...".to_string();
-        modal.es_error = false;
+            if buttons.just_pressed(MouseButton::Left)
+                && dentro_x
+                && dentro_cab
+            {
+                modal.arrastrando = true;
+                modal.offset_x = cursor.x - modal.pos_x;
+                modal.offset_y = cursor.y - modal.pos_y;
+            }
+
+            if modal.arrastrando {
+                if buttons.pressed(MouseButton::Left) {
+                    let max_x = (window.width() - 120.0)
+                        .max(0.0);
+                    let max_y = (window.height() - 60.0)
+                        .max(0.0);
+                    modal.pos_x = (cursor.x - modal.offset_x)
+                        .clamp(0.0, max_x);
+                    modal.pos_y = (cursor.y - modal.offset_y)
+                        .clamp(0.0, max_y);
+                } else {
+                    modal.arrastrando = false;
+                }
+            }
+        }
     }
 
     let ctrl = keys.pressed(KeyCode::ControlLeft)
         || keys.pressed(KeyCode::ControlRight);
+    let super_activo = keys.pressed(KeyCode::SuperLeft)
+        || keys.pressed(KeyCode::SuperRight);
+
+    let mut pulso_esc =
+        keys.just_pressed(KeyCode::Escape);
+    let mut pulso_poner =
+        keys.just_pressed(KeyCode::F5)
+            || (ctrl && keys.just_pressed(KeyCode::KeyP));
+    let mut eventos_utiles: Vec<KeyboardInput> =
+        Vec::new();
+
+    for ev in ev_teclado.read() {
+        if ev.state != ButtonState::Pressed {
+            continue;
+        }
+        if ev.key_code == KeyCode::Escape {
+            pulso_esc = true;
+            continue;
+        }
+        if ev.key_code == KeyCode::F5 {
+            pulso_poner = true;
+            continue;
+        }
+        if matches!(
+            ev.key_code,
+            KeyCode::F1
+                | KeyCode::F2
+                | KeyCode::F3
+                | KeyCode::F4
+                | KeyCode::F5
+                | KeyCode::F6
+                | KeyCode::F7
+                | KeyCode::F8
+                | KeyCode::F9
+                | KeyCode::F10
+                | KeyCode::F11
+                | KeyCode::F12
+                | KeyCode::SuperLeft
+                | KeyCode::SuperRight
+        ) {
+            continue;
+        }
+        eventos_utiles.push(ev.clone());
+    }
+
+    if pulso_esc {
+        modal.arrastrando = false;
+        cerrar_editor_conductual(&mut modal);
+        for (ent, _) in q_modales.iter() {
+            commands.entity(ent).despawn();
+        }
+        return;
+    }
+
+    if pulso_poner {
+        if modal.chip_activo.is_some() {
+            modal.pendiente_instanciar = true;
+            modal.mensaje_estado =
+                "Colocando chip en lienzo...".to_string();
+            modal.es_error = false;
+            println!("[BEH] pendiente_instanciar = true");
+        }
+        return;
+    }
 
     match modal.modo {
         ModoModalBeh::Cargar => {
-            ev_teclado.clear();
             let total = modal.archivos_beh.len();
             if total > 0 {
                 if keys.just_pressed(KeyCode::ArrowDown) {
@@ -379,8 +478,10 @@ pub fn sincronizar_modal_beh_ui(
                                 chip.nombre.clone();
                             modal.chip_activo = Some(chip);
                             modal.modo = ModoModalBeh::Editar;
-                            modal.mensaje_estado =
-                                format!("Cargado {}.beh", nombre);
+                            modal.mensaje_estado = format!(
+                                "Cargado {}.beh",
+                                nombre
+                            );
                             modal.es_error = false;
                         }
                         Err(err) => {
@@ -392,10 +493,10 @@ pub fn sincronizar_modal_beh_ui(
             }
         }
         ModoModalBeh::Guardar => {
-            for ev in ev_teclado.read() {
-                if ev.state != ButtonState::Pressed {
-                    continue;
-                }
+            if super_activo {
+                return;
+            }
+            for ev in &eventos_utiles {
                 if ctrl {
                     continue;
                 }
@@ -424,19 +525,19 @@ pub fn sincronizar_modal_beh_ui(
             }
         }
         ModoModalBeh::Editar => {
+            if super_activo {
+                return;
+            }
             if ctrl && keys.just_pressed(KeyCode::KeyS) {
-                ev_teclado.clear();
                 abrir_guardar_beh(&mut modal);
+            } else if ctrl && keys.just_pressed(KeyCode::KeyP) {
+                return;
             } else {
                 let Some(ref mut chip) = modal.chip_activo
                 else {
-                    ev_teclado.clear();
                     return;
                 };
-                for ev in ev_teclado.read() {
-                    if ev.state != ButtonState::Pressed {
-                        continue;
-                    }
+                for ev in &eventos_utiles {
                     if ctrl {
                         continue;
                     }
@@ -451,7 +552,14 @@ pub fn sincronizar_modal_beh_ui(
                             chip.codigo.push_str("    ");
                         }
                         Key::Character(txt) => {
-                            chip.codigo.push_str(txt.as_str());
+                            if !txt
+                                .chars()
+                                .any(|c| c.is_control())
+                            {
+                                chip.codigo.push_str(
+                                    txt.as_str(),
+                                );
+                            }
                         }
                         _ => {}
                     }
@@ -472,16 +580,19 @@ pub fn sincronizar_modal_beh_ui(
         ModoModalBeh::Cargar => {
             let mut lista = String::new();
             if modal.archivos_beh.is_empty() {
-                lista.push_str("  (No hay ficheros .beh en beh/)\n");
+                lista.push_str(
+                    "  (No hay ficheros .beh en beh/)\n",
+                );
             } else {
                 for (i, nom) in
                     modal.archivos_beh.iter().enumerate()
                 {
-                    let marca = if i == modal.indice_seleccion {
-                        ">"
-                    } else {
-                        " "
-                    };
+                    let marca =
+                        if i == modal.indice_seleccion {
+                            ">"
+                        } else {
+                            " "
+                        };
                     lista.push_str(&format!(
                         "{} {}.beh\n",
                         marca,
@@ -490,14 +601,14 @@ pub fn sincronizar_modal_beh_ui(
                 }
             }
             format!(
-                "CARGAR .BEH (beh/){}\n\n{}\n[Arriba/Abajo] Elegir  [Enter] Abrir  [F5] Poner  [Esc] Cerrar",
+                "CARGAR .BEH (beh/){}\n\n{}\n[Arriba/Abajo] Elegir  [Enter] Abrir  [Ctrl+P/F5] Poner  [Esc] Cerrar",
                 estado_txt,
                 lista,
             )
         }
         ModoModalBeh::Guardar => {
             format!(
-                "GUARDAR .BEH (beh/){}\n\nNombre: {}.beh_\n\n[Enter] Guardar  [F5] Poner  [Esc] Cerrar",
+                "GUARDAR .BEH (beh/){}\n\nNombre: {}.beh_\n\n[Enter] Guardar  [Ctrl+P/F5] Poner  [Esc] Cerrar",
                 estado_txt,
                 modal.nombre_guardar,
             )
@@ -516,7 +627,7 @@ pub fn sincronizar_modal_beh_ui(
                     None => ("(sin chip)", ""),
                 };
             format!(
-                "EDITAR .BEH — {}{}\n\n{}_\n\n[Ctrl+S] Guardar  [F5] Poner  [Esc] Cerrar",
+                "EDITAR .BEH — {}{}\n\n{}_\n\n[Ctrl+S] Guardar  [Ctrl+P/F5] Poner  [Esc] Cerrar",
                 nombre_chip,
                 estado_txt,
                 codigo_chip,
@@ -529,9 +640,9 @@ pub fn sincronizar_modal_beh_ui(
             .spawn((
                 Node {
                     position_type: PositionType::Absolute,
-                    top: Val::Px(70.0),
-                    right: Val::Px(24.0),
-                    width: Val::Px(460.0),
+                    top: Val::Px(modal.pos_y),
+                    left: Val::Px(modal.pos_x),
+                    width: Val::Px(modal.ancho),
                     padding: UiRect::all(Val::Px(14.0)),
                     border: UiRect::all(Val::Px(2.0)),
                     ..default()
@@ -557,11 +668,18 @@ pub fn sincronizar_modal_beh_ui(
                         ),
                         ..default()
                     },
-                    TextColor(Color::srgb(0.92, 0.95, 0.98)),
+                    TextColor(
+                        Color::srgb(0.92, 0.95, 0.98),
+                    ),
                     TextoModalBeh,
                 ));
             });
     } else {
+        for (_, mut node) in q_modales.iter_mut() {
+            node.top = Val::Px(modal.pos_y);
+            node.left = Val::Px(modal.pos_x);
+            node.width = Val::Px(modal.ancho);
+        }
         for mut texto in q_textos.iter_mut() {
             *texto = Text::new(contenido.clone());
         }

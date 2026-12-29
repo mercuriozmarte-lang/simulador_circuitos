@@ -4,6 +4,10 @@
 // ==========================================
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
+use simulador_circuitos::beh_ui::{
+    EstadoModalBeh,
+    ModalBehUi,
+};
 use crate::componentes::*;
 use crate::configuracion::ConfigApp;
 use crate::menus::abrir_menu_contextual;
@@ -38,7 +42,8 @@ pub fn detectar_clic_nodo(
             With<DialogoArchivo>,
             With<DialogoEtiquetaPin>,
             With<SelectorCarga>,
-            With<SelectorChips>
+            With<SelectorChips>,
+            With<ModalBehUi>
         )>
     >,
     consultas_circuito: (
@@ -96,6 +101,7 @@ pub fn detectar_clic_nodo(
     ),
     mut q_textos_reloj: Query<&mut Text2d, With<TextoReloj>>,
     estado_app: Res<State<ModoApp>>,
+    estado_modal_beh: Option<Res<EstadoModalBeh>>,
     mut estados_edicion: (
         ResMut<EstadoCrearLinea>,
         ResMut<CodoArrastrado>,
@@ -149,6 +155,20 @@ pub fn detectar_clic_nodo(
     let Some(pos_pantalla) = window.cursor_position() else {
         return;
     };
+
+    if let Some(ref modal) = estado_modal_beh {
+        if modal.visible {
+            let dentro_x = pos_pantalla.x >= modal.pos_x
+                && pos_pantalla.x <= modal.pos_x + modal.ancho;
+            let dentro_y = pos_pantalla.y >= modal.pos_y
+                && pos_pantalla.y <= modal.pos_y + 420.0;
+            if dentro_x && dentro_y {
+                caja_sel.activa = false;
+                return;
+            }
+        }
+    }
+
     let Ok(pos_mundo) = cam.viewport_to_world_2d(
         cam_trf,
         pos_pantalla

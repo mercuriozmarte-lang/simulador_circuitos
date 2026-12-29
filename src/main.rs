@@ -190,8 +190,19 @@ pub fn instanciar_chip_beh_pendiente(
     modal.pendiente_instanciar = false;
 
     let Some(chip) = modal.chip_activo.clone() else {
+        modal.mensaje_estado =
+            "No hay chip .beh cargado".to_string();
+        modal.es_error = true;
+        println!("[BEH] F5 sin chip_activo");
         return;
     };
+
+    println!(
+        "[BEH] F5 recibido: nombre='{}' in={} out={}",
+        chip.nombre,
+        chip.entradas.len(),
+        chip.salidas.len(),
+    );
 
     let datos = simulador_circuitos::formato_chp::datos_chip_desde_beh(
         &chip.nombre,
@@ -209,4 +220,14 @@ pub fn instanciar_chip_beh_pendiente(
     commands.entity(ent_chip).insert(Arrastrando {
         offset: Vec2::ZERO,
     });
+    modal.mensaje_estado = format!(
+        "Puesto en lienzo: {}",
+        chip.nombre
+    );
+    modal.es_error = false;
+    println!(
+        "[BEH] Instanciado en lienzo: {} (entity={:?})",
+        chip.nombre,
+        ent_chip,
+    );
 }

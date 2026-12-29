@@ -12,6 +12,11 @@ use crate::menus::{
     reconstruir_barra_inferior_chips,
     reconstruir_barra_superior_inspeccion,
 };
+use simulador_circuitos::beh_ui::{
+    CARPETA_BEH,
+    EstadoModalBeh,
+    ModoModalBeh,
+};
 use crate::{
     crear_puerta,
     crear_interruptor,
@@ -45,6 +50,7 @@ pub fn leer_datos_chip_desde_chp(
 // Fichero: src/archivo.rs
 // Bloque 3: Procesador de Guardado, Carga, Inspección y Deshacer (Ctrl + Z)
 // ==========================================
+
 pub fn procesar_guardado_y_carga(
     keys: Res<ButtonInput<KeyCode>>,
     buttons: Res<ButtonInput<MouseButton>>,
@@ -77,9 +83,12 @@ pub fn procesar_guardado_y_carga(
         Query<&PinEntrada>,
         Query<&PinSalida>,
     ),
-    mut pila_inspeccion: ResMut<PilaInspeccion>,
-    mut historial_undo: ResMut<HistorialUndo>,
-    scroll_barra: Res<DesplazamientoBarraChips>,
+    mut estado_historial: (
+        ResMut<PilaInspeccion>,
+        ResMut<HistorialUndo>,
+        Res<DesplazamientoBarraChips>,
+        Option<ResMut<EstadoModalBeh>>,
+    ),
     mut recursos_escena: (
         Commands,
         ResMut<Assets<Mesh>>,
@@ -100,6 +109,12 @@ pub fn procesar_guardado_y_carga(
         ref q_pines_in,
         ref q_pines_out,
     ) = q_componentes_internos;
+    let (
+        ref mut pila_inspeccion,
+        ref mut historial_undo,
+        ref scroll_barra,
+        ref mut modal_beh,
+    ) = estado_historial;
     let (
         ref mut commands,
         ref mut meshes,
@@ -203,7 +218,7 @@ pub fn procesar_guardado_y_carga(
         reconstruir_barra_superior_inspeccion(
             commands,
             q_barra_sup,
-            &pila_inspeccion,
+            pila_inspeccion,
         );
         cargar_desde_disco(
             &peticion.0,
@@ -220,6 +235,43 @@ pub fn procesar_guardado_y_carga(
     }
 
     for (ent_pet, pet_entrar) in q_entrar_chip.iter() {
+        let ruta_ref = &pet_entrar.0;
+        let stem = Path::new(ruta_ref)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("");
+        let cand_beh_dir = format!("beh/{}.beh", stem);
+        let cand_chips_beh = format!("chips/{}.beh", stem);
+
+        let ruta_beh_opt = if ruta_ref.ends_with(".beh") {
+            Some(ruta_ref.clone())
+        } else if Path::new(&cand_beh_dir).exists() {
+            Some(cand_beh_dir)
+        } else if Path::new(&cand_chips_beh).exists() {
+            Some(cand_chips_beh)
+        } else {
+            None
+        };
+
+        if let Some(ruta_beh) = ruta_beh_opt {
+            if let Some(ref mut modal) = modal_beh {
+                modal.modo = ModoModalBeh::Editar;
+                modal.mensaje_estado = format!(
+                    "Editando: {}",
+                    ruta_beh
+                );
+                modal.es_error = false;
+                modal.visible = true;
+            }
+            commands.entity(ent_pet).despawn();
+            continue;
+        }
+
+        if !Path::new(ruta_ref).exists() {
+            commands.entity(ent_pet).despawn();
+            continue;
+        }
+
         let estado_padre = serializar_circuito_a_texto(
             &q_nodos,
             &q_cables,
@@ -239,7 +291,7 @@ pub fn procesar_guardado_y_carga(
         reconstruir_barra_superior_inspeccion(
             commands,
             q_barra_sup,
-            &pila_inspeccion,
+            pila_inspeccion,
         );
         cargar_desde_disco(
             &pet_entrar.0,
@@ -263,7 +315,7 @@ pub fn procesar_guardado_y_carga(
             reconstruir_barra_superior_inspeccion(
                 commands,
                 q_barra_sup,
-                &pila_inspeccion,
+                pila_inspeccion,
             );
             reconstruir_circuito_desde_texto(
                 &estado_padre,
@@ -694,6 +746,45 @@ fn buscar_indice_pin_por_nombre(
         .position(|n| n.trim().eq_ignore_ascii_case(objetivo))
 }
 
+fn leer_datos_chip_desde_beh(
+    nom_chip: &str,
+) -> Option<DatosChip> {
+    let min = nom_chip.to_lowercase();
+    let candidatos = [
+        format!("{}/{}.beh", CARPETA_BEH, min),
+        format!("{}/{}.beh", CARPETA_BEH, nom_chip),
+        format!("{}/{}.beh", CARPETA_CHIPS, min),
+        format!("{}/{}.beh", CARPETA_CHIPS, nom_chip),
+    ];
+    let ruta_existente = candidatos
+        .iter()
+        .find(|r| Path::new(r).exists())?;
+    let codigo_beh =
+        fs::read_to_string(ruta_existente).ok()?;
+
+    let chip_beh = simulador_circuitos::beh_core::cargar_beh_auto(
+        Path::new(CARPETA_BEH),
+        nom_chip,
+        &[],
+        &[],
+    )
+        .ok()?;
+
+    let num_in = chip_beh.entradas.len();
+    let num_out = chip_beh.salidas.len();
+    Some(DatosChip {
+        nombre: chip_beh.nombre,
+        nodos: Vec::new(),
+        cables: Vec::new(),
+        cables_bus: Vec::new(),
+        pines_entrada: (0..num_in).collect(),
+        pines_salida: (0..num_out).collect(),
+        nombres_entrada: chip_beh.entradas,
+        nombres_salida: chip_beh.salidas,
+        codigo_beh: Some(codigo_beh),
+    })
+}
+
 pub fn reconstruir_circuito_desde_texto(
     contenido: &str,
     q_nodos: &Query<(
@@ -795,16 +886,19 @@ pub fn reconstruir_circuito_desde_texto(
                     "{}/{}.chp",
                     CARPETA_CHIPS, nom_chip
                 );
-                if let Some(datos_sub) =
-                    leer_datos_chip_desde_chp(
-                        &arch_sub_min,
-                    )
-                        .or_else(|| {
-                            leer_datos_chip_desde_chp(
-                                &arch_sub_orig,
-                            )
-                        })
-                {
+                let datos_opt = leer_datos_chip_desde_chp(
+                    &arch_sub_min,
+                )
+                    .or_else(|| {
+                        leer_datos_chip_desde_chp(
+                            &arch_sub_orig,
+                        )
+                    })
+                    .or_else(|| {
+                        leer_datos_chip_desde_beh(nom_chip)
+                    });
+
+                if let Some(datos_sub) = datos_opt {
                     let copia_datos = datos_sub.clone();
                     let (e_c, s_c, e_c_in) =
                         crear_chip_personalizado(
