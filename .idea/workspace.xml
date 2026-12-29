@@ -13,24 +13,15 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="eae09a13-8824-4d7a-8b01-1f28d20042be" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/github_keygen" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/archivo.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/archivo.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/componentes.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/componentes.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/constructores.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/constructores.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/formato_chp.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/formato_chp.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/logica.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/logica.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/simulador.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/simulador.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/vhdl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/vhdl.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/test_chips.rs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/test_chips.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
-  <component name="ExecutionTargetManager" SELECTED_TARGET="RsBuildProfile:release" />
+  <component name="ExecutionTargetManager" SELECTED_TARGET="RsBuildProfile:test" />
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
       <list>
@@ -46,23 +37,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.001161446299459" />
-      <entry key="MS500" value="1.3012518859955517" />
-      <entry key="S2" value="2.6159139026082423" />
-      <entry key="S5" value="5.2997440098268465" />
-      <entry key="S10" value="9.107099552090236" />
-      <entry key="S30" value="18.16523281406639" />
-      <entry key="S60" value="25.19900852285" />
-      <entry key="M2" value="31.972273474149187" />
-      <entry key="M5" value="38.87977522863744" />
-      <entry key="M10" value="43.5099962486582" />
-      <entry key="M15" value="46.51761770352904" />
-      <entry key="M30" value="51.632722515091416" />
-      <entry key="H1" value="56.83850156582068" />
-      <entry key="H2" value="71.4805915952972" />
-      <entry key="H4" value="111.68443175152522" />
-      <entry key="D1" value="272.5508511137243" />
-      <entry key="W1" value="342.75416368472065" />
+      <entry key="MS100" value="1.142930001392432" />
+      <entry key="MS500" value="2.6135690684772674" />
+      <entry key="S2" value="4.1336996803296655" />
+      <entry key="S5" value="4.622815682545921" />
+      <entry key="S10" value="4.805841572460734" />
+      <entry key="S30" value="4.93650033513398" />
+      <entry key="S60" value="5.201042535685434" />
+      <entry key="M2" value="7.252256103099513" />
+      <entry key="M5" value="13.860589328311814" />
+      <entry key="M10" value="19.228860885731137" />
+      <entry key="M15" value="22.95746922954483" />
+      <entry key="M30" value="35.446196187618426" />
+      <entry key="H1" value="56.64576344224964" />
+      <entry key="H2" value="85.09340939773007" />
+      <entry key="H4" value="132.67574344974514" />
+      <entry key="D1" value="310.81018905436895" />
+      <entry key="W1" value="390.64082039276866" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -84,23 +75,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9737768305870285" />
-      <entry key="MS500" value="1.2936411309955085" />
-      <entry key="S2" value="2.6115994950357244" />
-      <entry key="S5" value="5.295637329015664" />
-      <entry key="S10" value="9.10330374439113" />
-      <entry key="S30" value="18.162617669625373" />
-      <entry key="S60" value="25.197179917533305" />
-      <entry key="M2" value="31.971107518286743" />
-      <entry key="M5" value="38.87920583404347" />
-      <entry key="M10" value="43.50967645663925" />
-      <entry key="M15" value="46.517388953642815" />
-      <entry key="M30" value="51.63259453363505" />
-      <entry key="H1" value="56.838426496337476" />
-      <entry key="H2" value="71.48052362318398" />
-      <entry key="H4" value="111.68435629007314" />
-      <entry key="D1" value="272.5508164342283" />
-      <entry key="W1" value="342.75415754688026" />
+      <entry key="MS100" value="1.0898590084251993" />
+      <entry key="MS500" value="2.5908787525087673" />
+      <entry key="S2" value="4.124817337805377" />
+      <entry key="S5" value="4.618843266066401" />
+      <entry key="S10" value="4.80377657096817" />
+      <entry key="S30" value="4.935793217320603" />
+      <entry key="S60" value="5.200669944716415" />
+      <entry key="M2" value="7.251996312251327" />
+      <entry key="M5" value="13.860390950480884" />
+      <entry key="M10" value="19.228723247982686" />
+      <entry key="M15" value="22.957359278112737" />
+      <entry key="M30" value="35.44610994656543" />
+      <entry key="H1" value="56.64569191485214" />
+      <entry key="H2" value="85.09334215200919" />
+      <entry key="H4" value="132.67567027507678" />
+      <entry key="D1" value="310.81015319855027" />
+      <entry key="W1" value="390.6408139190303" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -112,30 +103,35 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Cargo.Run simulador_circuitos.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Test simulador_circuitos.executor&quot;: &quot;Run&quot;,
-    &quot;Cargo.Test test_motor_chip_secuencial_reg8.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/run/media/luis/WNFN/Proyectos_Programacion/Rust/Simulador_Circuitos_conIA/simulador_circuitos02/Cargo.toml&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;org.rust.cargo.project.model.PROJECT_DISCOVERY&quot;: &quot;true&quot;,
-    &quot;org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon&quot;: &quot;&quot;,
-    &quot;org.rust.first.attach.projects&quot;: &quot;true&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Cargo.Run simulador_circuitos.executor": "Run",
+    "Cargo.Test simulador_circuitos.executor": "Run",
+    "Cargo.Test test_motor_chip_alu8_carga_y_suma_basica.executor": "Run",
+    "Cargo.Test test_motor_chip_alu8_integracion_flags.executor": "Run",
+    "Cargo.Test test_motor_chip_aluaddsub8_basico.executor": "Run",
+    "Cargo.Test test_motor_chip_alulogic8_combinaciones.executor": "Run",
+    "Cargo.Test test_motor_chip_alurot8_left_y_right.executor": "Run",
+    "Cargo.Test test_motor_chip_secuencial_reg8.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.rust.reset.selective.auto.import": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "/run/media/luis/WNFN/Proyectos_Programacion/Rust/Simulador_Circuitos_conIA/simulador_circuitos02/Cargo.toml",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "org.rust.cargo.project.model.PROJECT_DISCOVERY": "true",
+    "org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon": "",
+    "org.rust.first.attach.projects": "true",
+    "settings.editor.selected.configurable": "preferences.pluginManager"
   }
-}</component>
-  <component name="RunManager" selected="Cargo.Run simulador_circuitos">
+}]]></component>
+  <component name="RunManager" selected="Cargo.Test test_motor_chip_alu8_integracion_flags">
     <configuration name="Run simulador_circuitos" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
       <option name="buildProfileId" value="release" />
       <option name="command" value="run --package simulador_circuitos --bin simulador_circuitos" />
@@ -172,9 +168,77 @@
         <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
       </method>
     </configuration>
-    <configuration name="Test test_motor_chip_secuencial_reg8" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
-      <option name="buildProfileId" value="release" />
-      <option name="command" value="test --package simulador_circuitos --test test_chips -- test_motor_chip_secuencial_reg8 --exact" />
+    <configuration name="Test test_motor_chip_alu8_carga_y_suma_basica" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="buildProfileId" value="test" />
+      <option name="command" value="test --package simulador_circuitos --test test_chips -- test_motor_chip_alu8_carga_y_suma_basica --exact" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="Test test_motor_chip_alu8_integracion_flags" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="test --package simulador_circuitos --test test_chips -- test_motor_chip_alu8_integracion_flags --exact" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="Test test_motor_chip_aluaddsub8_basico" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="test --package simulador_circuitos --test test_chips -- test_motor_chip_aluaddsub8_basico --exact" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="Test test_motor_chip_alulogic8_combinaciones" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="test --package simulador_circuitos --test test_chips -- test_motor_chip_alulogic8_combinaciones --exact" />
+      <option name="workingDirectory" value="file://$PROJECT_DIR$" />
+      <envs />
+      <option name="emulateTerminal" value="true" />
+      <option name="channel" value="DEFAULT" />
+      <option name="requiredFeatures" value="true" />
+      <option name="allFeatures" value="false" />
+      <option name="withSudo" value="false" />
+      <option name="buildTarget" value="REMOTE" />
+      <option name="backtrace" value="SHORT" />
+      <option name="isRedirectInput" value="false" />
+      <option name="redirectInputPath" value="" />
+      <method v="2">
+        <option name="CARGO.BUILD_TASK_PROVIDER" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="Test test_motor_chip_alurot8_left_y_right" type="CargoCommandRunConfiguration" factoryName="Cargo Command" temporary="true">
+      <option name="command" value="test --package simulador_circuitos --test test_chips -- test_motor_chip_alurot8_left_y_right --exact" />
       <option name="workingDirectory" value="file://$PROJECT_DIR$" />
       <envs />
       <option name="emulateTerminal" value="true" />
@@ -192,7 +256,11 @@
     </configuration>
     <recent_temporary>
       <list>
-        <item itemvalue="Cargo.Test test_motor_chip_secuencial_reg8" />
+        <item itemvalue="Cargo.Test test_motor_chip_alu8_integracion_flags" />
+        <item itemvalue="Cargo.Test test_motor_chip_alurot8_left_y_right" />
+        <item itemvalue="Cargo.Test test_motor_chip_aluaddsub8_basico" />
+        <item itemvalue="Cargo.Test test_motor_chip_alulogic8_combinaciones" />
+        <item itemvalue="Cargo.Test test_motor_chip_alu8_carga_y_suma_basica" />
       </list>
     </recent_temporary>
   </component>
