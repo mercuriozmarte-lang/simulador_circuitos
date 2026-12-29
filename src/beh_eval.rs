@@ -18,25 +18,19 @@ pub struct ResultadoEval {
 pub fn extraer_bloque_comb(
     codigo: &str,
 ) -> Result<String, String> {
-    let inicio_tag = "comb {";
-    let pos_inicio = codigo.find(inicio_tag);
-    let idx_ini = match pos_inicio {
-        Some(i) => i + inicio_tag.len(),
-        None => {
-            let msg = "No se encontro 'comb {'".to_string();
-            return Err(msg);
-        }
-    };
+    let pos_comb = codigo.find("comb").ok_or_else(|| {
+        "No se encontro 'comb'".to_string()
+    })?;
+    let desde_comb = &codigo[pos_comb + 4..];
+    let rel_llave = desde_comb.find('{').ok_or_else(|| {
+        "No se encontro '{' tras comb".to_string()
+    })?;
+    let idx_ini = pos_comb + 4 + rel_llave + 1;
 
     let resto = &codigo[idx_ini..];
-    let pos_fin = resto.find('}');
-    let idx_fin = match pos_fin {
-        Some(i) => i,
-        None => {
-            let msg = "Falta '}' de cierre en comb".to_string();
-            return Err(msg);
-        }
-    };
+    let idx_fin = resto.find('}').ok_or_else(|| {
+        "Falta '}' de cierre en comb".to_string()
+    })?;
 
     let cuerpo = resto[..idx_fin].trim();
     Ok(cuerpo.to_string())

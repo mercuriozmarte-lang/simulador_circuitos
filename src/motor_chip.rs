@@ -60,6 +60,7 @@ fn hashear_datos_chip_recursivo<H: Hasher>(
     hasher: &mut H,
 ) {
     datos.nombre.hash(hasher);
+    datos.codigo_beh.hash(hasher);
     datos.nodos.len().hash(hasher);
     for n in datos.nodos.iter() {
         n.cod_tipo.hash(hasher);
@@ -81,6 +82,7 @@ fn hashear_datos_chip_recursivo<H: Hasher>(
     datos.pines_entrada.hash(hasher);
     datos.pines_salida.hash(hasher);
 }
+
 // Bloque 3:
 // ==========================================
 fn huella_datos_chip(datos: &DatosChip) -> u64 {
@@ -240,6 +242,35 @@ pub fn simular_red_chip(
     memoria: &mut EstadoRedChip,
     entradas_ext: &[bool],
 ) -> Vec<bool> {
+    if let Some(codigo_beh) = &datos.codigo_beh {
+        let mut mapa_in = HashMap::with_capacity(
+            datos.nombres_entrada.len(),
+        );
+        for (i, nom) in datos.nombres_entrada.iter().enumerate() {
+            let v = if entradas_ext.get(i).copied().unwrap_or(false) {
+                1
+            } else {
+                0
+            };
+            mapa_in.insert(nom.clone(), v);
+        }
+
+        let res = crate::beh_eval::evaluar_comb(
+            codigo_beh,
+            &mapa_in,
+            &datos.nombres_salida,
+        );
+
+        let mut salidas_finales = Vec::with_capacity(
+            datos.nombres_salida.len(),
+        );
+        for nom_out in datos.nombres_salida.iter() {
+            let v = res.salidas.get(nom_out).copied().unwrap_or(0) != 0;
+            salidas_finales.push(v);
+        }
+        return salidas_finales;
+    }
+
     let n_nodos = datos.nodos.len();
     if memoria.salidas_nodos.len() != n_nodos {
         *memoria = EstadoRedChip::nuevo_desde_datos(datos);

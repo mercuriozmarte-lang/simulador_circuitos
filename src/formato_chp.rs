@@ -1,3 +1,4 @@
+
 // ==========================================
 // Fichero: src/formato_chp.rs
 // Bloque 1:
@@ -12,7 +13,7 @@ pub struct NodoInternoChip {
     pub sub_chip: Option<Box<DatosChip>>,
 }
 
-/// Definición estática de un chip cargado desde disco (`.chp`).
+/// Definición estática de un chip cargado desde disco (`.chp` o `.beh`).
 #[derive(Clone, Debug, Default)]
 pub struct DatosChip {
     pub nombre: String,
@@ -23,6 +24,7 @@ pub struct DatosChip {
     pub nombres_entrada: Vec<String>,
     pub pines_salida: Vec<usize>,
     pub nombres_salida: Vec<String>,
+    pub codigo_beh: Option<String>,
 }
 
 /// Estado interno persistente de una instancia de chip (soporta circuitos secuenciales).
@@ -31,6 +33,8 @@ pub struct EstadoRedChip {
     pub salidas_nodos: Vec<Vec<bool>>,
     pub sub_redes: Vec<Option<Box<EstadoRedChip>>>,
 }
+
+
 // Bloque 2:
 // ==========================================
 impl EstadoRedChip {
@@ -106,6 +110,7 @@ pub struct CircuitoChp {
     pub pines_in: Vec<usize>,
     pub pines_out: Vec<usize>,
 }
+
 // Bloque 3:
 // ==========================================
 // Extrae el ancho en hilos de un código `BUS:<hilos>:<rot>:<modo>`.
@@ -144,6 +149,7 @@ pub fn buscar_fichero_chip(
         objetivo, carpeta
     ))
 }
+
 // Fichero: src/formato_chp.rs
 // Bloque 4
 // Parsea el contenido textual de un `.chp` en listas de nodos, cables, buses y pines ordenados.
@@ -380,6 +386,7 @@ pub fn cargar_datos_chip_desde_str(
         nombres_entrada,
         pines_salida: chp.pines_out,
         nombres_salida,
+        codigo_beh: None,
     })
 }
 
@@ -406,4 +413,24 @@ pub fn cargar_datos_chip(
         carpeta,
         estricto,
     )
+}
+
+/// Construye un `DatosChip` conductual a partir de un `ChipBeh`.
+pub fn datos_chip_desde_beh(
+    nombre: &str,
+    entradas: &[String],
+    salidas: &[String],
+    codigo: &str,
+) -> DatosChip {
+    DatosChip {
+        nombre: nombre.to_uppercase(),
+        nodos: Vec::new(),
+        cables: Vec::new(),
+        cables_bus: Vec::new(),
+        pines_entrada: (0..entradas.len()).collect(),
+        nombres_entrada: entradas.to_vec(),
+        pines_salida: (0..salidas.len()).collect(),
+        nombres_salida: salidas.to_vec(),
+        codigo_beh: Some(codigo.to_string()),
+    }
 }

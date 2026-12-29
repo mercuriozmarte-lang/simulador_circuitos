@@ -8,6 +8,14 @@ use bevy::window::PrimaryWindow;
 use crate::componentes::*;
 use crate::configuracion::ConfigApp;
 use crate::vhdl::exportar_chip_a_vhdl;
+use simulador_circuitos::beh_ui::{
+    abrir_guardar_beh,
+    abrir_selector_beh,
+    nuevo_editor_conductual,
+    EstadoModalBeh,
+    ModoModalBeh,
+    CARPETA_BEH,
+};
 use crate::archivo::{
     abrir_dialogo_archivo,
     abrir_selector_carga,
@@ -29,6 +37,7 @@ use crate::{
 // Fichero: src/menus.rs
 // Bloque 2: Gestión de Hover y Clics en el Menú Contextual
 // ==========================================
+
 pub fn gestionar_clic_menu(
     buttons: Res<ButtonInput<MouseButton>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
@@ -50,6 +59,7 @@ pub fn gestionar_clic_menu(
     mut estado_ag: ResMut<
         crate::analizador::EstadoAnalizadorGrafico,
     >,
+    mut modal_beh: Option<ResMut<EstadoModalBeh>>,
     mut recursos_gfx: (
         ResMut<Assets<Mesh>>,
         ResMut<Assets<ColorMaterial>>,
@@ -309,6 +319,39 @@ pub fn gestionar_clic_menu(
             AccionMenu::CargarCircuito => {
                 abrir_selector_carga(&mut commands, pos_cam);
             }
+            AccionMenu::NuevoBeh => {
+                if let Some(ref mut modal) = modal_beh {
+                    nuevo_editor_conductual(modal);
+                }
+            }
+            AccionMenu::CargarBeh => {
+                if let Some(ref mut modal) = modal_beh {
+                    abrir_selector_beh(
+                        modal,
+                        Path::new(CARPETA_BEH),
+                    );
+                }
+            }
+            AccionMenu::GuardarBeh => {
+                if let Some(ref mut modal) = modal_beh {
+                    abrir_guardar_beh(modal);
+                }
+            }
+            AccionMenu::EditarBeh => {
+                if let Some(ref mut modal) = modal_beh {
+                    if modal.chip_activo.is_some() {
+                        modal.modo = ModoModalBeh::Editar;
+                        modal.mensaje_estado.clear();
+                        modal.es_error = false;
+                        modal.visible = true;
+                    } else {
+                        abrir_selector_beh(
+                            modal,
+                            Path::new(CARPETA_BEH),
+                        );
+                    }
+                }
+            }
             AccionMenu::LimpiarTodo => {
                 for ent_n in q_nodos.iter() {
                     commands.entity(ent_n).despawn();
@@ -337,7 +380,6 @@ pub fn gestionar_clic_menu(
         commands.entity(ent_sub).despawn();
     }
 }
-
 // ==========================================
 // Fichero: src/menus.rs
 // Bloque 3: Constructores del Menú Contextual y Submenús
@@ -346,7 +388,7 @@ pub fn abrir_menu_contextual(
     commands: &mut Commands,
     pos_mundo: Vec2,
 ) {
-    let items_principales: [(&str, AccionMenu); 9] = [
+    let items_principales: [(&str, AccionMenu); 10] = [
         (
             "Puertas     >>",
             AccionMenu::AbrirCategoria(CategoriaMenu::Puertas),
@@ -370,6 +412,10 @@ pub fn abrir_menu_contextual(
         (
             "Archivo     >>",
             AccionMenu::AbrirCategoria(CategoriaMenu::Archivo),
+        ),
+        (
+            "Beh         >>",
+            AccionMenu::AbrirCategoria(CategoriaMenu::Beh),
         ),
         ("Debug", AccionMenu::CrearSondaDebug),
         (
@@ -555,6 +601,12 @@ fn abrir_submenu(
         CategoriaMenu::Archivo => vec![
             ("Guardar .cir", AccionMenu::GuardarCircuito),
             ("Cargar .cir", AccionMenu::CargarCircuito),
+        ],
+        CategoriaMenu::Beh => vec![
+            ("Nuevo .beh", AccionMenu::NuevoBeh),
+            ("Cargar .beh", AccionMenu::CargarBeh),
+            ("Guardar .beh", AccionMenu::GuardarBeh),
+            ("Editar .beh", AccionMenu::EditarBeh),
         ],
     };
 

@@ -2,11 +2,12 @@
 // BLOQUE 1: Importaciones y estructuras de datos base
 // =========================================================================
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 
-/// Representa un chip en modo conductual asociado a un .chp
+/// Representa un chip en modo conductual asociado a un .chp o .beh
 #[derive(Clone, Debug)]
 pub struct ChipBeh {
     pub nombre: String,
@@ -97,6 +98,14 @@ pub fn guardar_beh(
     carpeta: &Path,
     chip: &ChipBeh,
 ) -> Result<(), String> {
+    if let Err(e) = fs::create_dir_all(carpeta) {
+        let msg = format!(
+            "Error creando carpeta {:?}: {}",
+            carpeta,
+            e
+        );
+        return Err(msg);
+    }
     let ruta = ruta_beh(
         carpeta,
         &chip.nombre,
@@ -146,4 +155,85 @@ pub fn cargar_beh(
             Err(msg)
         }
     }
+}
+
+/// Extrae listas `in` y `out` de un .beh simple (lineas `in A, B` / `out Y`)
+fn parsear_puertos_beh(
+    codigo: &str,
+) -> (Vec<String>, Vec<String>) {
+    let mut entradas = Vec::new();
+    let mut salidas = Vec::new();
+
+    for linea_raw in codigo.lines() {
+        let linea = linea_raw.trim();
+        if linea.is_empty() || linea.starts_with('#') || linea.starts_with("//") {
+            continue;
+        }
+        if let Some(resto) = linea.strip_prefix("in ") {
+            for p in resto.split(',') {
+                let nom = p.trim();
+                if !nom.is_empty() {
+                    entradas.push(nom.to_string());
+                }
+            }
+        } else if let Some(resto) = linea.strip_prefix("out ") {
+            for p in resto.split(',') {
+                let nom = p.trim();
+                if !nom.is_empty() {
+                    salidas.push(nom.to_string());
+                }
+            }
+        }
+    }
+
+    (entradas, salidas)
+}
+
+/// Carga un .beh deduciendo entradas/salidas de su cabecera (con fallback)
+pub fn cargar_beh_auto(
+    carpeta: &Path,
+    nombre: &str,
+    entradas_fallback: &[String],
+    salidas_fallback: &[String],
+) -> Result<ChipBeh, String> {
+    let ruta = ruta_beh(carpeta, nombre);
+    let codigo = fs::read_to_string(&ruta).map_err(|e| {
+        format!("Error leyendo {:?}: {}", ruta, e)
+    })?;
+
+    let (mut entradas, mut salidas) = parsear_puertos_beh(&codigo);
+    if entradas.is_empty() {
+        entradas = entradas_fallback.to_vec();
+    }
+    if salidas.is_empty() {
+        salidas = salidas_fallback.to_vec();
+    }
+
+    Ok(ChipBeh {
+        nombre: nombre.to_string(),
+        entradas,
+        salidas,
+        codigo,
+    })
+}
+
+/// Evalua un `ChipBeh` a partir de un slice de bits de entrada en orden
+pub fn evaluar_chip_beh_bits(
+    chip: &ChipBeh,
+    bits_entrada: &[bool],
+) -> crate::beh_eval::ResultadoEval {
+    let mut mapa: HashMap<String, u8> = HashMap::new();
+    for (i, nom) in chip.entradas.iter().enumerate() {
+        let v = if bits_entrada.get(i).copied().unwrap_or(false) {
+            1
+        } else {
+            0
+        };
+        mapa.insert(nom.clone(), v);
+    }
+    crate::beh_eval::evaluar_comb(
+        &chip.codigo,
+        &mapa,
+        &chip.salidas,
+    )
 }

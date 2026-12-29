@@ -66,6 +66,7 @@ fn gestionar_cierre_ventana_principal(
     }
 }
 
+
 fn main() {
     let config_inicial = ConfigApp::default();
     let color_fondo = config_inicial.col_fondo;
@@ -91,6 +92,7 @@ fn main() {
         .init_resource::<HistorialUndo>()
         .init_resource::<DesplazamientoBarraChips>()
         .init_resource::<ModoEmulacion>()
+        .init_resource::<simulador_circuitos::beh_ui::EstadoModalBeh>()
         .init_resource::<EstadoAnalizadorGrafico>()
         .init_state::<ModoApp>()
         .add_systems(Startup, setup_entorno)
@@ -106,6 +108,11 @@ fn main() {
         .add_systems(Update, detectar_clic_nodo)
         .add_systems(Update, soltar_nodo)
         .add_systems(Update, mover_nodo_arrastrado)
+        .add_systems(
+            Update,
+            simulador_circuitos::beh_ui::sincronizar_modal_beh_ui,
+        )
+        .add_systems(Update, instanciar_chip_beh_pendiente)
         .add_systems(
             Update,
             gestionar_reposicion_vertical_conexiones,
@@ -140,6 +147,8 @@ fn main() {
         .add_systems(Update, gestionar_exportacion_vhdl)
         .run();
 }
+
+
 // ==========================================
 // Fichero: src/main.rs
 // Bloque: Bloque 4: Inicialización del Entorno (setup_entorno)
@@ -166,4 +175,38 @@ fn setup_entorno(
         &q_barra_inf,
         0,
     );
+}
+
+pub fn instanciar_chip_beh_pendiente(
+    mut modal: ResMut<
+        simulador_circuitos::beh_ui::EstadoModalBeh,
+    >,
+    mut commands: Commands,
+    config: Res<ConfigApp>,
+) {
+    if !modal.pendiente_instanciar {
+        return;
+    }
+    modal.pendiente_instanciar = false;
+
+    let Some(chip) = modal.chip_activo.clone() else {
+        return;
+    };
+
+    let datos = simulador_circuitos::formato_chp::datos_chip_desde_beh(
+        &chip.nombre,
+        &chip.entradas,
+        &chip.salidas,
+        &chip.codigo,
+    );
+
+    let (ent_chip, _, _) = crear_chip_personalizado(
+        &mut commands,
+        Vec2::ZERO,
+        datos,
+        &config,
+    );
+    commands.entity(ent_chip).insert(Arrastrando {
+        offset: Vec2::ZERO,
+    });
 }

@@ -1,12 +1,12 @@
 // ==========================================
 // Fichero: src/componentes.rs
-// --- Bloque 1: Importaciones ---
+// Bloque 1: Importaciones
 // ==========================================
 use bevy::prelude::*;
 
 // ==========================================
 // Fichero: src/componentes.rs
-// --- Bloque 2: Estados de la Aplicación ---
+// Bloque 2: Estados de la Aplicación
 // ==========================================
 #[derive(
     States,
@@ -69,7 +69,7 @@ pub struct EstadoReposicionConexion {
 
 // ==========================================
 // Fichero: src/componentes.rs
-// Bloque: Bloque 3: Recursos Globales
+// Bloque 3: Recursos Globales
 // ==========================================
 #[derive(Resource, Default)]
 pub struct EstadoCrearLinea {
@@ -145,9 +145,10 @@ pub struct CajaSeleccion {
     pub inicio: Vec2,
     pub actual: Vec2,
 }
+
 // ==========================================
 // Fichero: src/componentes.rs
-// Bloque: Bloque 4: Componentes de Nodos, Etiquetas, Buses y Chips
+// Bloque 4: Componentes de Nodos, Etiquetas, Buses y Chips
 // ==========================================
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TipoPuerta {
@@ -175,9 +176,9 @@ pub enum TipoPuerta {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum ModoDireccionBus {
     #[default]
-    HaciaBus,      // "->" Las N patillas son Entradas que vuelcan al bus
-    DesdeBus,      // "<-" Las N patillas son Salidas que leen del bus
-    Bidireccional, // "<->" Híbrido
+    HaciaBus,
+    DesdeBus,
+    Bidireccional,
 }
 
 impl ModoDireccionBus {
@@ -217,7 +218,7 @@ impl ModoDireccionBus {
 #[derive(Component, Clone, Copy, Debug)]
 pub struct DatosConectorBus {
     pub num_hilos: usize,
-    pub rotacion: u8, // 0 = Derecha (0°), 1 = Arriba (90°), 2 = Izquierda (180°), 3 = Abajo (270°)
+    pub rotacion: u8,
     pub modo: ModoDireccionBus,
 }
 
@@ -263,7 +264,7 @@ pub struct PegadoABarra(pub BarraChip);
 
 // ==========================================
 // Fichero: src/componentes.rs
-// Bloque: Bloque 5: Componentes Internos de Control Visual
+// Bloque 5: Componentes Internos de Control Visual
 // ==========================================
 #[derive(Component)]
 pub struct BotonInterruptor {
@@ -303,20 +304,17 @@ pub struct SegmentoDisplay(pub usize);
 #[derive(Component)]
 pub struct CentroHueco;
 
-// Botón en el cuello del Conector de Bus donde se muestra la flecha (-> / <- / <->)
 #[derive(Component)]
 pub struct ControlFlechaBus {
     pub nodo_padre: Entity,
 }
 
-// Botones [+] y [-] integrados en el Conector de Bus para regular el número de conexiones N
 #[derive(Component)]
 pub struct BotonReguladorBus {
     pub nodo_padre: Entity,
     pub delta: isize,
 }
 
-// Puerto circular en el extremo del cuello donde se conectará el cable grueso del Bus en el Paso 2
 #[derive(Component)]
 pub struct PuertoTroncoBus {
     pub nodo_padre: Entity,
@@ -347,7 +345,7 @@ pub struct CuadriculaFondo;
 
 // ==========================================
 // Fichero: src/componentes.rs
-// Bloque: Bloque 6: Componentes de Conectores, Cables y Buses
+// Bloque 6: Componentes de Conectores, Cables y Buses
 // ==========================================
 #[derive(Component, PartialEq, Eq, Clone, Copy)]
 pub enum TipoConector {
@@ -355,8 +353,6 @@ pub enum TipoConector {
     Salida,
 }
 
-// Marca las patillas de un Conector de Bus en modo "<->" para que admitan tanto
-// iniciar cables (como Salida) como recibir cables que vienen de otra Salida (como Entrada)
 #[derive(Component)]
 pub struct ConectorBidireccional;
 
@@ -370,7 +366,6 @@ pub struct Cable {
     pub puntos_intermedios: Vec<Vec2>,
 }
 
-// Cable grueso multicolor de N hilos que une dos Conectores de Bus (con soporte de uniones en T)
 #[derive(Component, Clone)]
 pub struct CableBus {
     pub origen_nodo: Entity,
@@ -402,6 +397,7 @@ pub enum CategoriaMenu {
     Bus,
     Chip,
     Archivo,
+    Beh,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -415,6 +411,10 @@ pub enum AccionMenu {
     GuardarChip,
     GuardarCircuito,
     CargarCircuito,
+    NuevoBeh,
+    CargarBeh,
+    GuardarBeh,
+    EditarBeh,
     LimpiarTodo,
 }
 
