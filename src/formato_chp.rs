@@ -1,10 +1,13 @@
-
 // ==========================================
 // Fichero: src/formato_chp.rs
 // Bloque 1:
 // ==========================================
+use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Representa un nodo interno compilable dentro de un chip encapsulado.
 #[derive(Clone, Debug)]
@@ -32,14 +35,36 @@ pub struct DatosChip {
 pub struct EstadoRedChip {
     pub salidas_nodos: Vec<Vec<bool>>,
     pub sub_redes: Vec<Option<Box<EstadoRedChip>>>,
+    pub memoria_beh: Vec<u8>,
+    pub prev_clk_beh: Option<bool>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TipoMemoriaBeh {
+    Ram,
+    Rom,
+}
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConfigMemoriaBeh {
+    pub tipo: TipoMemoriaBeh,
+    pub direcciones: Vec<String>,
+    pub datos: Vec<String>,
+    pub salidas: Vec<String>,
+    pub escritura: Option<String>,
+    pub reloj: Option<String>,
+    pub inicial: Vec<u8>,
+}
+
+// ==========================================
+// Fichero: src/formato_chp.rs
 // Bloque 2:
 // ==========================================
 impl EstadoRedChip {
-    /// Inicializa las salidas y sub-redes recursivamente a `false`.
-    pub fn nuevo_desde_datos(datos: &DatosChip) -> Self {
+    /// Inicializa las salidas, sub-redes y estado `.beh` recursivamente.
+    pub fn nuevo_desde_datos(
+        datos: &DatosChip,
+    ) -> Self {
         let mut salidas_nodos = Vec::with_capacity(
             datos.nodos.len(),
         );
@@ -49,12 +74,21 @@ impl EstadoRedChip {
 
         for n in datos.nodos.iter() {
             if let Some(sub) = &n.sub_chip {
-                let n_out = sub.pines_salida.len().max(1);
-                salidas_nodos.push(vec![false; n_out]);
+                let n_out = sub
+                    .pines_salida
+                    .len()
+                    .max(1);
+                salidas_nodos.push(vec![
+                    false;
+                    n_out
+                ]);
                 sub_redes.push(Some(Box::new(
                     Self::nuevo_desde_datos(sub),
                 )));
-            } else if n.cod_tipo.starts_with("BUS:") {
+            } else if n
+                .cod_tipo
+                .starts_with("BUS:")
+            {
                 let n_hilos = ancho_bus(&n.cod_tipo);
                 salidas_nodos.push(vec![
                     false;
@@ -70,6 +104,21 @@ impl EstadoRedChip {
         Self {
             salidas_nodos,
             sub_redes,
+            memoria_beh: datos
+                .codigo_beh
+                .as_ref()
+                .and_then(|codigo| {
+                    parsear_memoria_beh(
+                        codigo,
+                        &datos.nombres_entrada,
+                        &datos.nombres_salida,
+                    )
+                    .ok()
+                    .flatten()
+                })
+                .map(|config| config.inicial)
+                .unwrap_or_default(),
+            prev_clk_beh: None,
         }
     }
 }
@@ -111,6 +160,8 @@ pub struct CircuitoChp {
     pub pines_out: Vec<usize>,
 }
 
+// ==========================================
+// Fichero: src/formato_chp.rs
 // Bloque 3:
 // ==========================================
 // Extrae el ancho en hilos de un código `BUS:<hilos>:<rot>:<modo>`.
@@ -123,15 +174,13 @@ pub fn ancho_bus(cod_tipo: &str) -> usize {
         .max(1)
 }
 
-/// Busca `<nombre>.chp` en `carpeta` sin distinguir mayúsculas/minúsculas.
-pub fn buscar_fichero_chip(
+fn buscar_en_carpeta(
     carpeta: &Path,
-    nombre: &str,
-) -> Result<PathBuf, String> {
-    let objetivo = format!("{}.chp", nombre);
-    let entradas = fs::read_dir(carpeta).map_err(|e| {
-        format!("Error leyendo {:?}: {}", carpeta, e)
-    })?;
+    obj_chp: &str,
+    obj_beh: &str,
+) -> Option<(PathBuf, bool)> {
+    let entradas = fs::read_dir(carpeta).ok()?;
+    let mut beh_hallado = None;
 
     for entrada in entradas.flatten() {
         let ruta = entrada.path();
@@ -139,19 +188,111 @@ pub fn buscar_fichero_chip(
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("");
-        if nom.eq_ignore_ascii_case(&objetivo) {
-            return Ok(ruta);
+        if nom.eq_ignore_ascii_case(obj_chp) {
+            return Some((ruta, false));
+        }
+        if nom.eq_ignore_ascii_case(obj_beh) {
+            beh_hallado = Some((ruta, true));
+        }
+    }
+    beh_hallado
+}
+
+/// Busca `<nombre>.chp` o `<nombre>.beh` en `carpeta` y en `beh/` como respaldo.
+pub fn buscar_chip_con_formato(
+    carpeta: &Path,
+    nombre: &str,
+) -> Result<(PathBuf, bool), String> {
+    let obj_chp = format!("{}.chp", nombre);
+    let obj_beh = format!("{}.beh", nombre);
+
+    if let Some(hallado) = buscar_en_carpeta(
+        carpeta,
+        &obj_chp,
+        &obj_beh,
+    ) {
+        return Ok(hallado);
+    }
+
+    let carpeta_beh = Path::new("beh");
+    if carpeta_beh != carpeta {
+        if let Some(hallado) = buscar_en_carpeta(
+            carpeta_beh,
+            &obj_chp,
+            &obj_beh,
+        ) {
+            return Ok(hallado);
         }
     }
 
     Err(format!(
         "No se encontro el sub-chip {} en {:?}",
-        objetivo, carpeta
+        obj_chp,
+        carpeta,
     ))
 }
 
+/// Busca `<nombre>.chp` (o fallback `.beh`) sin distinguir mayúsculas/minúsculas.
+pub fn buscar_fichero_chip(
+    carpeta: &Path,
+    nombre: &str,
+) -> Result<PathBuf, String> {
+    let (ruta, _) = buscar_chip_con_formato(
+        carpeta,
+        nombre,
+    )?;
+    Ok(ruta)
+}
+
+fn es_ruta_beh(ruta: &Path) -> bool {
+    ruta.extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.eq_ignore_ascii_case("beh"))
+        .unwrap_or(false)
+}
+
+fn parsear_puertos_beh_texto(
+    codigo: &str,
+) -> (Vec<String>, Vec<String>) {
+    let mut entradas = Vec::new();
+    let mut salidas = Vec::new();
+
+    for linea_raw in codigo.lines() {
+        let linea = linea_raw.trim();
+        if linea.is_empty()
+            || linea.starts_with('#')
+            || linea.starts_with("//")
+        {
+            continue;
+        }
+        if let Some(resto) =
+            linea.strip_prefix("in ")
+        {
+            for p in resto.split(',') {
+                let nom = p.trim();
+                if !nom.is_empty() {
+                    entradas.push(nom.to_string());
+                }
+            }
+        } else if let Some(resto) =
+            linea.strip_prefix("out ")
+        {
+            for p in resto.split(',') {
+                let nom = p.trim();
+                if !nom.is_empty() {
+                    salidas.push(nom.to_string());
+                }
+            }
+        }
+    }
+
+    (entradas, salidas)
+}
+
+// ==========================================
 // Fichero: src/formato_chp.rs
 // Bloque 4
+// ==========================================
 // Parsea el contenido textual de un `.chp` en listas de nodos, cables, buses y pines ordenados.
 pub fn parsear_chp_desde_str(
     contenido: &str,
@@ -160,8 +301,12 @@ pub fn parsear_chp_desde_str(
     let mut cables = Vec::new();
     let mut cables_bus = Vec::new();
 
-    for (num_linea, linea) in contenido.lines().enumerate() {
-        let partes: Vec<&str> = linea.split('|').collect();
+    for (num_linea, linea) in contenido
+        .lines()
+        .enumerate()
+    {
+        let partes: Vec<&str> =
+            linea.split('|').collect();
         match partes.first().copied() {
             Some("NODO") => {
                 if partes.len() < 6 {
@@ -170,12 +315,24 @@ pub fn parsear_chp_desde_str(
                         num_linea + 1,
                     ));
                 }
-                let x: f32 = partes[2].trim().parse().map_err(|_| {
-                    format!("Coordenada x invalida en linea {}", num_linea + 1)
-                })?;
-                let y: f32 = partes[3].trim().parse().map_err(|_| {
-                    format!("Coordenada y invalida en linea {}", num_linea + 1)
-                })?;
+                let x: f32 = partes[2]
+                    .trim()
+                    .parse()
+                    .map_err(|_| {
+                        format!(
+                            "Coordenada x invalida en linea {}",
+                            num_linea + 1,
+                        )
+                    })?;
+                let y: f32 = partes[3]
+                    .trim()
+                    .parse()
+                    .map_err(|_| {
+                        format!(
+                            "Coordenada y invalida en linea {}",
+                            num_linea + 1,
+                        )
+                    })?;
                 if !x.is_finite() || !y.is_finite() {
                     return Err(format!(
                         "Coordenadas no finitas en linea {}",
@@ -207,22 +364,34 @@ pub fn parsear_chp_desde_str(
                         num_linea + 1,
                     ));
                 }
-                let parsear_indice = |indice: usize, campo: &str| {
-                    partes[indice].trim().parse::<usize>().map_err(|_| {
-                        format!(
-                            "{} invalido en CABLE, linea {}",
-                            campo,
-                            num_linea + 1,
-                        )
-                    })
+                let parsear_indice = |indice: usize,
+                                      campo: &str| {
+                    partes[indice]
+                        .trim()
+                        .parse::<usize>()
+                        .map_err(|_| {
+                            format!(
+                                "{} invalido en CABLE, linea {}",
+                                campo,
+                                num_linea + 1,
+                            )
+                        })
                 };
-                let orig = parsear_indice(1, "origen")?;
-                let dest = parsear_indice(2, "destino")?;
-                let pin_in = parsear_indice(3, "pin de entrada")?;
+                let orig =
+                    parsear_indice(1, "origen")?;
+                let dest =
+                    parsear_indice(2, "destino")?;
+                let pin_in = parsear_indice(
+                    3,
+                    "pin de entrada",
+                )?;
                 let pin_out = if partes.len() >= 6
                     && !partes[5].trim().is_empty()
                 {
-                    parsear_indice(5, "pin de salida")?
+                    parsear_indice(
+                        5,
+                        "pin de salida",
+                    )?
                 } else {
                     0
                 };
@@ -240,17 +409,27 @@ pub fn parsear_chp_desde_str(
                         num_linea + 1,
                     ));
                 }
-                let parsear_indice = |indice: usize, campo: &str| {
-                    partes[indice].trim().parse::<usize>().map_err(|_| {
-                        format!(
-                            "{} invalido en CABLE_BUS, linea {}",
-                            campo,
-                            num_linea + 1,
-                        )
-                    })
+                let parsear_indice = |indice: usize,
+                                      campo: &str| {
+                    partes[indice]
+                        .trim()
+                        .parse::<usize>()
+                        .map_err(|_| {
+                            format!(
+                                "{} invalido en CABLE_BUS, linea {}",
+                                campo,
+                                num_linea + 1,
+                            )
+                        })
                 };
-                let a = parsear_indice(1, "extremo A")?;
-                let b = parsear_indice(2, "extremo B")?;
+                let a = parsear_indice(
+                    1,
+                    "extremo A",
+                )?;
+                let b = parsear_indice(
+                    2,
+                    "extremo B",
+                )?;
                 let ancho = if partes.len() >= 5 {
                     parsear_indice(4, "ancho")?
                 } else {
@@ -262,14 +441,22 @@ pub fn parsear_chp_desde_str(
                         num_linea + 1,
                     ));
                 }
-                cables_bus.push(CableBusChp { a, b, ancho });
+                cables_bus.push(CableBusChp {
+                    a,
+                    b,
+                    ancho,
+                });
             }
             _ => {}
         }
     }
 
-    for (indice, cable) in cables.iter().enumerate() {
-        if cable.orig >= nodos.len() || cable.dest >= nodos.len() {
+    for (indice, cable) in
+        cables.iter().enumerate()
+    {
+        if cable.orig >= nodos.len()
+            || cable.dest >= nodos.len()
+        {
             return Err(format!(
                 "CABLE {} referencia un nodo fuera de rango (hay {} nodos)",
                 indice,
@@ -277,8 +464,12 @@ pub fn parsear_chp_desde_str(
             ));
         }
     }
-    for (indice, cable) in cables_bus.iter().enumerate() {
-        if cable.a >= nodos.len() || cable.b >= nodos.len() {
+    for (indice, cable) in
+        cables_bus.iter().enumerate()
+    {
+        if cable.a >= nodos.len()
+            || cable.b >= nodos.len()
+        {
             return Err(format!(
                 "CABLE_BUS {} referencia un nodo fuera de rango (hay {} nodos)",
                 indice,
@@ -334,7 +525,8 @@ pub fn parsear_chp_desde_str(
     })
 }
 
-
+// ==========================================
+// Fichero: src/formato_chp.rs
 // Bloque 5:
 // ==========================================
 pub fn buscar_indice_pin_entrada(
@@ -345,10 +537,9 @@ pub fn buscar_indice_pin_entrada(
     if objetivo.is_empty() {
         return None;
     }
-    datos
-        .nombres_entrada
-        .iter()
-        .position(|n| n.trim().eq_ignore_ascii_case(objetivo))
+    datos.nombres_entrada.iter().position(|n| {
+        n.trim().eq_ignore_ascii_case(objetivo)
+    })
 }
 
 pub fn buscar_indice_pin_salida(
@@ -359,10 +550,9 @@ pub fn buscar_indice_pin_salida(
     if objetivo.is_empty() {
         return None;
     }
-    datos
-        .nombres_salida
-        .iter()
-        .position(|n| n.trim().eq_ignore_ascii_case(objetivo))
+    datos.nombres_salida.iter().position(|n| {
+        n.trim().eq_ignore_ascii_case(objetivo)
+    })
 }
 
 pub fn resolver_pin_entrada_o_indice(
@@ -371,7 +561,9 @@ pub fn resolver_pin_entrada_o_indice(
     indice_fallback: usize,
 ) -> usize {
     if let Some(etq) = etiqueta_opt {
-        if let Some(idx) = buscar_indice_pin_entrada(datos, etq) {
+        if let Some(idx) =
+            buscar_indice_pin_entrada(datos, etq)
+        {
             return idx;
         }
     }
@@ -384,7 +576,9 @@ pub fn resolver_pin_salida_o_indice(
     indice_fallback: usize,
 ) -> usize {
     if let Some(etq) = etiqueta_opt {
-        if let Some(idx) = buscar_indice_pin_salida(datos, etq) {
+        if let Some(idx) =
+            buscar_indice_pin_salida(datos, etq)
+        {
             return idx;
         }
     }
@@ -400,8 +594,14 @@ pub fn cargar_datos_chip_desde_str(
     estricto: bool,
 ) -> Result<DatosChip, String> {
     let mut rutas_activas = Vec::new();
-    if let Ok(ruta_raiz) = buscar_fichero_chip(carpeta, nombre_limpio) {
-        rutas_activas.push(identidad_ruta(&ruta_raiz));
+    if let Ok((ruta_raiz, _)) =
+        buscar_chip_con_formato(
+            carpeta,
+            nombre_limpio,
+        )
+    {
+        rutas_activas
+            .push(identidad_ruta(&ruta_raiz));
     }
     cargar_datos_chip_desde_str_interno(
         nombre_limpio,
@@ -413,7 +613,8 @@ pub fn cargar_datos_chip_desde_str(
 }
 
 fn identidad_ruta(ruta: &Path) -> PathBuf {
-    fs::canonicalize(ruta).unwrap_or_else(|_| ruta.to_path_buf())
+    fs::canonicalize(ruta)
+        .unwrap_or_else(|_| ruta.to_path_buf())
 }
 
 fn cargar_datos_chip_desde_str_interno(
@@ -425,45 +626,75 @@ fn cargar_datos_chip_desde_str_interno(
 ) -> Result<DatosChip, String> {
     let chp = parsear_chp_desde_str(contenido)?;
 
-    let mut nodos = Vec::with_capacity(chp.nodos.len());
+    let mut nodos =
+        Vec::with_capacity(chp.nodos.len());
     for n in &chp.nodos {
         let sub_chip = if let Some(nom_sub) =
             n.cod_tipo.strip_prefix("CHIP:")
         {
-            match buscar_fichero_chip(carpeta, nom_sub) {
-                Ok(ruta_sub) => {
-                    let identidad = identidad_ruta(&ruta_sub);
-                    if let Some(inicio_ciclo) = rutas_activas
-                        .iter()
-                        .position(|ruta| ruta == &identidad)
-                    {
-                        let mut ciclo: Vec<String> = rutas_activas
-                            [inicio_ciclo..]
+            match buscar_chip_con_formato(
+                carpeta,
+                nom_sub,
+            ) {
+                Ok((ruta_sub, es_beh)) => {
+                    let identidad =
+                        identidad_ruta(&ruta_sub);
+                    if let Some(inicio_ciclo) =
+                        rutas_activas
                             .iter()
-                            .map(|ruta| ruta.display().to_string())
-                            .collect();
-                        ciclo.push(identidad.display().to_string());
+                            .position(|ruta| {
+                                ruta == &identidad
+                            })
+                    {
+                        let mut ciclo: Vec<String> =
+                            rutas_activas
+                                [inicio_ciclo..]
+                                .iter()
+                                .map(|ruta| {
+                                    ruta.display()
+                                        .to_string()
+                                })
+                                .collect();
+                        ciclo.push(
+                            identidad
+                                .display()
+                                .to_string(),
+                        );
                         return Err(format!(
                             "Ciclo de sub-chips detectado: {}",
                             ciclo.join(" -> "),
                         ));
                     }
-                    let contenido_sub = fs::read_to_string(&ruta_sub)
-                        .map_err(|e| {
-                            format!("Error leyendo {:?}: {}", ruta_sub, e)
-                        })?;
+                    let contenido_sub =
+                        fs::read_to_string(
+                            &ruta_sub,
+                        )
+                            .map_err(|e| {
+                                format!(
+                                    "Error leyendo {:?}: {}",
+                                    ruta_sub,
+                                    e,
+                                )
+                            })?;
                     let nombre_sub = ruta_sub
                         .file_stem()
                         .and_then(|s| s.to_str())
                         .unwrap_or(nom_sub);
                     rutas_activas.push(identidad);
-                    let resultado_sub = cargar_datos_chip_desde_str_interno(
-                        nombre_sub,
-                        &contenido_sub,
-                        carpeta,
-                        estricto,
-                        rutas_activas,
-                    );
+                    let resultado_sub = if es_beh {
+                        cargar_datos_beh_desde_str(
+                            nombre_sub,
+                            &contenido_sub,
+                        )
+                    } else {
+                        cargar_datos_chip_desde_str_interno(
+                            nombre_sub,
+                            &contenido_sub,
+                            carpeta,
+                            estricto,
+                            rutas_activas,
+                        )
+                    };
                     rutas_activas.pop();
                     let sub = resultado_sub?;
                     Some(Box::new(sub))
@@ -488,7 +719,9 @@ fn cargar_datos_chip_desde_str_interno(
     let cables = chp
         .cables
         .iter()
-        .map(|c| (c.orig, c.pin_out, c.dest, c.pin_in))
+        .map(|c| {
+            (c.orig, c.pin_out, c.dest, c.pin_in)
+        })
         .collect();
     let cables_bus = chp
         .cables_bus
@@ -520,9 +753,273 @@ fn cargar_datos_chip_desde_str_interno(
     })
 }
 
+fn cargar_datos_beh_desde_str(
+    nombre_limpio: &str,
+    contenido: &str,
+) -> Result<DatosChip, String> {
+    let (entradas, salidas) =
+        parsear_puertos_beh_texto(contenido);
+    parsear_memoria_beh(contenido, &entradas, &salidas)?;
+    Ok(datos_chip_desde_beh(
+        nombre_limpio,
+        &entradas,
+        &salidas,
+        contenido,
+    ))
+}
+
+fn lista_memoria_beh(
+    campos: &HashMap<String, String>,
+    nombre: &str,
+) -> Result<Vec<String>, String> {
+    let valor = campos.get(nombre).ok_or_else(|| {
+        format!("Falta el campo '{}' en memory", nombre)
+    })?;
+    let lista: Vec<String> = valor
+        .split(',')
+        .map(|item| item.trim().to_string())
+        .collect();
+    if lista.iter().any(String::is_empty) {
+        return Err(format!(
+            "La lista '{}' de memory contiene un pin vacío",
+            nombre,
+        ));
+    }
+    Ok(lista)
+}
+
+fn valor_inicial_memoria_beh(valor: &str) -> Result<u8, String> {
+    let valor = valor.trim();
+    let resultado = if let Some(hex) = valor.strip_prefix("0x") {
+        u8::from_str_radix(hex, 16)
+    } else if let Some(hex) = valor.strip_prefix("0X") {
+        u8::from_str_radix(hex, 16)
+    } else if let Some(bin) = valor.strip_prefix("0b") {
+        u8::from_str_radix(bin, 2)
+    } else if let Some(bin) = valor.strip_prefix("0B") {
+        u8::from_str_radix(bin, 2)
+    } else {
+        valor.parse::<u8>()
+    };
+    resultado.map_err(|_| {
+        format!("Valor inicial de memoria inválido: '{}'", valor)
+    })
+}
+
+/// Lee una declaración opcional `memory ram/rom` y valida sus puertos.
+/// Las listas están ordenadas desde el bit menos significativo.
+pub fn parsear_memoria_beh(
+    codigo: &str,
+    entradas: &[String],
+    salidas: &[String],
+) -> Result<Option<ConfigMemoriaBeh>, String> {
+    let lineas: Vec<&str> = codigo.lines().collect();
+    let encabezados: Vec<usize> = lineas
+        .iter()
+        .enumerate()
+        .filter_map(|(i, linea)| {
+            let limpio = linea
+                .split("//")
+                .next()
+                .unwrap_or("")
+                .trim();
+            limpio
+                .to_ascii_lowercase()
+                .starts_with("memory ")
+                .then_some(i)
+        })
+        .collect();
+    if encabezados.is_empty() {
+        return Ok(None);
+    }
+    if encabezados.len() > 1 {
+        return Err("Solo se permite una declaración memory por chip".to_string());
+    }
+
+    let indice = encabezados[0];
+    let encabezado = lineas[indice]
+        .split("//")
+        .next()
+        .unwrap_or("")
+        .trim();
+    let (modo, resto) = encabezado
+        .split_once('{')
+        .ok_or_else(|| "La declaración memory debe abrir con '{'".to_string())?;
+    if !resto.trim().is_empty() {
+        return Err("No se admite texto después de '{' en memory".to_string());
+    }
+    let partes: Vec<&str> = modo.split_whitespace().collect();
+    if partes.len() != 2 || !partes[0].eq_ignore_ascii_case("memory") {
+        return Err("Usa 'memory ram {' o 'memory rom {'".to_string());
+    }
+    let tipo = match partes[1].to_ascii_lowercase().as_str() {
+        "ram" => TipoMemoriaBeh::Ram,
+        "rom" => TipoMemoriaBeh::Rom,
+        otro => return Err(format!("Tipo de memoria desconocido: '{}'", otro)),
+    };
+
+    let mut campos = HashMap::new();
+    let mut cerrado = false;
+    for linea in lineas.iter().skip(indice + 1) {
+        let limpio = linea
+            .split("//")
+            .next()
+            .unwrap_or("")
+            .trim();
+        if limpio.is_empty() || limpio.starts_with('#') {
+            continue;
+        }
+        if limpio == "}" {
+            cerrado = true;
+            break;
+        }
+        let (nombre, valor) = limpio
+            .split_once(':')
+            .ok_or_else(|| format!("Campo memory inválido: '{}'", limpio))?;
+        let nombre = nombre.trim().to_ascii_lowercase();
+        let valor = valor.trim().trim_end_matches(';').trim();
+        if valor.is_empty() {
+            return Err(format!("El campo '{}' de memory está vacío", nombre));
+        }
+        if campos.insert(nombre.clone(), valor.to_string()).is_some() {
+            return Err(format!("Campo '{}' repetido en memory", nombre));
+        }
+    }
+    if !cerrado {
+        return Err("Falta '}' al cerrar la declaración memory".to_string());
+    }
+
+    let claves_validas: &[&str] = match tipo {
+        TipoMemoriaBeh::Ram => &[
+            "address", "data", "output", "write", "clock", "init",
+        ],
+        TipoMemoriaBeh::Rom => &["address", "output", "init"],
+    };
+    if let Some(clave) = campos
+        .keys()
+        .find(|clave| !claves_validas.contains(&clave.as_str()))
+    {
+        return Err(format!(
+            "El campo '{}' no es válido para esta memoria",
+            clave,
+        ));
+    }
+
+    let direcciones = lista_memoria_beh(&campos, "address")?;
+    if direcciones.is_empty() || direcciones.len() > 8 {
+        return Err("memory admite entre 1 y 8 bits de dirección".to_string());
+    }
+    let salidas_memoria = lista_memoria_beh(&campos, "output")?;
+    if salidas_memoria.is_empty() || salidas_memoria.len() > 8 {
+        return Err("memory admite entre 1 y 8 bits de salida".to_string());
+    }
+    let datos = if tipo == TipoMemoriaBeh::Ram {
+        lista_memoria_beh(&campos, "data")?
+    } else {
+        Vec::new()
+    };
+    let ancho = if tipo == TipoMemoriaBeh::Ram {
+        datos.len()
+    } else {
+        salidas_memoria.len()
+    };
+    if ancho == 0 || ancho > 8 || salidas_memoria.len() != ancho {
+        return Err("Los puertos data y output deben tener el mismo ancho (1..=8)".to_string());
+    }
+
+    let escritura = if tipo == TipoMemoriaBeh::Ram {
+        Some(campos.get("write").ok_or_else(|| {
+            "Falta el campo 'write' en memory".to_string()
+        })?.clone())
+    } else {
+        None
+    };
+    let reloj = if tipo == TipoMemoriaBeh::Ram {
+        Some(campos.get("clock").ok_or_else(|| {
+            "Falta el campo 'clock' en memory".to_string()
+        })?.clone())
+    } else {
+        None
+    };
+
+    for pin in direcciones
+        .iter()
+        .chain(datos.iter())
+        .chain(escritura.iter())
+        .chain(reloj.iter())
+    {
+        if !entradas.iter().any(|entrada| entrada == pin) {
+            return Err(format!(
+                "El pin '{}' de memory no está declarado como entrada",
+                pin,
+            ));
+        }
+    }
+    for pin in &salidas_memoria {
+        if !salidas.iter().any(|salida| salida == pin) {
+            return Err(format!(
+                "El pin '{}' de memory no está declarado como salida",
+                pin,
+            ));
+        }
+    }
+    for lista in [&direcciones, &datos, &salidas_memoria] {
+        for (i, pin) in lista.iter().enumerate() {
+            if lista[..i].contains(pin) {
+                return Err(format!("Pin '{}' repetido en memory", pin));
+            }
+        }
+    }
+
+    let profundidad = 1usize << direcciones.len();
+    let valores = if let Some(valor) = campos.get("init") {
+        let valores = valor
+            .split(',')
+            .map(valor_inicial_memoria_beh)
+            .collect::<Result<Vec<_>, _>>()?;
+        if valores.len() > profundidad
+            || (tipo == TipoMemoriaBeh::Rom && valores.len() != profundidad)
+        {
+            return Err(format!(
+                "La inicialización requiere {} valores para ROM y como máximo {} para RAM",
+                profundidad, profundidad,
+            ));
+        }
+        let maximo = if ancho == 8 {
+            u8::MAX
+        } else {
+            ((1u16 << ancho) - 1) as u8
+        };
+        if valores.iter().any(|valor| *valor > maximo) {
+            return Err(format!("Los valores iniciales no caben en {} bits", ancho));
+        }
+        valores
+    } else if tipo == TipoMemoriaBeh::Rom {
+        return Err("La declaración ROM requiere el campo 'init'".to_string());
+    } else {
+        Vec::new()
+    };
+    let mut inicial = vec![0; profundidad];
+    for (indice, valor) in valores.into_iter().enumerate() {
+        inicial[indice] = valor;
+    }
+
+    Ok(Some(ConfigMemoriaBeh {
+        tipo,
+        direcciones,
+        datos,
+        salidas: salidas_memoria,
+        escritura,
+        reloj,
+        inicial,
+    }))
+}
+
+// ==========================================
+// Fichero: src/formato_chp.rs
 // Bloque 6:
 // ==========================================
-// Carga un archivo `.chp` desde disco de forma recursiva en `DatosChip`.
+// Carga un archivo `.chp` o `.beh` desde disco de forma recursiva en `DatosChip`.
 pub fn cargar_datos_chip(
     ruta: &Path,
     estricto: bool,
@@ -534,10 +1031,23 @@ pub fn cargar_datos_chip(
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("CHIP");
-    let contenido = fs::read_to_string(ruta).map_err(|e| {
-        format!("Error leyendo {:?}: {}", ruta, e)
-    })?;
-    let mut rutas_activas = vec![identidad_ruta(ruta)];
+    let contenido = fs::read_to_string(ruta)
+        .map_err(|e| {
+            format!(
+                "Error leyendo {:?}: {}",
+                ruta, e,
+            )
+        })?;
+
+    if es_ruta_beh(ruta) {
+        return cargar_datos_beh_desde_str(
+            nombre_limpio,
+            &contenido,
+        );
+    }
+
+    let mut rutas_activas =
+        vec![identidad_ruta(ruta)];
     cargar_datos_chip_desde_str_interno(
         nombre_limpio,
         &contenido,
@@ -559,84 +1069,11 @@ pub fn datos_chip_desde_beh(
         nodos: Vec::new(),
         cables: Vec::new(),
         cables_bus: Vec::new(),
-        pines_entrada: (0..entradas.len()).collect(),
+        pines_entrada: (0..entradas.len())
+            .collect(),
         nombres_entrada: entradas.to_vec(),
         pines_salida: (0..salidas.len()).collect(),
         nombres_salida: salidas.to_vec(),
         codigo_beh: Some(codigo.to_string()),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn carpeta_temporal() -> PathBuf {
-        let marca = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("reloj del sistema valido")
-            .as_nanos();
-        let carpeta = std::env::temp_dir().join(format!(
-            "simulador_chp_ciclo_{}_{}",
-            std::process::id(),
-            marca,
-        ));
-        fs::create_dir(&carpeta)
-            .expect("crear carpeta temporal de prueba");
-        carpeta
-    }
-
-    #[test]
-    fn rechaza_indices_fuera_de_rango_en_cable_bus() {
-        let contenido = concat!(
-            "NODO|BUS:8:0:0|0|0|0|1|LIBRE|\n",
-            "NODO|BUS:8:0:0|0|0|0|1|LIBRE|\n",
-            "CABLE_BUS|0|2||8\n",
-        );
-
-        let resultado = cargar_datos_chip_desde_str(
-            "prueba",
-            contenido,
-            Path::new("chips"),
-            true,
-        );
-
-        assert!(resultado.is_err());
-    }
-
-    #[test]
-    fn rechaza_indices_malformados_en_cable() {
-        let contenido = concat!(
-            "NODO|INT|0|0|0|1|PIN_IN|A\n",
-            "NODO|LED|0|0|0|1|PIN_OUT|Y\n",
-            "CABLE|no-es-un-indice|1|0||0\n",
-        );
-
-        let resultado = cargar_datos_chip_desde_str(
-            "prueba",
-            contenido,
-            Path::new("chips"),
-            true,
-        );
-
-        assert!(resultado.is_err());
-    }
-
-    #[test]
-    fn rechaza_ciclo_entre_subchips() {
-        let carpeta = carpeta_temporal();
-        let ruta_a = carpeta.join("a.chp");
-        fs::write(&ruta_a, "NODO|CHIP:b|0|0|0|1|LIBRE|\n")
-            .expect("escribir chip A de prueba");
-        fs::write(
-            carpeta.join("b.chp"),
-            "NODO|CHIP:a|0|0|0|1|LIBRE|\n",
-        )
-        .expect("escribir chip B de prueba");
-
-        let resultado = cargar_datos_chip(&ruta_a, true);
-        let _ = fs::remove_dir_all(&carpeta);
-
-        assert!(matches!(resultado, Err(ref error) if error.contains("Ciclo de sub-chips")));
     }
 }

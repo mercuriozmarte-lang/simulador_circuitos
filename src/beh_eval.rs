@@ -253,14 +253,56 @@ pub fn evaluar_comb(
     ResultadoEval { salidas, errores }
 }
 
-/// Valida `comb { ... }` comprobando sintaxis, señales y cobertura total de salidas
+/// Valida bloques `comb` y declaraciones de memoria con sus señales y salidas.
 pub fn validar_comb(
     codigo: &str,
     entradas_validas: &[String],
     salidas_validas: &[String],
 ) -> Vec<String> {
+    let memoria = match crate::formato_chp::parsear_memoria_beh(
+        codigo,
+        entradas_validas,
+        salidas_validas,
+    ) {
+        Ok(memoria) => memoria,
+        Err(error) => return vec![error],
+    };
+    let salidas_memoria = memoria
+        .as_ref()
+        .map(|config| config.salidas.as_slice())
+        .unwrap_or(&[]);
+    let tiene_comb = codigo.lines().any(|linea| {
+        linea
+            .split("//")
+            .next()
+            .unwrap_or("")
+            .trim_start()
+            .starts_with("comb")
+    });
+
+    if !tiene_comb && memoria.is_some() {
+        let mut errores = Vec::new();
+        if salidas_validas.is_empty() {
+            errores.push(
+                "No hay salidas declaradas para validar memory".to_string(),
+            );
+        }
+        for nom_out in salidas_validas {
+            if !salidas_memoria.iter().any(|salida| salida == nom_out) {
+                errores.push(format!(
+                    "Salida sin asignar en memory: {}",
+                    nom_out
+                ));
+            }
+        }
+        return errores;
+    }
+
     let mut vars_prueba: HashMap<String, u8> = HashMap::new();
     for nom in entradas_validas {
+        vars_prueba.insert(nom.clone(), 0);
+    }
+    for nom in salidas_memoria {
         vars_prueba.insert(nom.clone(), 0);
     }
 
@@ -273,7 +315,12 @@ pub fn validar_comb(
         );
     } else {
         for nom_out in salidas_validas {
-            if !res.salidas.contains_key(nom_out) {
+            let asignada_por_memoria = salidas_memoria
+                .iter()
+                .any(|salida| salida == nom_out);
+            if !res.salidas.contains_key(nom_out)
+                && !asignada_por_memoria
+            {
                 errores.push(format!(
                     "Salida sin asignar en comb: {}",
                     nom_out

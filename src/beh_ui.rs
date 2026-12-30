@@ -249,14 +249,6 @@ pub fn guardar_desde_modal(
 
     chip.nombre = nombre_limpio;
 
-    if let Err(err) = beh_eval::extraer_bloque_comb(
-        &chip.codigo,
-    ) {
-        modal.mensaje_estado = err;
-        modal.es_error = true;
-        return false;
-    }
-
     let errores_comb = beh_eval::validar_comb(
         &chip.codigo,
         &chip.entradas,

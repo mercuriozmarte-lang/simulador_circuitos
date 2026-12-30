@@ -658,6 +658,32 @@ fn test_motor_chip_alu8_carga_y_suma_basica() {
         datos.pines_salida.len(),
         "Número de salidas en alu8.chp"
     );
+    assert_eq!(leer_byte_salida(&datos, &sal, "Q"), 5);
+}
+
+#[test]
+fn test_motor_chip_alu8_rotacion_integrada() {
+    let (datos, mut mem) = cargar_motor("alu8.chp");
+
+    for (left, in_r, in_l, esperado) in [
+        (false, true, false, 0b1100_1001),
+        (true, false, true, 0b0010_0101),
+    ] {
+        let mut ent = vec![false; datos.pines_entrada.len()];
+        poner_byte_msb(&datos, &mut ent, "A", 0b1001_0010);
+        poner_pin_por_nombre(&datos, &mut ent, "SEL_LOGIC", false);
+        poner_pin_por_nombre(&datos, &mut ent, "SEL_ROT", true);
+        poner_pin_por_nombre(&datos, &mut ent, "LEFT", left);
+        poner_pin_por_nombre(&datos, &mut ent, "IN_R", in_r);
+        poner_pin_por_nombre(&datos, &mut ent, "IN_L", in_l);
+
+        let sal = eval_motor(&datos, &mut mem, &ent);
+        assert_eq!(
+            leer_byte_salida(&datos, &sal, "Q"),
+            esperado,
+            "LEFT={left}, IN_R={in_r}, IN_L={in_l}",
+        );
+    }
 }
 
 // ==========================================
@@ -814,6 +840,31 @@ fn test_motor_chip_aluaddsub8_basico() {
 }
 
 #[test]
+fn test_motor_chip_aluaddsub8_carry_y_resta() {
+    let (datos, mut mem) = cargar_motor("aluaddsub8.chp");
+
+    for (a, b, sub, cin, esperado) in [
+        (0xAC, 0xCA, false, false, 0x76),
+        (0x12, 0x05, true, true, 0x0D),
+    ] {
+        let mut ent = vec![false; datos.pines_entrada.len()];
+        poner_byte_msb(&datos, &mut ent, "A", a);
+        poner_byte_msb(&datos, &mut ent, "B", b);
+        poner_pin_por_nombre(&datos, &mut ent, "OP0", false);
+        poner_pin_por_nombre(&datos, &mut ent, "OP1", sub);
+        poner_pin_por_nombre(&datos, &mut ent, "OP2", false);
+        poner_pin_por_nombre(&datos, &mut ent, "CIN_F", cin);
+
+        let sal = eval_motor(&datos, &mut mem, &ent);
+        assert_eq!(
+            leer_byte_salida(&datos, &sal, "Q"),
+            esperado,
+            "A={a:#04x}, B={b:#04x}, SUB={sub}, CIN={cin}",
+        );
+    }
+}
+
+#[test]
 fn test_motor_chip_alurot8_left_y_right() {
     let (datos, mut mem) = cargar_motor("alurot8.chp");
     let a = 0b1001_0010u8;
@@ -825,8 +876,7 @@ fn test_motor_chip_alurot8_left_y_right() {
     poner_pin_por_nombre(&datos, &mut ent_der, "IN_L", false);
     let sal_der = eval_motor(&datos, &mut mem, &ent_der);
     assert_eq!(sal_der.len(), datos.pines_salida.len());
-    // TODO: verificar polaridad/mapeo de IN_R con LEFT=0
-    assert_eq!(leer_byte_salida(&datos, &sal_der, "Q"), 0);
+    assert_eq!(leer_byte_salida(&datos, &sal_der, "Q"), 0b1100_1001);
 
     let mut ent_izq = vec![false; datos.pines_entrada.len()];
     poner_byte_msb(&datos, &mut ent_izq, "A", a);
@@ -835,8 +885,7 @@ fn test_motor_chip_alurot8_left_y_right() {
     poner_pin_por_nombre(&datos, &mut ent_izq, "IN_L", true);
     let sal_izq = eval_motor(&datos, &mut mem, &ent_izq);
     assert_eq!(sal_izq.len(), datos.pines_salida.len());
-    // TODO: confirmar comportamiento esperado con LEFT=1
-    assert_eq!(leer_byte_salida(&datos, &sal_izq, "Q"), 0b1011_0111);
+    assert_eq!(leer_byte_salida(&datos, &sal_izq, "Q"), 0b0010_0101);
 }
 
 #[test]
@@ -936,4 +985,318 @@ fn test_motor_chip_alumux8_suma() {
 
     let salidas = eval_motor(&datos, &mut mem, &entradas);
     assert_eq!(leer_byte_salida(&datos, &salidas, "Q"), 0x17);
+}
+
+#[test]
+fn test_motor_chip_alumux8_rotacion() {
+    let (datos, mut mem) = cargar_motor("alumux8.chp");
+    let mut entradas = vec![false; datos.pines_entrada.len()];
+    poner_byte_msb(&datos, &mut entradas, "A", 0b1001_0010);
+    poner_pin_por_nombre(&datos, &mut entradas, "SEL_LOGIC", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "SEL_ROT", true);
+    poner_pin_por_nombre(&datos, &mut entradas, "LEFT", false);
+    poner_pin_por_nombre(&datos, &mut entradas, "IN_R", true);
+    poner_pin_por_nombre(&datos, &mut entradas, "IN_L", false);
+
+    let salidas = eval_motor(&datos, &mut mem, &entradas);
+    assert_eq!(leer_byte_salida(&datos, &salidas, "Q"), 0b1100_1001);
+}
+
+#[test]
+fn test_motor_chip_reg_flags8_carga_y_retencion() {
+    let (datos, mut mem) = cargar_motor("regflags8.chp");
+
+    // 1) Cargar patron de flags: S=1, Z=0, H=1, PV=0, N=1, C=1
+    let mut ent_load = vec![false; datos.pines_entrada.len()];
+    poner_pin_por_nombre(&datos, &mut ent_load, "D_S", true);
+    poner_pin_por_nombre(&datos, &mut ent_load, "D_Z", false);
+    poner_pin_por_nombre(&datos, &mut ent_load, "D_H", true);
+    poner_pin_por_nombre(&datos, &mut ent_load, "D_PV", false);
+    poner_pin_por_nombre(&datos, &mut ent_load, "D_N", true);
+    poner_pin_por_nombre(&datos, &mut ent_load, "D_C", true);
+    poner_pin_por_nombre(&datos, &mut ent_load, "WE_F", true);
+    poner_pin_por_nombre(&datos, &mut ent_load, "CLK", false);
+    eval_motor(&datos, &mut mem, &ent_load);
+
+    let mut ent_clk = ent_load.clone();
+    poner_pin_por_nombre(&datos, &mut ent_clk, "CLK", true);
+    let sal_load = eval_motor(&datos, &mut mem, &ent_clk);
+
+    assert_eq!(leer_pin_salida(&datos, &sal_load, "F_S"), true);
+    assert_eq!(leer_pin_salida(&datos, &sal_load, "F_Z"), false);
+    assert_eq!(leer_pin_salida(&datos, &sal_load, "F_H"), true);
+    assert_eq!(leer_pin_salida(&datos, &sal_load, "F_PV"), false);
+    assert_eq!(leer_pin_salida(&datos, &sal_load, "F_N"), true);
+    assert_eq!(leer_pin_salida(&datos, &sal_load, "F_C"), true);
+
+    // 2) Invertir todas las entradas con WE_F=0: debe retener el valor previo
+    let mut ent_hold = vec![false; datos.pines_entrada.len()];
+    poner_pin_por_nombre(&datos, &mut ent_hold, "D_S", false);
+    poner_pin_por_nombre(&datos, &mut ent_hold, "D_Z", true);
+    poner_pin_por_nombre(&datos, &mut ent_hold, "D_H", false);
+    poner_pin_por_nombre(&datos, &mut ent_hold, "D_PV", true);
+    poner_pin_por_nombre(&datos, &mut ent_hold, "D_N", false);
+    poner_pin_por_nombre(&datos, &mut ent_hold, "D_C", false);
+    poner_pin_por_nombre(&datos, &mut ent_hold, "WE_F", false);
+    poner_pin_por_nombre(&datos, &mut ent_hold, "CLK", false);
+    eval_motor(&datos, &mut mem, &ent_hold);
+
+    let mut ent_hold_clk = ent_hold.clone();
+    poner_pin_por_nombre(&datos, &mut ent_hold_clk, "CLK", true);
+    let sal_hold = eval_motor(&datos, &mut mem, &ent_hold_clk);
+
+    assert_eq!(leer_pin_salida(&datos, &sal_hold, "F_S"), true);
+    assert_eq!(leer_pin_salida(&datos, &sal_hold, "F_Z"), false);
+    assert_eq!(leer_pin_salida(&datos, &sal_hold, "F_H"), true);
+    assert_eq!(leer_pin_salida(&datos, &sal_hold, "F_PV"), false);
+    assert_eq!(leer_pin_salida(&datos, &sal_hold, "F_N"), true);
+    assert_eq!(leer_pin_salida(&datos, &sal_hold, "F_C"), true);
+}
+
+#[test]
+fn test_motor_chip_acc8_carga_y_retencion() {
+    let (datos, mut mem) = cargar_motor("acc8.chp");
+
+    // 1) Cargar 0xA5 con WE_A=1 y flanco de CLK
+    let mut ent_load = vec![false; datos.pines_entrada.len()];
+    poner_byte_msb(&datos, &mut ent_load, "D", 0xA5);
+    poner_pin_por_nombre(&datos, &mut ent_load, "WE_A", true);
+    poner_pin_por_nombre(&datos, &mut ent_load, "CLK", false);
+    eval_motor(&datos, &mut mem, &ent_load);
+
+    let mut ent_clk = ent_load.clone();
+    poner_pin_por_nombre(&datos, &mut ent_clk, "CLK", true);
+    let sal_load = eval_motor(&datos, &mut mem, &ent_clk);
+    assert_eq!(leer_byte_salida(&datos, &sal_load, "Q"), 0xA5);
+
+    // 2) Con WE_A=0, cambiar D a 0x3C debe retener 0xA5
+    let mut ent_hold = vec![false; datos.pines_entrada.len()];
+    poner_byte_msb(&datos, &mut ent_hold, "D", 0x3C);
+    poner_pin_por_nombre(&datos, &mut ent_hold, "WE_A", false);
+    poner_pin_por_nombre(&datos, &mut ent_hold, "CLK", false);
+    eval_motor(&datos, &mut mem, &ent_hold);
+
+    let mut ent_hold_clk = ent_hold.clone();
+    poner_pin_por_nombre(&datos, &mut ent_hold_clk, "CLK", true);
+    let sal_hold = eval_motor(&datos, &mut mem, &ent_hold_clk);
+    assert_eq!(leer_byte_salida(&datos, &sal_hold, "Q"), 0xA5);
+}
+
+#[test]
+fn test_motor_chip_tmp8_carga_y_retencion() {
+    let (datos, mut mem) = cargar_motor("tmp8.chp");
+
+    // 1) Cargar 0x5A con WE_T=1 y flanco de CLK
+    let mut ent_load = vec![false; datos.pines_entrada.len()];
+    poner_byte_msb(&datos, &mut ent_load, "D", 0x5A);
+    poner_pin_por_nombre(&datos, &mut ent_load, "WE_T", true);
+    poner_pin_por_nombre(&datos, &mut ent_load, "CLK", false);
+    eval_motor(&datos, &mut mem, &ent_load);
+
+    let mut ent_clk = ent_load.clone();
+    poner_pin_por_nombre(&datos, &mut ent_clk, "CLK", true);
+    let sal_load = eval_motor(&datos, &mut mem, &ent_clk);
+    assert_eq!(leer_byte_salida(&datos, &sal_load, "Q"), 0x5A);
+
+    // 2) Con WE_T=0, cambiar D a 0xC3 debe retener 0x5A
+    let mut ent_hold = vec![false; datos.pines_entrada.len()];
+    poner_byte_msb(&datos, &mut ent_hold, "D", 0xC3);
+    poner_pin_por_nombre(&datos, &mut ent_hold, "WE_T", false);
+    poner_pin_por_nombre(&datos, &mut ent_hold, "CLK", false);
+    eval_motor(&datos, &mut mem, &ent_hold);
+
+    let mut ent_hold_clk = ent_hold.clone();
+    poner_pin_por_nombre(&datos, &mut ent_hold_clk, "CLK", true);
+    let sal_hold = eval_motor(&datos, &mut mem, &ent_hold_clk);
+    assert_eq!(leer_byte_salida(&datos, &sal_hold, "Q"), 0x5A);
+}
+
+#[test]
+fn test_motor_chip_ram8_instancia_minima() {
+    let codigo = concat!(
+    "in ADDR0, ADDR1, D0, D1, WE, CLK\n",
+    "out Q0, Q1\n",
+    "memory ram {\n",
+    "    address: ADDR0, ADDR1;\n",
+    "    data: D0, D1;\n",
+    "    output: Q0, Q1;\n",
+    "    write: WE;\n",
+    "    clock: CLK;\n",
+    "}\n",
+    );
+    let entradas = vec![
+        "ADDR0".to_string(),
+        "ADDR1".to_string(),
+        "D0".to_string(),
+        "D1".to_string(),
+        "WE".to_string(),
+        "CLK".to_string(),
+    ];
+    let salidas = vec![
+        "Q0".to_string(),
+        "Q1".to_string(),
+    ];
+    let datos =
+        simulador_circuitos::formato_chp::datos_chip_desde_beh(
+            "ram8",
+            &entradas,
+            &salidas,
+            codigo,
+        );
+
+    let mut mem_a =
+        EstadoRedChip::nuevo_desde_datos(&datos);
+    let mut mem_b =
+        EstadoRedChip::nuevo_desde_datos(&datos);
+
+    // Flanco de subida con WE=1 en addr=1 escribe 0b11
+    let e_low = vec![
+        true, false, true, true, true, false,
+    ];
+    let _ = eval_motor(
+        &datos,
+        &mut mem_a,
+        &e_low,
+    );
+    let e_high = vec![
+        true, false, true, true, true, true,
+    ];
+    let _ = eval_motor(
+        &datos,
+        &mut mem_a,
+        &e_high,
+    );
+
+    // Lectura observable en mem_a con WE=0
+    let e_read = vec![
+        true, false, false, false, false, false,
+    ];
+    let sal_a = eval_motor(
+        &datos,
+        &mut mem_a,
+        &e_read,
+    );
+    assert_eq!(sal_a, vec![true, true]);
+
+    // Simular mem_b en la misma direccion debe dar 0
+    let sal_b = eval_motor(
+        &datos,
+        &mut mem_b,
+        &e_read,
+    );
+    assert_eq!(sal_b, vec![false, false]);
+}
+
+#[test]
+fn test_motor_chip_rom_beh_inicializada_y_solo_lectura() {
+    let codigo = concat!(
+    "in A0, A1\n",
+    "out Q0, Q1, Q2\n",
+    "memory rom {\n",
+    "    address: A0, A1;\n",
+    "    output: Q0, Q1;\n",
+    "    init: 0x0, 0x1, 0x2, 0x3;\n",
+    "}\n",
+    "comb {\n",
+    "    Q2 = Q0 ^ Q1;\n",
+    "}\n",
+    );
+    let entradas = vec!["A0".to_string(), "A1".to_string()];
+    let salidas = vec![
+        "Q0".to_string(),
+        "Q1".to_string(),
+        "Q2".to_string(),
+    ];
+    assert!(simulador_circuitos::beh_eval::validar_comb(
+        codigo,
+        &entradas,
+        &salidas,
+    )
+    .is_empty());
+    let datos = simulador_circuitos::formato_chp::datos_chip_desde_beh(
+        "rom2x2",
+        &entradas,
+        &salidas,
+        codigo,
+    );
+    let mut estado = EstadoRedChip::nuevo_desde_datos(&datos);
+
+    for (direccion, esperado) in [
+        (0, vec![false, false, false]),
+        (1, vec![true, false, true]),
+        (2, vec![false, true, true]),
+        (3, vec![true, true, false]),
+    ] {
+        let ent = vec![direccion & 1 != 0, direccion & 2 != 0];
+        let sal = eval_motor(&datos, &mut estado, &ent);
+        assert_eq!(sal, esperado, "dirección {direccion}");
+    }
+    assert_eq!(estado.memoria_beh, vec![0, 1, 2, 3]);
+}
+
+#[test]
+fn test_validar_memoria_beh_sin_comb_y_rechazar_memoria_invalida() {
+    let entradas = vec!["A0".to_string()];
+    let salidas = vec!["Q0".to_string()];
+    let rom = concat!(
+        "in A0\n",
+        "out Q0\n",
+        "memory rom {\n",
+        "    address: A0;\n",
+        "    output: Q0;\n",
+        "    init: 0, 1;\n",
+        "}\n",
+    );
+    assert!(simulador_circuitos::beh_eval::validar_comb(
+        rom,
+        &entradas,
+        &salidas,
+    )
+    .is_empty());
+
+    let ram_invalida = concat!(
+        "in A0, D0, WE, CLK\n",
+        "out Q0\n",
+        "memory ram {\n",
+        "    address: A0;\n",
+        "    data: D0;\n",
+        "    output: Q1;\n",
+        "    write: WE;\n",
+        "    clock: CLK;\n",
+        "}\n",
+    );
+    let errores = simulador_circuitos::beh_eval::validar_comb(
+        concat!(
+            "in A0, D0, WE, CLK\n",
+            "out Q0\n",
+            "memory ram {\n",
+            "    address: A0;\n",
+            "    data: D0;\n",
+            "    output: Q0;\n",
+            "    write: WE;\n",
+            "    clock: CLK;\n",
+            "}\n",
+        ),
+        &[
+            "A0".to_string(),
+            "D0".to_string(),
+            "WE".to_string(),
+            "CLK".to_string(),
+        ],
+        &salidas,
+    );
+    assert!(errores.is_empty());
+
+    let errores = simulador_circuitos::beh_eval::validar_comb(
+        ram_invalida,
+        &[
+            "A0".to_string(),
+            "D0".to_string(),
+            "WE".to_string(),
+            "CLK".to_string(),
+        ],
+        &salidas,
+    );
+    assert!(!errores.is_empty());
+    assert!(errores[0].contains("Q1"));
 }

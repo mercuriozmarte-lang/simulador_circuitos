@@ -4,9 +4,22 @@
 // Simulación Discreta de Chips (1 Tick/Pasada)
 // ==========================================
 use std::collections::HashMap;
-use std::hash::{Hash, Hasher};
-use std::sync::{Arc, Mutex, OnceLock};
-use crate::formato_chp::{DatosChip, EstadoRedChip};
+use std::hash::{
+    Hash,
+    Hasher,
+};
+use std::sync::{
+    Arc,
+    Mutex,
+    OnceLock,
+};
+use crate::formato_chp::{
+    ConfigMemoriaBeh,
+    DatosChip,
+    EstadoRedChip,
+    TipoMemoriaBeh,
+    parsear_memoria_beh,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum TipoNodoCompilado {
@@ -23,7 +36,10 @@ enum TipoNodoCompilado {
     Xnor,
     TriState,
     Led,
-    Bus { num_hilos: usize, modo_u8: u8 },
+    Bus {
+        num_hilos: usize,
+        modo_u8: u8,
+    },
     SubChip,
     Otro,
 }
@@ -66,7 +82,10 @@ fn hashear_datos_chip_recursivo<H: Hasher>(
         n.cod_tipo.hash(hasher);
         if let Some(sub) = &n.sub_chip {
             true.hash(hasher);
-            hashear_datos_chip_recursivo(sub, hasher);
+            hashear_datos_chip_recursivo(
+                sub,
+                hasher,
+            );
         } else {
             false.hash(hasher);
         }
@@ -88,7 +107,10 @@ fn hashear_datos_chip_recursivo<H: Hasher>(
 fn huella_datos_chip(datos: &DatosChip) -> u64 {
     let mut hasher =
         std::collections::hash_map::DefaultHasher::new();
-    hashear_datos_chip_recursivo(datos, &mut hasher);
+    hashear_datos_chip_recursivo(
+        datos,
+        &mut hasher,
+    );
     hasher.finish()
 }
 
@@ -99,7 +121,8 @@ fn clasificar_cod_tipo(
     if tiene_subchip {
         return TipoNodoCompilado::SubChip;
     }
-    if let Some(cfg_bus) = cod.strip_prefix("BUS:") {
+    if let Some(cfg_bus) = cod.strip_prefix("BUS:")
+    {
         let mut partes = cfg_bus.split(':');
         let num_hilos = partes
             .next()
@@ -133,6 +156,7 @@ fn clasificar_cod_tipo(
         _ => TipoNodoCompilado::Otro,
     }
 }
+
 // Bloque 4:
 // ==========================================
 fn compilar_chip(datos: &DatosChip) -> ChipCompilado {
@@ -152,13 +176,17 @@ fn compilar_chip(datos: &DatosChip) -> ChipCompilado {
             nodo.cod_tipo.as_str(),
             nodo.sub_chip.is_some(),
         );
-        if matches!(tipo, TipoNodoCompilado::Bus { .. }) {
+        if matches!(
+            tipo,
+            TipoNodoCompilado::Bus { .. }
+        ) {
             indices_bus.push(i);
         }
         tipos.push(tipo);
     }
 
-    let mut entrantes_por_nodo = vec![Vec::new(); n_nodos];
+    let mut entrantes_por_nodo =
+        vec![Vec::new(); n_nodos];
     for &(orig, pin_out, dest, pin_in) in
         datos.cables.iter()
     {
@@ -177,11 +205,13 @@ fn compilar_chip(datos: &DatosChip) -> ChipCompilado {
         } else {
             pin_in
         };
-        entrantes_por_nodo[dest].push(ConexionEntrante {
-            orig,
-            pin_out,
-            pin_in: pin_in_seguro,
-        });
+        entrantes_por_nodo[dest].push(
+            ConexionEntrante {
+                orig,
+                pin_out,
+                pin_in: pin_in_seguro,
+            },
+        );
     }
 
     ChipCompilado {
@@ -195,12 +225,12 @@ fn compilar_chip(datos: &DatosChip) -> ChipCompilado {
 // Bloque 5:
 // Precompila y guarda en caché el plan de simulación de un chip.
 // ==========================================
-
 pub fn precompilar_chip(datos: &DatosChip) {
     let clave = huella_datos_chip(datos);
     if let Ok(mut mapa) = cache_chips().lock() {
-        mapa.entry(clave)
-            .or_insert_with(|| Arc::new(compilar_chip(datos)));
+        mapa.entry(clave).or_insert_with(|| {
+            Arc::new(compilar_chip(datos))
+        });
     }
 }
 
@@ -234,6 +264,7 @@ fn copiar_matriz_bool(
         d.copy_from_slice(s.as_slice());
     }
 }
+
 // Bloque 6:
 // Ejecuta un paso discreto de simulación sobre un chip y sus sub-chips anidados.
 // ==========================================
@@ -256,8 +287,9 @@ fn registrar_errores_beh_una_vez(
     }
     let firma = hasher.finish();
 
-    let set = ERRORES_BEH_REPORTADOS
-        .get_or_init(|| Mutex::new(std::collections::HashSet::new()));
+    let set = ERRORES_BEH_REPORTADOS.get_or_init(
+        || Mutex::new(std::collections::HashSet::new()),
+    );
     if let Ok(mut guard) = set.lock() {
         if guard.insert(firma) {
             eprintln!(
@@ -269,6 +301,78 @@ fn registrar_errores_beh_una_vez(
     }
 }
 
+fn leer_bus_memoria_beh(
+    pines: &[String],
+    mapa_in: &HashMap<String, u8>,
+) -> usize {
+    pines.iter().enumerate().fold(0, |valor, (bit, pin)| {
+        if mapa_in.get(pin).copied().unwrap_or(0) != 0 {
+            valor | (1usize << bit)
+        } else {
+            valor
+        }
+    })
+}
+
+fn sincronizar_estado_beh(
+    config: &ConfigMemoriaBeh,
+    memoria: &mut EstadoRedChip,
+    mapa_in: &mut HashMap<String, u8>,
+) {
+    if memoria.memoria_beh.len()
+        != config.inicial.len()
+    {
+        memoria
+            .memoria_beh
+            .clone_from(&config.inicial);
+        memoria.prev_clk_beh = None;
+    }
+
+    if config.tipo == TipoMemoriaBeh::Ram {
+        let reloj = config
+            .reloj
+            .as_deref()
+            .filter(|s| !s.is_empty());
+        let escritura = config
+            .escritura
+            .as_deref()
+            .filter(|s| !s.is_empty());
+
+        let clk_actual = reloj
+            .and_then(|r| mapa_in.get(r))
+            .copied()
+            .unwrap_or(0)
+            != 0;
+        let habilitar = escritura
+            .and_then(|w| mapa_in.get(w))
+            .copied()
+            .unwrap_or(0)
+            != 0;
+        let flanco_subida =
+            memoria.prev_clk_beh == Some(false)
+                && clk_actual;
+        memoria.prev_clk_beh = Some(clk_actual);
+
+        if habilitar && flanco_subida {
+            let addr = leer_bus_memoria_beh(
+                &config.direcciones,
+                mapa_in,
+            );
+            let dato = leer_bus_memoria_beh(
+                &config.datos,
+                mapa_in,
+            ) as u8;
+            if let Some(celda) =
+                memoria.memoria_beh.get_mut(addr)
+            {
+                *celda = dato;
+            }
+        }
+    }
+}
+
+// Bloque 7:
+// ==========================================
 /// Ejecuta un paso discreto devolviendo `(salidas, errores_beh)`
 pub fn simular_red_chip_con_errores(
     datos: &DatosChip,
@@ -277,10 +381,16 @@ pub fn simular_red_chip_con_errores(
 ) -> (Vec<bool>, Vec<String>) {
     if let Some(codigo_beh) = &datos.codigo_beh {
         let mut mapa_in = HashMap::with_capacity(
-            datos.nombres_entrada.len(),
+            datos.nombres_entrada.len() + 8,
         );
-        for (i, nom) in datos.nombres_entrada.iter().enumerate() {
-            let v = if entradas_ext.get(i).copied().unwrap_or(false) {
+        for (i, nom) in
+            datos.nombres_entrada.iter().enumerate()
+        {
+            let v = if entradas_ext
+                .get(i)
+                .copied()
+                .unwrap_or(false)
+            {
                 1
             } else {
                 0
@@ -288,27 +398,119 @@ pub fn simular_red_chip_con_errores(
             mapa_in.insert(nom.clone(), v);
         }
 
-        let res = crate::beh_eval::evaluar_comb(
-            codigo_beh,
-            &mapa_in,
-            &datos.nombres_salida,
-        );
+        let (config_memoria, error_memoria) =
+            match parsear_memoria_beh(
+                codigo_beh,
+                &datos.nombres_entrada,
+                &datos.nombres_salida,
+            ) {
+                Ok(config) => (config, None),
+                Err(error) => (None, Some(error)),
+            };
+        if let Some(config) = &config_memoria {
+            sincronizar_estado_beh(
+                config,
+                memoria,
+                &mut mapa_in,
+            );
+        }
 
-        registrar_errores_beh_una_vez(&datos.nombre, &res.errores);
+        let mut mapa_eval = mapa_in;
+        let mut salidas_memoria = HashMap::new();
+        if let Some(config) = &config_memoria {
+            let addr = leer_bus_memoria_beh(
+                &config.direcciones,
+                &mapa_eval,
+            );
+            let valor = memoria
+                .memoria_beh
+                .get(addr)
+                .copied()
+                .unwrap_or(0);
+            for (bit, pin) in
+                config.salidas.iter().enumerate()
+            {
+                let bit_valor = (valor >> bit) & 1;
+                mapa_eval
+                    .insert(pin.clone(), bit_valor);
+                salidas_memoria
+                    .insert(pin.clone(), bit_valor);
+            }
+        } else if !memoria.memoria_beh.is_empty() {
+            let byte_leido = memoria.memoria_beh[0];
+            for bit in 0..8u8 {
+                let nombre = format!("M{}", bit);
+                let val =
+                    if (byte_leido >> bit) & 1 != 0 {
+                        1
+                    } else {
+                        0
+                    };
+                mapa_eval.insert(nombre, val);
+            }
+        }
+
+        let tiene_comb = codigo_beh.lines().any(
+            |linea| {
+                linea
+                    .trim_start()
+                    .starts_with("comb")
+            },
+        );
+        let mut res = if tiene_comb
+            || config_memoria.is_none()
+        {
+            crate::beh_eval::evaluar_comb(
+                codigo_beh,
+                &mapa_eval,
+                &datos.nombres_salida,
+            )
+        } else {
+            crate::beh_eval::ResultadoEval {
+                salidas: HashMap::new(),
+                errores: Vec::new(),
+            }
+        };
+        for (nombre, valor) in salidas_memoria {
+            res.salidas
+                .entry(nombre)
+                .or_insert(valor);
+        }
+        if let Some(error) = error_memoria {
+            res.errores.push(error);
+        }
+
+        registrar_errores_beh_una_vez(
+            &datos.nombre,
+            &res.errores,
+        );
 
         let mut salidas_finales = Vec::with_capacity(
             datos.nombres_salida.len(),
         );
         for nom_out in datos.nombres_salida.iter() {
-            let v = res.salidas.get(nom_out).copied().unwrap_or(0) != 0;
+            let v = res
+                .salidas
+                .get(nom_out)
+                .copied()
+                .unwrap_or(0)
+                != 0;
             salidas_finales.push(v);
         }
+        memoria.salidas_nodos =
+            vec![salidas_finales.clone()];
         return (salidas_finales, res.errores);
     }
 
-    (simular_red_chip_interna(datos, memoria, entradas_ext), Vec::new())
+    (
+        simular_red_chip_interna(
+            datos,
+            memoria,
+            entradas_ext,
+        ),
+        Vec::new(),
+    )
 }
-
 pub fn simular_red_chip(
     datos: &DatosChip,
     memoria: &mut EstadoRedChip,
@@ -322,18 +524,22 @@ pub fn simular_red_chip(
     salidas
 }
 
+// Bloque 8:
+// ==========================================
 fn simular_red_chip_interna(
     datos: &DatosChip,
     memoria: &mut EstadoRedChip,
     entradas_ext: &[bool],
 ) -> Vec<bool> {
-    // Mueve aquí el cuerpo actual de `simular_red_chip` a partir de `let n_nodos = datos.nodos.len();`
     let n_nodos = datos.nodos.len();
     if memoria.salidas_nodos.len() != n_nodos {
-        *memoria = EstadoRedChip::nuevo_desde_datos(datos);
+        *memoria =
+            EstadoRedChip::nuevo_desde_datos(datos);
     }
     if memoria.sub_redes.len() != n_nodos {
-        memoria.sub_redes.resize_with(n_nodos, || None);
+        memoria
+            .sub_redes
+            .resize_with(n_nodos, || None);
     }
 
     let plan = obtener_o_compilar_chip(datos);
@@ -346,7 +552,8 @@ fn simular_red_chip_interna(
             .copied()
             .unwrap_or(false);
         if idx_nodo < memoria.salidas_nodos.len() {
-            if memoria.salidas_nodos[idx_nodo].is_empty() {
+            if memoria.salidas_nodos[idx_nodo].is_empty()
+            {
                 memoria.salidas_nodos[idx_nodo].push(v);
             } else {
                 memoria.salidas_nodos[idx_nodo][0] = v;
@@ -373,14 +580,18 @@ fn simular_red_chip_interna(
                 continue;
             };
 
-            if memoria.salidas_nodos[i].len() < num_hilos {
+            if memoria.salidas_nodos[i].len()
+                < num_hilos
+            {
                 memoria.salidas_nodos[i]
                     .resize(num_hilos, false);
             }
 
             memoria.salidas_nodos[i].fill(false);
             if modo_u8 != 1 {
-                for con in plan.entrantes_por_nodo[i].iter() {
+                for con in
+                    plan.entrantes_por_nodo[i].iter()
+                {
                     if con.pin_in < num_hilos {
                         let val_cable = estado_previo
                             .get(con.orig)
@@ -397,23 +608,28 @@ fn simular_red_chip_interna(
         }
 
         for _ in 0..3 {
-            for &(b_orig, b_dest) in datos.cables_bus.iter() {
-                if b_orig < n_nodos && b_dest < n_nodos {
-                    let len = memoria.salidas_nodos[b_orig]
+            for &(b_orig, b_dest) in
+                datos.cables_bus.iter()
+            {
+                if b_orig < n_nodos && b_dest < n_nodos
+                {
+                    let len = memoria.salidas_nodos
+                        [b_orig]
                         .len()
                         .min(
-                            memoria.salidas_nodos[b_dest]
+                            memoria.salidas_nodos
+                                [b_dest]
                                 .len(),
                         );
                     for k in 0..len {
-                        let comb = memoria.salidas_nodos
-                            [b_orig][k]
+                        let comb = memoria
+                            .salidas_nodos[b_orig][k]
                             || memoria.salidas_nodos
                             [b_dest][k];
-                        memoria.salidas_nodos[b_orig][k] =
-                            comb;
-                        memoria.salidas_nodos[b_dest][k] =
-                            comb;
+                        memoria.salidas_nodos[b_orig]
+                            [k] = comb;
+                        memoria.salidas_nodos[b_dest]
+                            [k] = comb;
                     }
                 }
             }
@@ -436,7 +652,10 @@ fn simular_red_chip_interna(
         }
 
         let tipo = plan.tipos[i];
-        if matches!(tipo, TipoNodoCompilado::Bus { .. }) {
+        if matches!(
+            tipo,
+            TipoNodoCompilado::Bus { .. }
+        ) {
             continue;
         }
 
@@ -454,13 +673,17 @@ fn simular_red_chip_interna(
             }
             let val_cable = estado_previo
                 .get(con.orig)
-                .and_then(|salidas| salidas.get(con.pin_out))
+                .and_then(|salidas| {
+                    salidas.get(con.pin_out)
+                })
                 .copied()
                 .unwrap_or(false);
             in_pines[con.pin_in] |= val_cable;
         }
 
-        if let Some(sub_datos) = &datos.nodos[i].sub_chip {
+        if let Some(sub_datos) =
+            &datos.nodos[i].sub_chip
+        {
             if memoria.sub_redes[i].is_none() {
                 memoria.sub_redes[i] = Some(Box::new(
                     EstadoRedChip::nuevo_desde_datos(
@@ -468,34 +691,45 @@ fn simular_red_chip_interna(
                     ),
                 ));
             }
-            let n_in_sub = sub_datos.pines_entrada.len();
+            let n_in_sub =
+                sub_datos.pines_entrada.len();
             if in_pines.len() < n_in_sub {
                 in_pines.resize(n_in_sub, false);
             }
-            if let Some(sub_mem) = &mut memoria.sub_redes[i] {
+            if let Some(sub_mem) =
+                &mut memoria.sub_redes[i]
+            {
                 let sal_sub = simular_red_chip(
                     sub_datos,
                     sub_mem,
                     &in_pines[..n_in_sub],
                 );
-                let n_out_sub = sub_datos.pines_salida.len().max(1);
+                let n_out_sub = sub_datos
+                    .pines_salida
+                    .len()
+                    .max(1);
                 let mut sal_normalizada = sal_sub;
                 if sal_normalizada.len() < n_out_sub {
-                    sal_normalizada.resize(n_out_sub, false);
+                    sal_normalizada
+                        .resize(n_out_sub, false);
                 }
-                memoria.salidas_nodos[i] = sal_normalizada;
+                memoria.salidas_nodos[i] =
+                    sal_normalizada;
             }
             continue;
         }
 
         let num_pines_eval = match tipo {
-            TipoNodoCompilado::And3 | TipoNodoCompilado::Or3 => {
+            TipoNodoCompilado::And3
+            | TipoNodoCompilado::Or3 => {
                 max_pin_in.max(3)
             }
-            TipoNodoCompilado::And4 | TipoNodoCompilado::Or4 => {
+            TipoNodoCompilado::And4
+            | TipoNodoCompilado::Or4 => {
                 max_pin_in.max(4)
             }
-            TipoNodoCompilado::Not | TipoNodoCompilado::Led => {
+            TipoNodoCompilado::Not
+            | TipoNodoCompilado::Led => {
                 max_pin_in.max(1)
             }
             _ => max_pin_in.max(2),
@@ -506,7 +740,8 @@ fn simular_red_chip_interna(
             TipoNodoCompilado::And
             | TipoNodoCompilado::And3
             | TipoNodoCompilado::And4 => {
-                tiene_cables && pines_activos.iter().all(|&v| v)
+                tiene_cables
+                    && pines_activos.iter().all(|&v| v)
             }
             TipoNodoCompilado::Or
             | TipoNodoCompilado::Or3
@@ -515,7 +750,8 @@ fn simular_red_chip_interna(
             }
             TipoNodoCompilado::Not => !pines_activos[0],
             TipoNodoCompilado::Nand => {
-                !(tiene_cables && pines_activos.iter().all(|&v| v))
+                !(tiene_cables
+                    && pines_activos.iter().all(|&v| v))
             }
             TipoNodoCompilado::Nor => {
                 !pines_activos.iter().any(|&v| v)
@@ -535,7 +771,9 @@ fn simular_red_chip_interna(
                 unos % 2 == 0
             }
             TipoNodoCompilado::TriState => {
-                tiene_cables && in_pines[0] && in_pines[1]
+                tiene_cables
+                    && in_pines[0]
+                    && in_pines[1]
             }
             TipoNodoCompilado::Led => in_pines[0],
             TipoNodoCompilado::Bus { .. }
