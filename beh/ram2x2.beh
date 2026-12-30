@@ -1,0 +1,16 @@
+// 4-address, 2-bit RAM with a parity output.
+in A0, A1, D0, D1, WE, CLK
+out Q0, Q1, PARITY
+
+memory ram {
+    address: A0, A1;
+    data: D0, D1;
+    write: WE;
+    clock: CLK;
+    output: Q0, Q1;
+    init: 0x0, 0x0, 0x0, 0x0;
+}
+
+comb {
+    PARITY = Q0 ^ Q1;
+}

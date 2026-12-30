@@ -240,28 +240,60 @@ pub fn procesar_guardado_y_carga(
             .file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or("");
-        let cand_beh_dir = format!("beh/{}.beh", stem);
-        let cand_chips_beh = format!("chips/{}.beh", stem);
+        let stem_min = stem.to_lowercase();
+        let cand_beh_dir = format!("{}/{}.beh", CARPETA_BEH, stem);
+        let cand_beh_dir_min =
+            format!("{}/{}.beh", CARPETA_BEH, stem_min);
+        let cand_chips_beh = format!("{}/{}.beh", CARPETA_CHIPS, stem);
+        let cand_chips_beh_min =
+            format!("{}/{}.beh", CARPETA_CHIPS, stem_min);
 
-        let ruta_beh_opt = if ruta_ref.ends_with(".beh") {
+        let ruta_beh_opt = if ruta_ref.ends_with(".beh")
+            && Path::new(ruta_ref).exists()
+        {
             Some(ruta_ref.clone())
         } else if Path::new(&cand_beh_dir).exists() {
             Some(cand_beh_dir)
+        } else if Path::new(&cand_beh_dir_min).exists() {
+            Some(cand_beh_dir_min)
         } else if Path::new(&cand_chips_beh).exists() {
             Some(cand_chips_beh)
+        } else if Path::new(&cand_chips_beh_min).exists() {
+            Some(cand_chips_beh_min)
         } else {
             None
         };
 
         if let Some(ruta_beh) = ruta_beh_opt {
             if let Some(ref mut modal) = modal_beh {
-                modal.modo = ModoModalBeh::Editar;
-                modal.mensaje_estado = format!(
-                    "Editando: {}",
-                    ruta_beh
-                );
-                modal.es_error = false;
-                modal.visible = true;
+                match simulador_circuitos::beh_core::cargar_beh_auto_desde_ruta(
+                    Path::new(&ruta_beh),
+                    stem,
+                    &[],
+                    &[],
+                ) {
+                    Ok(chip_beh) => {
+                        modal.nombre_guardar =
+                            chip_beh.nombre.clone();
+                        modal.chip_activo = Some(chip_beh);
+                        modal.modo = ModoModalBeh::Editar;
+                        modal.mensaje_estado = format!(
+                            "Editando: {}",
+                            ruta_beh
+                        );
+                        modal.es_error = false;
+                        modal.visible = true;
+                    }
+                    Err(err) => {
+                        modal.modo = ModoModalBeh::Editar;
+                        modal.mensaje_estado = format!(
+                            "Error al leer {}: {}",
+                            ruta_beh, err
+                        );
+                        modal.es_error = true;
+                        modal.visible = true;
+                    }
+                }
             }
             commands.entity(ent_pet).despawn();
             continue;

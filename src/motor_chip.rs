@@ -502,13 +502,10 @@ pub fn simular_red_chip_con_errores(
         return (salidas_finales, res.errores);
     }
 
-    (
-        simular_red_chip_interna(
-            datos,
-            memoria,
-            entradas_ext,
-        ),
-        Vec::new(),
+    simular_red_chip_interna(
+        datos,
+        memoria,
+        entradas_ext,
     )
 }
 pub fn simular_red_chip(
@@ -530,7 +527,7 @@ fn simular_red_chip_interna(
     datos: &DatosChip,
     memoria: &mut EstadoRedChip,
     entradas_ext: &[bool],
-) -> Vec<bool> {
+) -> (Vec<bool>, Vec<String>) {
     let n_nodos = datos.nodos.len();
     if memoria.salidas_nodos.len() != n_nodos {
         *memoria =
@@ -644,6 +641,7 @@ fn simular_red_chip_interna(
         }
     }
 
+    let mut errores_subchips = Vec::new();
     let mut in_pines = vec![false; 32];
 
     for i in 0..n_nodos {
@@ -699,10 +697,15 @@ fn simular_red_chip_interna(
             if let Some(sub_mem) =
                 &mut memoria.sub_redes[i]
             {
-                let sal_sub = simular_red_chip(
+                let (sal_sub, errores_sub) = simular_red_chip_con_errores(
                     sub_datos,
                     sub_mem,
                     &in_pines[..n_in_sub],
+                );
+                errores_subchips.extend(
+                    errores_sub.into_iter().map(|error| {
+                        format!("Subchip {}: {}", sub_datos.nombre, error)
+                    }),
                 );
                 let n_out_sub = sub_datos
                     .pines_salida
@@ -801,5 +804,5 @@ fn simular_red_chip_interna(
         salidas_finales.push(v);
     }
 
-    salidas_finales
+    (salidas_finales, errores_subchips)
 }

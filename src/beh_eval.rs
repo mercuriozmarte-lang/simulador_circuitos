@@ -18,22 +18,56 @@ pub struct ResultadoEval {
 pub fn extraer_bloque_comb(
     codigo: &str,
 ) -> Result<String, String> {
-    let pos_comb = codigo.find("comb").ok_or_else(|| {
-        "No se encontro 'comb'".to_string()
-    })?;
-    let desde_comb = &codigo[pos_comb + 4..];
-    let rel_llave = desde_comb.find('{').ok_or_else(|| {
-        "No se encontro '{' tras comb".to_string()
-    })?;
-    let idx_ini = pos_comb + 4 + rel_llave + 1;
+    let codigo_sin_comentarios = codigo
+        .lines()
+        .map(|linea| linea.split("//").next().unwrap_or(""))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let pos_comb = codigo_sin_comentarios
+        .match_indices("comb")
+        .find_map(|(posicion, _)| {
+            let antes = codigo_sin_comentarios[..posicion]
+                .chars()
+                .next_back();
+            let despues = codigo_sin_comentarios[posicion + 4..]
+                .chars()
+                .next();
+            let es_identificador = |caracter: char| {
+                caracter.is_ascii_alphanumeric() || caracter == '_'
+            };
+            if antes.is_some_and(es_identificador)
+                || despues.is_some_and(es_identificador)
+            {
+                None
+            } else {
+                Some(posicion)
+            }
+        })
+        .ok_or_else(|| "No se encontro 'comb'".to_string())?;
+    let desde_comb = &codigo_sin_comentarios[pos_comb + 4..];
+    let espacios = desde_comb.len() - desde_comb.trim_start().len();
+    let despues_espacios = &desde_comb[espacios..];
+    if !despues_espacios.starts_with('{') {
+        return Err("No se encontro '{' tras comb".to_string());
+    }
 
-    let resto = &codigo[idx_ini..];
-    let idx_fin = resto.find('}').ok_or_else(|| {
-        "Falta '}' de cierre en comb".to_string()
-    })?;
+    let inicio_cuerpo = pos_comb + 4 + espacios + 1;
+    let resto = &codigo_sin_comentarios[inicio_cuerpo..];
+    let mut profundidad = 1usize;
+    for (indice, byte) in resto.bytes().enumerate() {
+        match byte {
+            b'{' => profundidad += 1,
+            b'}' => {
+                profundidad -= 1;
+                if profundidad == 0 {
+                    return Ok(resto[..indice].trim().to_string());
+                }
+            }
+            _ => {}
+        }
+    }
 
-    let cuerpo = resto[..idx_fin].trim();
-    Ok(cuerpo.to_string())
+    Err("Falta '}' de cierre en comb".to_string())
 }
 
 // =========================================================================

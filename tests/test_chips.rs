@@ -8,8 +8,9 @@ use simulador_circuitos::formato_chp::{
     cargar_datos_chip_desde_str,
     DatosChip,
     EstadoRedChip,
+    NodoInternoChip,
 };
-use simulador_circuitos::motor_chip::simular_red_chip;
+use simulador_circuitos::motor_chip::{simular_red_chip, simular_red_chip_con_errores};
 use simulador_circuitos::simulador::Circuito;
 
 fn bits_msb(valor: u8, n: usize) -> Vec<bool> {
@@ -1299,4 +1300,177 @@ fn test_validar_memoria_beh_sin_comb_y_rechazar_memoria_invalida() {
     );
     assert!(!errores.is_empty());
     assert!(errores[0].contains("Q1"));
+}
+
+#[test]
+fn test_beh_rom2x2_archivo_ignora_bloque_comb_en_comentario() {
+    let datos = cargar_datos_chip(
+        Path::new("beh/rom2x2.beh"),
+        false,
+    )
+    .expect("cargar el ejemplo BEH ROM");
+    let mut estado = EstadoRedChip::nuevo_desde_datos(&datos);
+
+    for (direccion, esperado) in [
+        (0, vec![false, false, false]),
+        (1, vec![true, false, true]),
+        (2, vec![false, true, true]),
+        (3, vec![true, true, false]),
+    ] {
+        let entradas = [direccion & 1 != 0, direccion & 2 != 0];
+        let (salidas, errores) = simular_red_chip_con_errores(
+            &datos,
+            &mut estado,
+            &entradas,
+        );
+        assert!(errores.is_empty(), "errores BEH: {errores:?}");
+        assert_eq!(salidas, esperado, "dirección {direccion}");
+    }
+}
+
+#[test]
+fn test_propaga_errores_beh_de_subchips() {
+    let entradas = vec!["A".to_string()];
+    let salidas = vec!["Y".to_string()];
+    let subchip = simulador_circuitos::formato_chp::datos_chip_desde_beh(
+        "beh_invalido",
+        &entradas,
+        &salidas,
+        "in A\nout Y\ncomb {\n    Y = DESCONOCIDA;\n}\n",
+    );
+    let datos = DatosChip {
+        nombre: "PADRE".to_string(),
+        nodos: vec![NodoInternoChip {
+            cod_tipo: "CHIP:BEH_INVALIDO".to_string(),
+            sub_chip: Some(Box::new(subchip)),
+        }],
+        pines_salida: vec![0],
+        nombres_salida: vec!["Y".to_string()],
+        ..Default::default()
+    };
+    let mut estado = EstadoRedChip::nuevo_desde_datos(&datos);
+
+    let (_, errores) = simular_red_chip_con_errores(
+        &datos,
+        &mut estado,
+        &[],
+    );
+
+    assert!(
+        errores.iter().any(|error| error.contains("DESCONOCIDA")),
+        "el error del subchip debe llegar al chip padre: {errores:?}",
+    );
+}
+
+
+#[test]
+fn test_motor_chip_ram2x2_beh_completa() {
+    let codigo = concat!(
+    "in A0, A1, D0, D1, WE, CLK\n",
+    "out Q0, Q1, PARITY\n",
+    "memory ram {\n",
+    "    address: A0, A1;\n",
+    "    data: D0, D1;\n",
+    "    write: WE;\n",
+    "    clock: CLK;\n",
+    "    output: Q0, Q1;\n",
+    "    init: 0x0, 0x0, 0x0, 0x0;\n",
+    "}\n",
+    "comb {\n",
+    "    PARITY = Q0 ^ Q1;\n",
+    "}\n",
+    );
+    let entradas = vec![
+        "A0".to_string(),
+        "A1".to_string(),
+        "D0".to_string(),
+        "D1".to_string(),
+        "WE".to_string(),
+        "CLK".to_string(),
+    ];
+    let salidas = vec![
+        "Q0".to_string(),
+        "Q1".to_string(),
+        "PARITY".to_string(),
+    ];
+    let datos =
+        simulador_circuitos::formato_chp::datos_chip_desde_beh(
+            "ram2x2",
+            &entradas,
+            &salidas,
+            codigo,
+        );
+
+    let mut mem_a =
+        EstadoRedChip::nuevo_desde_datos(&datos);
+    let mut mem_b =
+        EstadoRedChip::nuevo_desde_datos(&datos);
+
+    // 1) Escribir 0b10 (D1=1, D0=0) en dir 1 (A1=0, A0=1) de mem_a
+    let e_write_low = vec![
+        true, false, false, true, true, false,
+    ];
+    let _ = eval_motor(
+        &datos,
+        &mut mem_a,
+        &e_write_low,
+    );
+    let e_write_high = vec![
+        true, false, false, true, true, true,
+    ];
+    let sal_w = eval_motor(
+        &datos,
+        &mut mem_a,
+        &e_write_high,
+    );
+    assert_eq!(sal_w, vec![false, true, true]);
+
+    // 2) Escribir 0b11 (D1=1, D0=1) en dir 2 (A1=1, A0=0) de mem_a
+    let e_w2_low = vec![
+        false, true, true, true, true, false,
+    ];
+    let _ = eval_motor(
+        &datos,
+        &mut mem_a,
+        &e_w2_low,
+    );
+    let e_w2_high = vec![
+        false, true, true, true, true, true,
+    ];
+    let sal_w2 = eval_motor(
+        &datos,
+        &mut mem_a,
+        &e_w2_high,
+    );
+    assert_eq!(sal_w2, vec![true, true, false]);
+
+    // 3) Volver a dir 1 con WE=0, D=0b01 y flanco: debe seguir leyendo 0b10
+    let e_hold_low = vec![
+        true, false, true, false, false, false,
+    ];
+    let _ = eval_motor(
+        &datos,
+        &mut mem_a,
+        &e_hold_low,
+    );
+    let e_hold_high = vec![
+        true, false, true, false, false, true,
+    ];
+    let sal_hold = eval_motor(
+        &datos,
+        &mut mem_a,
+        &e_hold_high,
+    );
+    assert_eq!(sal_hold, vec![false, true, true]);
+
+    // 4) Comprobar que mem_b en dir 1 sigue a 0
+    let e_read_b = vec![
+        true, false, false, false, false, false,
+    ];
+    let sal_b = eval_motor(
+        &datos,
+        &mut mem_b,
+        &e_read_b,
+    );
+    assert_eq!(sal_b, vec![false, false, false]);
 }

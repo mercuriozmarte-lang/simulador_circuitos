@@ -1,0 +1,14 @@
+// 4-address, 2-bit ROM with a parity output.
+in A0, A1
+out Q0, Q1, PARITY
+
+// Comment only: comb { PARITY = 0; }
+memory rom {
+    address: A0, A1;
+    output: Q0, Q1;
+    init: 0x0, 0x1, 0x2, 0x3;
+}
+
+comb {
+    PARITY = Q0 ^ Q1; // XOR of the two read bits.
+}
