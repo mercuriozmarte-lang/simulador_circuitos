@@ -1,6 +1,6 @@
 // ==========================================
 // Fichero: src/analizador.rs
-// Bloque 1: Constantes, Colores y Componentes del Analizador Gráfico
+// Bloque 1: Importaciones, Constantes y Colores
 // ==========================================
 use std::collections::VecDeque;
 use bevy::camera::RenderTarget;
@@ -26,6 +26,9 @@ pub const COLORES_CANALES_AG: [Color; MAX_CANALES_AG] = [
     Color::srgb(0.95, 0.95, 0.95),
 ];
 
+// ==========================================
+// Bloque 2: Componentes y Recurso de Estado AG
+// ==========================================
 #[derive(Component, Clone, Copy)]
 pub struct NodoAg {
     pub canal: usize,
@@ -102,8 +105,7 @@ impl Default for EstadoAnalizadorGrafico {
 }
 
 // ==========================================
-// Fichero: src/analizador.rs
-// Bloque 2: Búsqueda de Canal Libre y Apertura de Ventana AG
+// Bloque 3: Búsqueda de Canal y Apertura de Ventana AG
 // ==========================================
 pub fn buscar_canal_ag_libre(
     q_ags: &Query<(Entity, &NodoAg)>,
@@ -160,6 +162,9 @@ pub fn asegurar_ventana_ag(
     ent_win
 }
 
+// ==========================================
+// Bloque 4: Construcción de la UI de la Ventana AG
+// ==========================================
 fn construir_ui_ventana_ag(
     commands: &mut Commands,
     camara_ag: Entity,
@@ -232,7 +237,6 @@ fn construir_ui_ventana_ag(
                                     ),
                                     ..default()
                                 },
-                                Interaction::default(),
                                 BackgroundColor(Color::srgb(
                                     0.22, 0.32, 0.48,
                                 )),
@@ -264,7 +268,6 @@ fn construir_ui_ventana_ag(
                                     ),
                                     ..default()
                                 },
-                                Interaction::default(),
                                 BackgroundColor(Color::srgb(
                                     0.25, 0.26, 0.30,
                                 )),
@@ -295,7 +298,6 @@ fn construir_ui_ventana_ag(
                                     ),
                                     ..default()
                                 },
-                                Interaction::default(),
                                 BackgroundColor(Color::srgb(
                                     0.55, 0.18, 0.18,
                                 )),
@@ -401,9 +403,9 @@ fn construir_ui_ventana_ag(
             }
         });
 }
+
 // ==========================================
-// Fichero: src/analizador.rs
-// Bloque 3: Creación del Cuadradito AG (4 Lados, Color por Canal y Límite 8)
+// Bloque 5: Creación del Nodo AG en Lienzo
 // ==========================================
 pub fn crear_elemento_ag(
     commands: &mut Commands,
@@ -504,9 +506,9 @@ pub fn crear_elemento_ag(
             }
         });
 }
+
 // ==========================================
-// Fichero: src/analizador.rs
-// Bloque 4: Deshabilitación de Conectores Libres y Muestreo de Señales
+// Bloque 6: Deshabilitación de Conectores AG Libres
 // ==========================================
 pub fn actualizar_conectores_ag(
     q_ags: Query<&Children, With<NodoAg>>,
@@ -572,6 +574,9 @@ pub fn actualizar_conectores_ag(
     }
 }
 
+// ==========================================
+// Bloque 7: Muestreo de Señales y Estados de Canal
+// ==========================================
 pub fn muestrear_senales_ag(
     time: Res<Time>,
     mut estado_ag: ResMut<EstadoAnalizadorGrafico>,
@@ -653,8 +658,7 @@ pub fn muestrear_senales_ag(
 }
 
 // ==========================================
-// Fichero: src/analizador.rs
-// Bloque 5: Renderizado de Ondas, Botones AG y Cierre Limpio
+// Bloque 8: Renderizado de Ondas AG
 // ==========================================
 pub fn renderizar_ondas_ag(
     estado_ag: Res<EstadoAnalizadorGrafico>,
@@ -747,6 +751,10 @@ pub fn renderizar_ondas_ag(
             });
     }
 }
+
+// ==========================================
+// Bloque 9: Eventos de Ventana y Cierre Limpio AG
+// ==========================================
 pub fn gestionar_eventos_ventana_ag(
     mut ev_cierre: MessageReader<WindowCloseRequested>,
     mut estado_ag: ResMut<EstadoAnalizadorGrafico>,
@@ -822,9 +830,41 @@ pub fn gestionar_eventos_ventana_ag(
     }
 }
 
+pub fn limpiar_analizador_grafico(
+    commands: &mut Commands,
+    estado_ag: &mut EstadoAnalizadorGrafico,
+    q_ags: &Query<Entity, With<NodoAg>>,
+    q_raiz_ui: &Query<Entity, With<RaizUiAnalizador>>,
+    q_modales_error: &Query<
+        Entity,
+        With<ModalErrorLimiteAg>,
+    >,
+) {
+    for ent_ag in q_ags.iter() {
+        commands.entity(ent_ag).despawn();
+    }
+    for ent_ui in q_raiz_ui.iter() {
+        commands.entity(ent_ui).despawn();
+    }
+    for ent_modal in q_modales_error.iter() {
+        commands.entity(ent_modal).despawn();
+    }
+    if let Some(ent_cam) = estado_ag.camara.take() {
+        commands.entity(ent_cam).despawn();
+    }
+    if let Some(ent_win) = estado_ag.ventana.take() {
+        commands.entity(ent_win).despawn();
+    }
+    for buf in estado_ag.historial.iter_mut() {
+        buf.clear();
+    }
+    estado_ag.pausado = false;
+    estado_ag.acumulador_tiempo = 0.0;
+    estado_ag.mostrar_error_limite = false;
+}
+
 // ==========================================
-// Fichero: src/analizador.rs
-// Bloque 6: Ventana Modal de Error al Superar 8 Canales
+// Bloque 10: Modal de Error al Superar 8 Canales
 // ==========================================
 pub fn gestionar_modal_error_limite_ag(
     mut estado_ag: ResMut<EstadoAnalizadorGrafico>,
@@ -922,7 +962,6 @@ pub fn gestionar_modal_error_limite_ag(
                                 ),
                                 ..default()
                             },
-                            Interaction::default(),
                             BackgroundColor(Color::srgb(
                                 0.65, 0.22, 0.22,
                             )),

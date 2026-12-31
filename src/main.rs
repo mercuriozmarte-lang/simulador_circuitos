@@ -1,11 +1,6 @@
 // ==========================================
 // Fichero: src/main.rs
-// Bloque 1: Encabezado del Fichero
-// ==========================================
-
-// ==========================================
-// Fichero: src/main.rs
-// Bloque 2: Declaración de Módulos e Importaciones
+// Bloque 1: Módulos e Importaciones
 // ==========================================
 use bevy::prelude::*;
 use bevy::window::WindowCloseRequested;
@@ -38,8 +33,7 @@ pub use vhdl::*;
 pub use analizador::*;
 
 // ==========================================
-// Fichero: src/main.rs
-// Bloque 3: Función Principal (main) y Condiciones
+// Bloque 2: Condiciones y Cierre de Ventana Principal
 // ==========================================
 fn emulacion_encendida(
     emulacion: Res<ModoEmulacion>,
@@ -66,7 +60,9 @@ fn gestionar_cierre_ventana_principal(
     }
 }
 
-
+// ==========================================
+// Bloque 3: Configuración y Registro de Sistemas (main)
+// ==========================================
 fn main() {
     let config_inicial = ConfigApp::default();
     let color_fondo = config_inicial.col_fondo;
@@ -153,10 +149,8 @@ fn main() {
         .run();
 }
 
-
 // ==========================================
-// Fichero: src/main.rs
-// Bloque: Bloque 4: Inicialización del Entorno (setup_entorno)
+// Bloque 4: Inicialización del Entorno (setup_entorno)
 // ==========================================
 fn setup_entorno(
     mut commands: Commands,
@@ -182,6 +176,9 @@ fn setup_entorno(
     );
 }
 
+// ==========================================
+// Bloque 5: Instanciación Pendiente de Chip .beh
+// ==========================================
 pub fn instanciar_chip_beh_pendiente(
     mut modal: ResMut<
         simulador_circuitos::beh_ui::EstadoModalBeh,

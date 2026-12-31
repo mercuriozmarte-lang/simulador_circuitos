@@ -1,6 +1,6 @@
 // ==========================================
 // Fichero: src/vhdl.rs
-// Bloque 1: Importaciones y Estructuras Auxiliares
+// Bloque 1: Importaciones y Estructuras
 // ==========================================
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -19,7 +19,7 @@ struct InfoChipVhdl {
 }
 
 // ==========================================
-// Bloque 2: Utilidades de Nombres y Union-Find
+// Bloque 2: Sanitización y Union-Find
 // ==========================================
 pub fn sanitizar_entidad_vhdl(nombre: &str) -> String {
     let mut limpio = String::from("chip_");
@@ -54,7 +54,7 @@ fn unir_nodos(
 }
 
 // ==========================================
-// Bloque 4: Generacion Recursiva de Entidades VHDL
+// Bloque 3: Entrada Recursiva desde Fichero
 // ==========================================
 fn generar_vhdl_recursivo(
     ruta_chp: &Path,
@@ -109,6 +109,9 @@ fn generar_vhdl_recursivo(
     resultado
 }
 
+// ==========================================
+// Bloque 4: Generación de Entidades VHDL
+// ==========================================
 fn generar_vhdl_desde_contenido(
     nombre_base: &str,
     carpeta: &Path,
@@ -303,7 +306,7 @@ fn generar_vhdl_desde_contenido(
         let senal_origen = |orig: usize,
                             pin_out: usize,
                             padre_ref: &mut Vec<usize>|
-         -> String {
+                            -> String {
             let cod = &nodos[orig].cod_tipo;
             if cod.starts_with("CHIP:") {
                 format!("sub_out_{}({})", orig, pin_out)
@@ -319,7 +322,7 @@ fn generar_vhdl_desde_contenido(
         let expr_pin = |dest_idx: usize,
                         pin: usize,
                         padre_ref: &mut Vec<usize>|
-         -> String {
+                        -> String {
             let mut fuentes: Vec<String> = Vec::new();
             for c in &cables {
                 if c.dest == dest_idx && c.pin_in == pin {
@@ -349,7 +352,7 @@ fn generar_vhdl_desde_contenido(
                         .cod_tipo
                         .starts_with("BUS:")
                         && find_raiz(&mut padre, c.dest)
-                            == raiz
+                        == raiz
                         && c.pin_in == k
                     {
                         fuentes.push(senal_origen(
@@ -488,6 +491,9 @@ fn generar_vhdl_desde_contenido(
     Ok(info_final)
 }
 
+// ==========================================
+// Bloque 5: Escritura de Ficheros VHDL
+// ==========================================
 pub fn exportar_chip_a_vhdl(
     ruta_chp: &Path,
 ) -> Result<String, String> {
@@ -520,7 +526,7 @@ pub fn exportar_chip_a_vhdl(
 }
 
 // ==========================================
-// Bloque 5: Sistema Bevy para Exportar con F8 (o Ctrl+V)
+// Bloque 6: Sistema Bevy (F8 / Ctrl+V)
 // ==========================================
 pub fn gestionar_exportacion_vhdl(
     keys: Res<ButtonInput<KeyCode>>,
@@ -549,9 +555,9 @@ pub fn gestionar_exportacion_vhdl(
         .filter(|ruta| {
             ruta.is_file()
                 && ruta
-                    .extension()
-                    .and_then(|ext| ext.to_str())
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("chp"))
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("chp"))
         })
         .collect();
     rutas_chp.sort();
@@ -579,6 +585,9 @@ pub fn gestionar_exportacion_vhdl(
     }
 }
 
+// ==========================================
+// Bloque 7: Pruebas Unitarias
+// ==========================================
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -638,7 +647,7 @@ mod tests {
             &mut salida,
             &mut rutas_activas,
         )
-        .expect("vhdl valido");
+            .expect("vhdl valido");
         salida
     }
 
@@ -667,7 +676,7 @@ mod tests {
             carpeta.join("b.chp"),
             "NODO|CHIP:a|0|0|0|1|LIBRE|\n",
         )
-        .expect("escribir chip B de prueba");
+            .expect("escribir chip B de prueba");
 
         let resultado = generar_vhdl_recursivo(
             &ruta_a,

@@ -1,7 +1,6 @@
 // ==========================================
 // Fichero: src/motor_chip.rs
-// Bloque 1: Compilación en Memoria y
-// Simulación Discreta de Chips (1 Tick/Pasada)
+// Bloque 1: Importaciones y Tipos Compilados
 // ==========================================
 use std::collections::HashMap;
 use std::hash::{
@@ -62,7 +61,8 @@ static CACHE_CHIPS_COMPILADOS: OnceLock<
     Mutex<HashMap<u64, Arc<ChipCompilado>>>,
 > = OnceLock::new();
 
-// Bloque 2:
+// ==========================================
+// Bloque 2: Caché y Hash Recursivo de Chips
 // ==========================================
 fn cache_chips()
     -> &'static Mutex<HashMap<u64, Arc<ChipCompilado>>>
@@ -102,7 +102,8 @@ fn hashear_datos_chip_recursivo<H: Hasher>(
     datos.pines_salida.hash(hasher);
 }
 
-// Bloque 3:
+// ==========================================
+// Bloque 3: Clasificación de Nodos Internos
 // ==========================================
 fn huella_datos_chip(datos: &DatosChip) -> u64 {
     let mut hasher =
@@ -157,7 +158,8 @@ fn clasificar_cod_tipo(
     }
 }
 
-// Bloque 4:
+// ==========================================
+// Bloque 4: Compilación del Plan de Simulación
 // ==========================================
 fn compilar_chip(datos: &DatosChip) -> ChipCompilado {
     let n_nodos = datos.nodos.len();
@@ -222,9 +224,10 @@ fn compilar_chip(datos: &DatosChip) -> ChipCompilado {
     }
 }
 
-// Bloque 5:
-// Precompila y guarda en caché el plan de simulación de un chip.
 // ==========================================
+// Bloque 5: Precompilación y Copia de Estado
+// ==========================================
+// Precompila y guarda en caché el plan de simulación de un chip.
 pub fn precompilar_chip(datos: &DatosChip) {
     let clave = huella_datos_chip(datos);
     if let Ok(mut mapa) = cache_chips().lock() {
@@ -265,9 +268,10 @@ fn copiar_matriz_bool(
     }
 }
 
-// Bloque 6:
-// Ejecuta un paso discreto de simulación sobre un chip y sus sub-chips anidados.
 // ==========================================
+// Bloque 6: Errores y Memoria Conductual .beh
+// ==========================================
+// Ejecuta un paso discreto de simulación sobre un chip y sus sub-chips anidados.
 static ERRORES_BEH_REPORTADOS: OnceLock<
     Mutex<std::collections::HashSet<u64>>,
 > = OnceLock::new();
@@ -371,7 +375,8 @@ fn sincronizar_estado_beh(
     }
 }
 
-// Bloque 7:
+// ==========================================
+// Bloque 7: Simulación de Chips .beh y Entrada
 // ==========================================
 /// Ejecuta un paso discreto devolviendo `(salidas, errores_beh)`
 pub fn simular_red_chip_con_errores(
@@ -508,6 +513,7 @@ pub fn simular_red_chip_con_errores(
         entradas_ext,
     )
 }
+
 pub fn simular_red_chip(
     datos: &DatosChip,
     memoria: &mut EstadoRedChip,
@@ -521,7 +527,8 @@ pub fn simular_red_chip(
     salidas
 }
 
-// Bloque 8:
+// ==========================================
+// Bloque 8: Simulación Interna de Red .chp
 // ==========================================
 fn simular_red_chip_interna(
     datos: &DatosChip,

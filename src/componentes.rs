@@ -5,7 +5,6 @@
 use bevy::prelude::*;
 
 // ==========================================
-// Fichero: src/componentes.rs
 // Bloque 2: Estados de la Aplicación
 // ==========================================
 #[derive(
@@ -57,6 +56,9 @@ impl ModoBarra {
     }
 }
 
+// ==========================================
+// Bloque 3: Recursos de Edición y Estado
+// ==========================================
 #[derive(Resource, Default)]
 pub struct EstadoReposicionConexion {
     pub conector_arrastrado: Option<Entity>,
@@ -67,10 +69,6 @@ pub struct EstadoReposicionConexion {
     pub hijos_asociados: Vec<Entity>,
 }
 
-// ==========================================
-// Fichero: src/componentes.rs
-// Bloque 3: Recursos Globales
-// ==========================================
 #[derive(Resource, Default)]
 pub struct EstadoCrearLinea {
     pub origen_entidad: Option<Entity>,
@@ -96,6 +94,9 @@ pub struct HistorialUndo {
     pub estados: Vec<String>,
 }
 
+// ==========================================
+// Bloque 4: Recursos de Barras y Selección
+// ==========================================
 #[derive(Resource)]
 pub struct DesplazamientoBarraChips {
     pub indice_inicio: usize,
@@ -147,8 +148,7 @@ pub struct CajaSeleccion {
 }
 
 // ==========================================
-// Fichero: src/componentes.rs
-// Bloque 4: Componentes de Nodos, Etiquetas, Buses y Chips
+// Bloque 5: Tipos de Puerta, Bus y Chip
 // ==========================================
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TipoPuerta {
@@ -239,6 +239,9 @@ pub struct InstanciaChip {
     pub memoria: EstadoRedChip,
 }
 
+// ==========================================
+// Bloque 6: Etiquetas, Barras y Estado .beh
+// ==========================================
 #[derive(Component, Clone, Default, Debug)]
 pub struct EstadoErrorBeh {
     pub errores: Vec<String>,
@@ -271,8 +274,7 @@ pub enum BarraChip {
 pub struct PegadoABarra(pub BarraChip);
 
 // ==========================================
-// Fichero: src/componentes.rs
-// Bloque 5: Componentes Internos de Control Visual
+// Bloque 7: Controles Visuales y Cámara
 // ==========================================
 #[derive(Component)]
 pub struct BotonInterruptor {
@@ -352,8 +354,7 @@ pub struct CamaraPrincipal;
 pub struct CuadriculaFondo;
 
 // ==========================================
-// Fichero: src/componentes.rs
-// Bloque 6: Componentes de Conectores, Cables y Buses
+// Bloque 8: Conectores, Cables y Buses
 // ==========================================
 #[derive(Component, PartialEq, Eq, Clone, Copy)]
 pub enum TipoConector {
@@ -384,8 +385,7 @@ pub struct CableBus {
 }
 
 // ==========================================
-// Fichero: src/componentes.rs
-// --- Bloque 7: Componentes del Menú Contextual, Diálogos y Barras UI ---
+// Bloque 9: Menú Contextual y Diálogos
 // ==========================================
 #[derive(Component)]
 pub struct MenuContextual {
@@ -459,6 +459,9 @@ pub struct BotonArchivoCarga {
     pub centro_mundo: Vec2,
 }
 
+// ==========================================
+// Bloque 10: Barras UI y Selector de Chips
+// ==========================================
 #[derive(Component)]
 pub struct BarraInferiorChips;
 

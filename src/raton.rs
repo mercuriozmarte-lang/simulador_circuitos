@@ -1,6 +1,6 @@
 // ==========================================
 // Fichero: src/raton.rs
-// Bloque: Bloque 1: Importaciones
+// Bloque 1: Importaciones
 // ==========================================
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
@@ -24,8 +24,7 @@ use crate::{
 };
 
 // ==========================================
-// Fichero: src/raton.rs
-// Bloque: Bloque 2: Detectar Clic Izquierdo, Atajos de Teclado y Trazado de Cables
+// Bloque 2: Firma y Guardas de Clic Izquierdo
 // ==========================================
 pub fn detectar_clic_nodo(
     buttons: Res<ButtonInput<MouseButton>>,
@@ -176,6 +175,9 @@ pub fn detectar_clic_nodo(
         return;
     };
 
+    // ==========================================
+    // Bloque 3: Atajos de Teclado y Duplicado en Clic Izquierdo
+    // ==========================================
     if keys.just_pressed(KeyCode::Delete)
         || keys.just_pressed(KeyCode::Backspace)
     {
@@ -460,6 +462,9 @@ pub fn detectar_clic_nodo(
         return;
     }
 
+    // ==========================================
+    // Bloque 4: Trazado de Cables y Buses en Clic Izquierdo
+    // ==========================================
     if *estado_app.get() == ModoApp::CreandoLinea {
         let pto_previo = estado_linea
             .puntos_intermedios
@@ -637,6 +642,9 @@ pub fn detectar_clic_nodo(
         return;
     }
 
+    // ==========================================
+    // Bloque 5: Controles de Nodos, Barras, Buses y Selección
+    // ==========================================
     let clic_en_agarradero_seleccionado = q_nodos
         .iter()
         .any(|(_, trf, _, _, _, _, opt_sel)| {
@@ -926,10 +934,9 @@ pub fn detectar_clic_nodo(
     }
 }
 
-// =======================================================================
-// Fichero: src/raton.rs
-// Bloque: Bloque 3: Soltar Ratón, Cerrar Selección, Snap e Imantar a Barras
-// =======================================================================
+// ==========================================
+// Bloque 6: Soltar Ratón, Selección e Imantado
+// ==========================================
 pub fn soltar_nodo(
     buttons: Res<ButtonInput<MouseButton>>,
     q_nodos_todos: Query<
@@ -1198,10 +1205,9 @@ pub fn soltar_nodo(
     }
 }
 
-// =======================================================================
-// Fichero: src/raton.rs
-// Bloque: Bloque 4: Mover Nodo(s), Codos de Cable/Bus, Barras o Selección
-// =======================================================================
+// ==========================================
+// Bloque 7: Arrastre de Nodos, Codos y Barras
+// ==========================================
 pub fn mover_nodo_arrastrado(
     keys: Res<ButtonInput<KeyCode>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,
@@ -1442,7 +1448,9 @@ pub fn mover_nodo_arrastrado(
     }
 }
 
-
+// ==========================================
+// Bloque 8: Reposición Vertical de Pines
+// ==========================================
 pub fn gestionar_reposicion_vertical_conexiones(
     modo_app: Res<State<ModoApp>>,
     buttons: Res<ButtonInput<MouseButton>>,
@@ -1763,10 +1771,9 @@ pub fn gestionar_reposicion_vertical_conexiones(
     }
 }
 
-// =======================================================================
-// Fichero: src/raton.rs
-// Bloque: Bloque 5: Borrar Elementos con Clic Derecho, Insertar Codos y Menú
-// =======================================================================
+// ==========================================
+// Bloque 9: Clic Derecho, Codos y Menú
+// ==========================================
 pub fn borrar_con_clic_derecho(
     buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,

@@ -31,7 +31,6 @@ use crate::{
 pub use crate::archivo_ui::*;
 
 // ==========================================
-// Fichero: src/archivo.rs
 // Bloque 2: Lector de Chips (.chp) Unificado
 // ==========================================
 pub fn leer_datos_chip_desde_chp(
@@ -47,10 +46,8 @@ pub fn leer_datos_chip_desde_chp(
 }
 
 // ==========================================
-// Fichero: src/archivo.rs
-// Bloque 3: Procesador de Guardado, Carga, Inspección y Deshacer (Ctrl + Z)
+// Bloque 3: Procesador de Guardado, Carga y Deshacer
 // ==========================================
-
 pub fn procesar_guardado_y_carga(
     keys: Res<ButtonInput<KeyCode>>,
     buttons: Res<ButtonInput<MouseButton>>,
@@ -366,8 +363,7 @@ pub fn procesar_guardado_y_carga(
 }
 
 // ==========================================
-// Fichero: src/archivo.rs
-// Bloque 4: Lógica de Serialización a Texto y Guardado
+// Bloque 4: Serialización a Texto y Guardado
 // ==========================================
 pub fn serializar_circuito_a_texto(
     q_nodos: &Query<(
@@ -716,10 +712,9 @@ fn guardar_en_disco(
     }
 }
 
-// ==============================================================
-// Fichero: src/archivo.rs
-// Bloque 5: Actualización Visual de Conectores y Reconstrucción en Lienzo
-// ==============================================================
+// ==========================================
+// Bloque 5: Visuales de Conectores y Auxiliares .beh
+// ==========================================
 pub fn actualizar_visuales_conectores(
     q_cables: Query<&Cable>,
     mut q_conectores: Query<(
@@ -829,6 +824,9 @@ fn leer_datos_chip_desde_beh(
     })
 }
 
+// ==========================================
+// Bloque 6: Reconstrucción de Nodos y Cables
+// ==========================================
 pub fn reconstruir_circuito_desde_texto(
     contenido: &str,
     q_nodos: &Query<(
@@ -1339,6 +1337,9 @@ pub fn reconstruir_circuito_desde_texto(
         }
     }
 
+    // ==========================================
+    // Bloque 7: Offsets de Pines, Barras y Carga
+    // ==========================================
     if !pendientes_in.is_empty()
         || !pendientes_out.is_empty()
     {

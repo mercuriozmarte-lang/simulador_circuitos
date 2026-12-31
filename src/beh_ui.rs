@@ -1,7 +1,7 @@
-// =========================================================================
-// BLOQUE 1: Importaciones y estado del dialogo conductual
-// =========================================================================
-
+// ==========================================
+// Fichero: src/beh_ui.rs
+// Bloque 1: Importaciones, Constantes y EstadoModalBeh
+// ==========================================
 use std::fs;
 use std::path::Path;
 use bevy::input::keyboard::{Key, KeyboardInput};
@@ -79,10 +79,9 @@ pub struct ModalBehUi;
 #[derive(Component)]
 pub struct TextoModalBeh;
 
-// =========================================================================
-// BLOQUE 2: Acciones del menu contextual del raton
-// =========================================================================
-
+// ==========================================
+// Bloque 2: Apertura y Cierre del Editor .beh
+// ==========================================
 /// Lista los nombres base (sin .beh) de los ficheros en la carpeta indicada
 pub fn listar_nombres_beh(
     carpeta: &Path,
@@ -215,10 +214,9 @@ pub fn cerrar_editor_conductual(
     modal.es_error = false;
 }
 
-// =========================================================================
-// BLOQUE 3: Validacion basica y guardado desde el modal
-// =========================================================================
-
+// ==========================================
+// Bloque 3: Validación y Guardado .beh
+// ==========================================
 /// Comprueba sintaxis, señales y sentencias del bloque comb antes de guardar el .beh
 pub fn guardar_desde_modal(
     modal: &mut EstadoModalBeh,
@@ -280,10 +278,9 @@ pub fn guardar_desde_modal(
     }
 }
 
-// =========================================================================
-// BLOQUE 4: Adaptador de estilo visual para el marco negro interior
-// =========================================================================
-
+// ==========================================
+// Bloque 4: Estilo de Marco Interior .beh
+// ==========================================
 /// Parametros del marco negro interior para chips conductuales
 #[derive(Clone, Copy, Debug)]
 pub struct EstiloMarcoBeh {
@@ -319,10 +316,9 @@ pub fn obtener_rects_marco(
     )
 }
 
-// =========================================================================
-// BLOQUE 5: Sistema Bevy para mostrar/ocultar y editar el modal .beh
-// =========================================================================
-
+// ==========================================
+// Bloque 5: Arrastre y Teclado del Modal .beh
+// ==========================================
 /// Sincroniza la ventana UI, el arrastre y la entrada de teclado con `EstadoModalBeh`
 pub fn sincronizar_modal_beh_ui(
     buttons: Res<ButtonInput<MouseButton>>,
@@ -571,6 +567,9 @@ pub fn sincronizar_modal_beh_ui(
         }
     }
 
+    // ==========================================
+    // Bloque 6: Renderizado UI del Modal .beh
+    // ==========================================
     let estado_txt = if modal.mensaje_estado.is_empty() {
         String::new()
     } else if modal.es_error {

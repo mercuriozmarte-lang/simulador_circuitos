@@ -1,14 +1,13 @@
 // ==========================================
 // Fichero: src/camara.rs
-// --- Bloque 1: Importaciones ---
+// Bloque 1: Importaciones
 // ==========================================
 use bevy::prelude::*;
 use bevy::input::mouse::{MouseMotion, MouseWheel};
 use crate::componentes::*;
 
 // ==========================================
-// Fichero: src/camara.rs
-// Bloque: Bloque 2: Sistema de Movimiento (Pan) y Zoom en Lienzo Infinito
+// Bloque 2: Pan y Zoom en Lienzo Infinito
 // ==========================================
 pub fn controlar_camara(
     time: Res<Time>,
@@ -17,7 +16,7 @@ pub fn controlar_camara(
     mut ev_motion: MessageReader<MouseMotion>,
     mut ev_scroll: MessageReader<MouseWheel>,
     q_dialogos: Query<
-        Entity, 
+        Entity,
         Or<(With<DialogoArchivo>, With<DialogoEtiquetaPin>)>
     >,
     q_arrastrando: Query<Entity, With<Arrastrando>>,

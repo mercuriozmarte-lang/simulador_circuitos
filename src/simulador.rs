@@ -1,6 +1,6 @@
 // ==========================================
 // Fichero: src/simulador.rs
-// Bloque 1: Importaciones y Estructuras del Circuito
+// Bloque 1: Importaciones y Estructuras
 // ==========================================
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -138,9 +138,9 @@ impl Circuito {
         })
     }
 
-// ==========================================
-// Bloque 5: Consulta de Nombres de Pines
-// ==========================================
+    // ==========================================
+    // Bloque 3: Consulta de Nombres de Pines
+    // ==========================================
     pub fn nombres_entradas(&self) -> Vec<String> {
         self.pines_in
             .iter()
@@ -155,9 +155,9 @@ impl Circuito {
             .collect()
     }
 
-// ==========================================
-// Bloque 6: Evaluacion con Estado Persistente
-// ==========================================
+    // ==========================================
+    // Bloque 4: Evaluación con Estado Persistente
+    // ==========================================
     pub fn evaluar(
         &mut self,
         entradas: &[bool],
@@ -309,7 +309,7 @@ impl Circuito {
 }
 
 // ==========================================
-// Bloque 7: Lectura de Pines de Entrada
+// Bloque 5: Lectura de Pines de Entrada
 // ==========================================
 fn leer_pin(
     cables: &[CableChp],
@@ -334,6 +334,9 @@ fn leer_pin(
     valor
 }
 
+// ==========================================
+// Bloque 6: Pruebas Unitarias
+// ==========================================
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -421,7 +424,7 @@ mod tests {
             carpeta.join("b.chp"),
             "NODO|CHIP:a|0|0|0|1|LIBRE|\n",
         )
-        .expect("escribir chip B de prueba");
+            .expect("escribir chip B de prueba");
 
         let resultado = Circuito::cargar(&ruta_a);
         let _ = fs::remove_dir_all(&carpeta);

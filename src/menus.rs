@@ -34,8 +34,7 @@ use crate::{
 };
 
 // ==========================================
-// Fichero: src/menus.rs
-// Bloque 2: Gestión de Hover y Clics en el Menú Contextual
+// Bloque 2: Firma y Hover del Menú Contextual
 // ==========================================
 
 pub fn gestionar_clic_menu(
@@ -49,6 +48,15 @@ pub fn gestionar_clic_menu(
         Query<Entity, With<NodoLogico>>,
         Query<Entity, With<SondaDebug>>,
         Query<(Entity, &crate::analizador::NodoAg)>,
+        Query<Entity, With<crate::analizador::NodoAg>>,
+        Query<
+            Entity,
+            With<crate::analizador::RaizUiAnalizador>,
+        >,
+        Query<
+            Entity,
+            With<crate::analizador::ModalErrorLimiteAg>,
+        >,
     ),
     q_cables: Query<Entity, With<Cable>>,
     q_cables_bus: Query<Entity, With<CableBus>>,
@@ -71,6 +79,9 @@ pub fn gestionar_clic_menu(
         ref q_nodos,
         ref q_sondas_debug,
         ref q_ags,
+        ref q_nodos_ag,
+        ref q_raiz_ag,
+        ref q_modales_ag,
     ) = consultas_escena;
     let (ref mut meshes, ref mut materials) = recursos_gfx;
 
@@ -140,6 +151,9 @@ pub fn gestionar_clic_menu(
         return;
     }
 
+    // ==========================================
+    // Bloque 3: Acciones de Creación en el Menú Contextual
+    // ==========================================
     if let Some(accion) = accion_bajo_cursor {
         match accion {
             AccionMenu::AbrirCategoria(cat) => {
@@ -293,6 +307,9 @@ pub fn gestionar_clic_menu(
                     TipoPuerta::Chip => {}
                 }
             }
+            // ==========================================
+            // Bloque 4: Acciones de Archivo, Beh y Limpieza
+            // ==========================================
             AccionMenu::AlternarBarrasChip => {
                 if q_barras.is_empty() {
                     crear_barras_chip(&mut commands, &config);
@@ -353,6 +370,13 @@ pub fn gestionar_clic_menu(
                 }
             }
             AccionMenu::LimpiarTodo => {
+                crate::analizador::limpiar_analizador_grafico(
+                    &mut commands,
+                    &mut estado_ag,
+                    q_nodos_ag,
+                    q_raiz_ag,
+                    q_modales_ag,
+                );
                 for ent_n in q_nodos.iter() {
                     commands.entity(ent_n).despawn();
                 }
@@ -380,9 +404,9 @@ pub fn gestionar_clic_menu(
         commands.entity(ent_sub).despawn();
     }
 }
+
 // ==========================================
-// Fichero: src/menus.rs
-// Bloque 3: Constructores del Menú Contextual y Submenús
+// Bloque 5: Constructor del Menú Contextual Principal
 // ==========================================
 pub fn abrir_menu_contextual(
     commands: &mut Commands,
@@ -502,6 +526,9 @@ pub fn abrir_menu_contextual(
         });
 }
 
+// ==========================================
+// Bloque 6: Constructor de Submenús Contextuales
+// ==========================================
 fn abrir_submenu(
     commands: &mut Commands,
     pos_menu_principal: Vec2,
@@ -687,8 +714,7 @@ fn abrir_submenu(
 }
 
 // ==========================================
-// Fichero: src/menus.rs
-// Bloque 4: Construcción de Barras UI y Selector de Chips
+// Bloque 7: Barra Inferior de Chips y Colores de Modo
 // ==========================================
 pub fn reconstruir_barra_inferior_chips(
     commands: &mut Commands,
@@ -983,6 +1009,9 @@ pub fn reconstruir_barra_inferior_con_estado(
         });
 }
 
+// ==========================================
+// Bloque 8: Selector de Chips y Barra de Inspección
+// ==========================================
 pub fn abrir_selector_chips(
     commands: &mut Commands,
     _pos_camara: Vec2,
@@ -1278,8 +1307,7 @@ fn avanzar_modo_barra_ui(
 }
 
 // ==========================================
-// Fichero: src/menus.rs
-// Bloque 5: Interacción con las Barras Flotantes UI y Selector Modal
+// Bloque 9: Selector Modal de Chips en Barras UI
 // ==========================================
 pub fn gestionar_clic_barras_ui(
     buttons: Res<ButtonInput<MouseButton>>,
@@ -1519,6 +1547,9 @@ pub fn gestionar_clic_barras_ui(
         return;
     }
 
+    // ==========================================
+    // Bloque 10: Botones Volver, Cantidad, VHDL, Modo y Chips
+    // ==========================================
     for mut color_volver in q_boton_volver.iter_mut() {
         let en_y_sup =
             pos_cursor.y >= 10.0 && pos_cursor.y <= 54.0;

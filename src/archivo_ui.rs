@@ -1,6 +1,6 @@
 // ==========================================
 // Fichero: src/archivo_ui.rs
-// Bloque 1: Importaciones, Carpetas, Diálogos y Listado de Archivos
+// Bloque 1: Importaciones, Constantes y Carpetas
 // ==========================================
 use std::fs;
 use std::path::Path;
@@ -13,10 +13,6 @@ use crate::ancho_caja_etiqueta;
 pub const CARPETA_CIRCUITOS: &str = "circuitos";
 pub const CARPETA_CHIPS: &str = "chips";
 
-// =======================================================================
-// Fichero: src/archivo.rs
-// Bloque 1:
-// =======================================================================
 pub fn asegurar_carpetas() {
     let _ = fs::create_dir_all(CARPETA_CIRCUITOS);
     let _ = fs::create_dir_all(CARPETA_CHIPS);
@@ -53,10 +49,9 @@ pub fn listar_archivos_por_ext(
     lista
 }
 
-// =======================================================================
-// Fichero: src/archivo.rs
-// Bloque 2: Peticiones Asíncronas de Guardado, Carga e Inspección
-// =======================================================================
+// ==========================================
+// Bloque 2: Peticiones Asíncronas de Archivo
+// ==========================================
 #[derive(Component)]
 pub struct PeticionGuardar {
     pub ruta: String,
@@ -72,10 +67,9 @@ pub struct PeticionEntrarChip(pub String);
 #[derive(Component)]
 pub struct PeticionSalirChip;
 
-// =======================================================================
-// Fichero: src/archivo.rs
-// Bloque 3: Creación de Ventanas Modales (Guardar, Cargar y Nombrar Pin)
-// =======================================================================
+// ==========================================
+// Bloque 3: Diálogos de Guardar y Nombrar Pin
+// ==========================================
 pub fn abrir_dialogo_archivo(
     commands: &mut Commands,
     pos_camara: Vec2,
@@ -218,6 +212,10 @@ pub fn abrir_dialogo_etiqueta_pin(
                 });
         });
 }
+
+// ==========================================
+// Bloque 4: Selector de Carga (.cir)
+// ==========================================
 pub fn abrir_selector_carga(
     commands: &mut Commands,
     pos_camara: Vec2,
@@ -337,8 +335,7 @@ pub fn abrir_selector_carga(
 }
 
 // ==========================================
-// Fichero: src/archivo.rs
-// Bloque 4: Gestión de Teclado para Nombrar Conexiones
+// Bloque 5: Teclado para Nombrar Conexiones
 // ==========================================
 pub fn gestionar_nombrado_pin(
     keys: Res<ButtonInput<KeyCode>>,
@@ -618,10 +615,9 @@ pub fn gestionar_nombrado_pin(
     }
 }
 
-// =======================================================================
-// Fichero: src/archivo.rs
-// Bloque 5: Gestión de Teclado en el Cuadro de Guardado de Archivos
-// =======================================================================
+// ==========================================
+// Bloque 6: Teclado en Guardado y Clic en Carga
+// ==========================================
 pub fn gestionar_teclado_archivo(
     keys: Res<ButtonInput<KeyCode>>,
     mut q_dialogo: Query<(Entity, &mut DialogoArchivo)>,
@@ -742,10 +738,6 @@ pub fn gestionar_teclado_archivo(
     }
 }
 
-// =======================================================================
-// Fichero: src/archivo.rs
-// Bloque 6: Gestión de Clics en el Selector de Carga (.cir)
-// =======================================================================
 pub fn gestionar_clic_selector_carga(
     buttons: Res<ButtonInput<MouseButton>>,
     q_windows: Query<&Window, With<PrimaryWindow>>,

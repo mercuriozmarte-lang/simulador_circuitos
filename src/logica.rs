@@ -1,6 +1,6 @@
 // ==========================================
 // Fichero: src/logica.rs
-// Bloque 1: Importaciones y Temporizador de Relojes
+// Bloque 1: Importaciones y Reexportaciones
 // ==========================================
 use std::collections::HashMap;
 use bevy::prelude::*;
@@ -9,7 +9,9 @@ use crate::configuracion::ConfigApp;
 pub use crate::motor_chip::precompilar_chip;
 use crate::motor_chip::simular_red_chip_con_errores;
 
-
+// ==========================================
+// Bloque 2: Temporizador de Relojes
+// ==========================================
 pub fn actualizar_relojes(
     time: Res<Time>,
     mut q_relojes: Query<(&mut ControlReloj, &mut Sprite)>,
@@ -45,8 +47,7 @@ pub fn actualizar_relojes(
 }
 
 // ==========================================
-// Fichero: src/logica.rs
-// Bloque 2: Propagación de Señales y Redes de Bus Multipunto
+// Bloque 3: Limpieza de Cables Huérfanos
 // ==========================================
 pub fn limpiar_cables_huerfanos(
     q_cables: Query<(Entity, &Cable)>,
@@ -77,6 +78,10 @@ pub fn limpiar_cables_huerfanos(
         }
     }
 }
+
+// ==========================================
+// Bloque 4: Propagación de Cables y Buses
+// ==========================================
 pub fn propagar_cables(
     q_cables: Query<&Cable>,
     mut q_cables_bus: Query<&mut CableBus>,
@@ -228,8 +233,7 @@ pub fn propagar_cables(
 }
 
 // ==========================================
-// Fichero: src/logica.rs
-// Bloque 3: Evaluación de Puertas, Displays, Chips y Sondas Debug
+// Bloque 5: Evaluación de Puertas y Chips
 // ==========================================
 pub fn evaluar_puertas(
     mut q_puertas: Query<
@@ -497,6 +501,9 @@ pub fn evaluar_puertas(
     }
 }
 
+// ==========================================
+// Bloque 6: Propagación de Sondas Debug
+// ==========================================
 // Propaga bidireccionalmente el estado (1/0) inyectado por las sondas de debug
 // a través de cables, conectores de bus y tramos de CableBus
 pub fn propagar_debug_hilos(
@@ -652,10 +659,9 @@ pub fn propagar_debug_hilos(
 }
 
 // ==========================================
-// Fichero: src/logica.rs
-// Bloque 4: Decodificador Display 7 Segmentos
-// (La compilación y simulación de chips vive en src/motor_chip.rs)
+// Bloque 7: Decodificador 7 Segmentos
 // ==========================================
+// (La compilación y simulación de chips vive en src/motor_chip.rs)
 fn decodificar_hex_7seg(valor: u8) -> [bool; 7] {
     match valor {
         0 => [true, true, true, true, true, true, false],
@@ -678,10 +684,9 @@ fn decodificar_hex_7seg(valor: u8) -> [bool; 7] {
     }
 }
 
-// =======================================================================
-// Fichero: src/logica.rs
-// Bloque 5: Actualización Visual de Conectores (Huecos vs Conectados)
-// =======================================================================
+// ==========================================
+// Bloque 8: Visuales de Conectores y Error BEH
+// ==========================================
 pub fn actualizar_visuales_conectores(
     q_cables: Query<&Cable>,
     mut q_conectores: Query<(

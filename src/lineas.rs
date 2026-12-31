@@ -1,9 +1,7 @@
-
-// =======================================================================
-// Fichero: src/lineas.rs
-// --- Bloque 1: Importaciones, Ajuste Ortogonal y Dibujo de Cinta Multicolor de Bus ---
 // ==========================================
-
+// Fichero: src/lineas.rs
+// Bloque 1: Importaciones, Ajuste Ortogonal y Cinta de Bus
+// ==========================================
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use crate::componentes::*;
@@ -79,10 +77,9 @@ fn dibujar_cinta_bus(
     }
 }
 
-// =======================================================================
-// Fichero: src/lineas.rs
-// --- Bloque 2: Creación y Seguimiento de la Cuadrícula Infinita de Fondo ---
-// =======================================================================
+// ==========================================
+// Bloque 2: Cuadrícula Infinita de Fondo
+// ==========================================
 pub fn crear_cuadricula_fondo(
     commands: &mut Commands,
     config_store: &mut ResMut<GizmoConfigStore>,
@@ -142,10 +139,9 @@ pub fn actualizar_cuadricula_infinita(
     }
 }
 
-// =======================================================================
-// Fichero: src/lineas.rs
-// --- Bloque 3: Renderizado de la Línea o Bus Temporal (Mientras se traza) ---
-// =======================================================================
+// ==========================================
+// Bloque 3: Línea o Bus Temporal
+// ==========================================
 pub fn dibuja_linea_temporal(
     keys: Res<ButtonInput<KeyCode>>,
     estado_app: Res<State<ModoApp>>,
@@ -222,11 +218,8 @@ pub fn dibuja_linea_temporal(
     }
 }
 
-
 // ==========================================
-// Fichero: src/lineas.rs
-// Bloque 4: Renderizado de Cables Permanentes,
-// Buses Multicolor (Recortados bajo Menús y Diálogos) y Selección
+// Bloque 4: Recorte de Segmentos bajo Menús
 // ==========================================
 fn punto_dentro_de_menus(
     p: Vec2,
@@ -269,6 +262,9 @@ fn trazar_segmento_sin_tapar_menu(
     }
 }
 
+// ==========================================
+// Bloque 5: Cables Permanentes, Buses y Selección
+// ==========================================
 pub fn dibuja_cables_permanentes(
     q_cables: Query<&Cable>,
     q_cables_bus: Query<&CableBus>,

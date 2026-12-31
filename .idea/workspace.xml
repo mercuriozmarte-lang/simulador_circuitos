@@ -13,14 +13,28 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="eae09a13-8824-4d7a-8b01-1f28d20042be" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/beh/rom2x2.beh" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/analizador.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/analizador.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/archivo.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/archivo.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/archivo_ui.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/archivo_ui.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/beh_core.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/beh_core.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/beh_eval.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/beh_eval.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/beh_ui.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/beh_ui.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/camara.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/camara.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/componentes.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/componentes.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/configuracion.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/configuracion.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/constructores.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/constructores.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/formato_chp.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/formato_chp.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/lineas.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/lineas.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/logica.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/logica.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/menus.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/menus.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/motor_chip.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/motor_chip.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/test_chips.rs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/test_chips.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/raton.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/raton.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/simulador.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/simulador.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/vhdl.rs" beforeDir="false" afterPath="$PROJECT_DIR$/src/vhdl.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/test_chips.rs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/tests.rs" beforeDir="false" afterPath="$PROJECT_DIR$/tests/tests.rs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -43,23 +57,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0000000000000853" />
-      <entry key="S2" value="1.0005477954237154" />
-      <entry key="S5" value="1.0582112363428866" />
-      <entry key="S10" value="1.3260725609224207" />
-      <entry key="S30" value="2.670744348601587" />
-      <entry key="S60" value="4.941400435525088" />
-      <entry key="M2" value="10.186167158296485" />
-      <entry key="M5" value="23.729614814498134" />
-      <entry key="M10" value="34.64251070258435" />
-      <entry key="M15" value="40.745444755577644" />
-      <entry key="M30" value="55.50698407298222" />
-      <entry key="H1" value="80.70836490837527" />
-      <entry key="H2" value="122.89213558330334" />
-      <entry key="H4" value="195.49019778764617" />
-      <entry key="D1" value="496.93286598465045" />
-      <entry key="W1" value="660.3031890774017" />
+      <entry key="MS100" value="1.0647967725255019" />
+      <entry key="MS500" value="1.9921714045575833" />
+      <entry key="S2" value="4.645781898347408" />
+      <entry key="S5" value="9.236754551189968" />
+      <entry key="S10" value="12.637447357178928" />
+      <entry key="S30" value="16.680883966334996" />
+      <entry key="S60" value="20.27377805884558" />
+      <entry key="M2" value="24.546052108121774" />
+      <entry key="M5" value="30.422950239763562" />
+      <entry key="M10" value="39.6096630128889" />
+      <entry key="M15" value="47.85500997016115" />
+      <entry key="M30" value="67.40079990356499" />
+      <entry key="H1" value="96.85472925730232" />
+      <entry key="H2" value="142.44730155595084" />
+      <entry key="H4" value="217.55365490850602" />
+      <entry key="D1" value="525.2148366194579" />
+      <entry key="W1" value="692.4047307320835" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -81,23 +95,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.8408964152537145" />
-      <entry key="MS500" value="0.9659363289249282" />
-      <entry key="S2" value="0.9919165513146936" />
-      <entry key="S5" value="1.0545747837579251" />
-      <entry key="S10" value="1.3238715407979311" />
-      <entry key="S30" value="2.669408941780832" />
-      <entry key="S60" value="4.940249617406907" />
-      <entry key="M2" value="10.185180287882277" />
-      <entry key="M5" value="23.728912881277214" />
-      <entry key="M10" value="34.64205125007178" />
-      <entry key="M15" value="40.745100422651575" />
-      <entry key="M30" value="55.50676762882787" />
-      <entry key="H1" value="80.708213701847" />
-      <entry key="H2" value="122.89201450103013" />
-      <entry key="H4" value="195.4900935981566" />
-      <entry key="D1" value="496.9328142429345" />
-      <entry key="W1" value="660.303178998088" />
+      <entry key="MS100" value="1.0220236248453722" />
+      <entry key="MS500" value="1.9781846226358966" />
+      <entry key="S2" value="4.637960439551595" />
+      <entry key="S5" value="9.23022195093642" />
+      <entry key="S10" value="12.632843360306579" />
+      <entry key="S30" value="16.67877224127822" />
+      <entry key="S60" value="20.272426974627184" />
+      <entry key="M2" value="24.545194835437442" />
+      <entry key="M5" value="30.42248788026803" />
+      <entry key="M10" value="39.60932128930679" />
+      <entry key="M15" value="47.854717829074474" />
+      <entry key="M30" value="67.40058371058609" />
+      <entry key="H1" value="96.85456882761238" />
+      <entry key="H2" value="142.4471733546357" />
+      <entry key="H4" value="217.5535463740801" />
+      <entry key="D1" value="525.2147836755079" />
+      <entry key="W1" value="692.4047204246467" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -109,47 +123,47 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Cargo.Run simulador_circuitos.executor": "Run",
-    "Cargo.Test simulador_circuitos.executor": "Run",
-    "Cargo.Test test_motor_chip_acc8_carga_y_retencion (1).executor": "Run",
-    "Cargo.Test test_motor_chip_acc8_carga_y_retencion.executor": "Run",
-    "Cargo.Test test_motor_chip_addsub4_suma_basica.executor": "Run",
-    "Cargo.Test test_motor_chip_alu8_carga_y_suma_basica.executor": "Run",
-    "Cargo.Test test_motor_chip_alu8_integracion_flags (1).executor": "Run",
-    "Cargo.Test test_motor_chip_alu8_integracion_flags.executor": "Run",
-    "Cargo.Test test_motor_chip_aluaddsub8_basico.executor": "Run",
-    "Cargo.Test test_motor_chip_aluaddsub8_carry_y_resta.executor": "Run",
-    "Cargo.Test test_motor_chip_alulogic8_combinaciones.executor": "Run",
-    "Cargo.Test test_motor_chip_alumux8_logica_and.executor": "Run",
-    "Cargo.Test test_motor_chip_alumux8_rotacion.executor": "Run",
-    "Cargo.Test test_motor_chip_alumux8_suma.executor": "Run",
-    "Cargo.Test test_motor_chip_alurot8_left_y_right.executor": "Run",
-    "Cargo.Test test_motor_chip_ram2x2_beh_completa.executor": "Run",
-    "Cargo.Test test_motor_chip_ram8_instancia_minima.executor": "Run",
-    "Cargo.Test test_motor_chip_reg_flags8_carga_y_retencion (1).executor": "Run",
-    "Cargo.Test test_motor_chip_reg_flags8_carga_y_retencion.executor": "Run",
-    "Cargo.Test test_motor_chip_secuencial_reg8.executor": "Run",
-    "Cargo.Test test_motor_chip_tmp8_carga_y_retencion.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.rust.reset.selective.auto.import": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "git-widget-placeholder": "main",
-    "last_opened_file_path": "/run/media/luis/WNFN/Proyectos_Programacion/Rust/Simulador_Circuitos_conIA/simulador_circuitos02/Cargo.toml",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "org.rust.cargo.project.model.PROJECT_DISCOVERY": "true",
-    "org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon": "",
-    "org.rust.first.attach.projects": "true",
-    "settings.editor.selected.configurable": "preferences.pluginManager"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Cargo.Run simulador_circuitos.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test simulador_circuitos.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_acc8_carga_y_retencion (1).executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_acc8_carga_y_retencion.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_addsub4_suma_basica.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_alu8_carga_y_suma_basica.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_alu8_integracion_flags (1).executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_alu8_integracion_flags.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_aluaddsub8_basico.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_aluaddsub8_carry_y_resta.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_alulogic8_combinaciones.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_alumux8_logica_and.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_alumux8_rotacion.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_alumux8_suma.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_alurot8_left_y_right.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_ram2x2_beh_completa.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_ram8_instancia_minima.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_reg_flags8_carga_y_retencion (1).executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_reg_flags8_carga_y_retencion.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_secuencial_reg8.executor&quot;: &quot;Run&quot;,
+    &quot;Cargo.Test test_motor_chip_tmp8_carga_y_retencion.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.rust.reset.selective.auto.import&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/run/media/luis/WNFN/Proyectos_Programacion/Rust/Simulador_Circuitos_conIA/simulador_circuitos02/Cargo.toml&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;org.rust.cargo.project.model.PROJECT_DISCOVERY&quot;: &quot;true&quot;,
+    &quot;org.rust.cargo.project.model.impl.CargoExternalSystemProjectAware.subscribe.first.balloon&quot;: &quot;&quot;,
+    &quot;org.rust.first.attach.projects&quot;: &quot;true&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager" selected="Cargo.Run simulador_circuitos">
     <configuration name="Run simulador_circuitos" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
       <option name="buildProfileId" value="release" />

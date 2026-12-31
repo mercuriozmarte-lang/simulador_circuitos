@@ -1,7 +1,7 @@
-// =========================================================================
-// BLOQUE 1: Importaciones y tipos de evaluacion
-// =========================================================================
-
+// ==========================================
+// Fichero: src/beh_eval.rs
+// Bloque 1: Importaciones y ResultadoEval
+// ==========================================
 use std::collections::HashMap;
 
 /// Resultado de evaluar un bloque comb en un tick
@@ -10,10 +10,9 @@ pub struct ResultadoEval {
     pub errores: Vec<String>,
 }
 
-// =========================================================================
-// BLOQUE 2: Extraccion del bloque comb y sentencias
-// =========================================================================
-
+// ==========================================
+// Bloque 2: Extracción del Bloque comb
+// ==========================================
 /// Extrae el interior de `comb { ... }` del codigo .beh
 pub fn extraer_bloque_comb(
     codigo: &str,
@@ -70,10 +69,9 @@ pub fn extraer_bloque_comb(
     Err("Falta '}' de cierre en comb".to_string())
 }
 
-// =========================================================================
-// BLOQUE 3: Evaluador de expresiones booleanas (0/1, !, &, ^, |, ())
-// =========================================================================
-
+// ==========================================
+// Bloque 3: Parser de Expresiones Booleanas
+// ==========================================
 struct ParserExpr<'a> {
     src: &'a [u8],
     pos: usize,
@@ -228,10 +226,9 @@ pub fn evaluar_expr(
     Ok(norm)
 }
 
-// =========================================================================
-// BLOQUE 4: Evaluacion completa del chip conductual
-// =========================================================================
-
+// ==========================================
+// Bloque 4: Evaluación de comb
+// ==========================================
 /// Evalua todas las asignaciones `SALIDA = EXPR;` de comb
 pub fn evaluar_comb(
     codigo: &str,
@@ -287,6 +284,9 @@ pub fn evaluar_comb(
     ResultadoEval { salidas, errores }
 }
 
+// ==========================================
+// Bloque 5: Validación de comb y memoria
+// ==========================================
 /// Valida bloques `comb` y declaraciones de memoria con sus señales y salidas.
 pub fn validar_comb(
     codigo: &str,
@@ -366,10 +366,9 @@ pub fn validar_comb(
     errores
 }
 
-// =========================================================================
-// BLOQUE 5: Ayuda grafica para marco interior de chip conductual
-// =========================================================================
-
+// ==========================================
+// Bloque 6: Geometría de Marco Interior
+// ==========================================
 /// Calcula los rectangulos (x, y, w, h) de un marco negro interior
 pub fn rects_marco_interior(
     x: f32,

@@ -1,6 +1,6 @@
 // ==========================================
 // Fichero: src/formato_chp.rs
-// Bloque 1:
+// Bloque 1: Importaciones
 // ==========================================
 use std::collections::HashMap;
 use std::fs;
@@ -8,8 +8,9 @@ use std::path::{
     Path,
     PathBuf,
 };
+
 // ==========================================
-// Bloque 2:
+// Bloque 2: Tipos de Chip y Memoria .beh
 // ==========================================
 /// Representa un nodo interno compilable dentro de un chip encapsulado.
 #[derive(Clone, Debug)]
@@ -59,7 +60,7 @@ pub struct ConfigMemoriaBeh {
 }
 
 // ==========================================
-// Bloque 3:
+// Bloque 3: Inicialización de EstadoRedChip
 // ==========================================
 impl EstadoRedChip {
     /// Inicializa las salidas, sub-redes y estado `.beh` recursivamente.
@@ -114,8 +115,8 @@ impl EstadoRedChip {
                         &datos.nombres_entrada,
                         &datos.nombres_salida,
                     )
-                    .ok()
-                    .flatten()
+                        .ok()
+                        .flatten()
                 })
                 .map(|config| config.inicial)
                 .unwrap_or_default(),
@@ -125,7 +126,7 @@ impl EstadoRedChip {
 }
 
 // ==========================================
-// Bloque 4:
+// Bloque 4: Estructuras del Parser .chp
 // ==========================================
 /// Nodo crudo leído de un archivo `.chp`.
 #[derive(Clone, Debug)]
@@ -165,7 +166,7 @@ pub struct CircuitoChp {
 }
 
 // ==========================================
-// Bloque 5:
+// Bloque 5: Búsqueda de Chips y Puertos .beh
 // ==========================================
 // Extrae el ancho en hilos de un código `BUS:<hilos>:<rot>:<modo>`.
 pub fn ancho_bus(cod_tipo: &str) -> usize {
@@ -293,7 +294,7 @@ fn parsear_puertos_beh_texto(
 }
 
 // ==========================================
-// Bloque 6
+// Bloque 6: Parser de Ficheros .chp
 // ==========================================
 // Parsea el contenido textual de un `.chp` en listas de nodos, cables, buses y pines ordenados.
 pub fn parsear_chp_desde_str(
@@ -528,7 +529,7 @@ pub fn parsear_chp_desde_str(
 }
 
 // ==========================================
-// Bloque 7:
+// Bloque 7: Resolución de Pines por Etiqueta
 // ==========================================
 pub fn buscar_indice_pin_entrada(
     datos: &DatosChip,
@@ -587,7 +588,7 @@ pub fn resolver_pin_salida_o_indice(
 }
 
 // ==========================================
-// Bloque 8:
+// Bloque 8: Carga Recursiva y Helpers .beh
 // ==========================================
 // Construye un `DatosChip` recursivo desde texto `.chp`.
 // Si `estricto` es `true`, falla si falta algún sub-chip referenciado.
@@ -811,7 +812,7 @@ fn valor_inicial_memoria_beh(valor: &str) -> Result<u8, String> {
 }
 
 // ==========================================
-// Bloque 9:
+// Bloque 9: Parser de Memoria en .beh
 // ==========================================
 // Lee una declaración opcional `memory ram/rom` y valida sus puertos.
 // Las listas están ordenadas desde el bit menos significativo.
@@ -1023,7 +1024,7 @@ pub fn parsear_memoria_beh(
 }
 
 // ==========================================
-// Bloque 10:
+// Bloque 10: Carga de Chips desde Disco
 // ==========================================
 // Carga un archivo `.chp` o `.beh` desde disco de forma recursiva en `DatosChip`.
 pub fn cargar_datos_chip(
@@ -1063,9 +1064,8 @@ pub fn cargar_datos_chip(
     )
 }
 
-
 // ==========================================
-// Bloque 11:
+// Bloque 11: Constructor de Chip Conductual
 // ==========================================
 // Construye un `DatosChip` conductual a partir de un `ChipBeh`.
 pub fn datos_chip_desde_beh(

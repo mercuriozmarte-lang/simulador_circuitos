@@ -1,7 +1,7 @@
-// =========================================================================
-// BLOQUE 1: Importaciones y estructuras de datos base
-// =========================================================================
-
+// ==========================================
+// Fichero: src/beh_core.rs
+// Bloque 1: Importaciones y Estructura ChipBeh
+// ==========================================
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
@@ -16,10 +16,9 @@ pub struct ChipBeh {
     pub codigo: String,
 }
 
-// =========================================================================
-// BLOQUE 2: Resolución de rutas de ficheros .beh
-// =========================================================================
-
+// ==========================================
+// Bloque 2: Resolución de Rutas .beh
+// ==========================================
 /// Devuelve la ruta al fichero .beh dentro de la carpeta indicada
 pub fn ruta_beh(
     carpeta: &Path,
@@ -43,10 +42,9 @@ pub fn existe_beh(
     ruta.exists()
 }
 
-// =========================================================================
-// BLOQUE 3: Generación de plantilla inicial desde las barras PIN_IN/PIN_OUT
-// =========================================================================
-
+// ==========================================
+// Bloque 3: Plantilla Inicial desde PIN_IN/PIN_OUT
+// ==========================================
 /// Crea un ChipBeh con una plantilla de código lista para editar
 pub fn crear_plantilla(
     nombre: &str,
@@ -89,10 +87,9 @@ pub fn crear_plantilla(
     }
 }
 
-// =========================================================================
-// BLOQUE 4: Guardado y carga de ficheros .beh
-// =========================================================================
-
+// ==========================================
+// Bloque 4: Guardado y Carga Básica .beh
+// ==========================================
 /// Guarda el código conductual en un fichero .beh en disco
 pub fn guardar_beh(
     carpeta: &Path,
@@ -157,6 +154,9 @@ pub fn cargar_beh(
     }
 }
 
+// ==========================================
+// Bloque 5: Carga Automática y Evaluación
+// ==========================================
 /// Extrae listas `in` y `out` de un .beh simple (lineas `in A, B` / `out Y`)
 fn parsear_puertos_beh(
     codigo: &str,
@@ -253,6 +253,9 @@ pub fn evaluar_chip_beh_bits(
     )
 }
 
+// ==========================================
+// Bloque 6: Pruebas Unitarias
+// ==========================================
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -280,7 +283,7 @@ mod tests {
             &[],
             &[],
         )
-        .expect("cargar archivo BEH desde la ruta exacta");
+            .expect("cargar archivo BEH desde la ruta exacta");
 
         assert_eq!(chip.entradas, vec!["A"]);
         assert_eq!(chip.salidas, vec!["Y"]);

@@ -12,8 +12,7 @@ use crate::componentes::*;
 use crate::configuracion::ConfigApp;
 
 // ==========================================
-// Fichero: src/constructores.rs
-// Bloque 2: Funciones Auxiliares para Conectores y Etiquetas
+// Bloque 2: Conectores y Etiquetas
 // ==========================================
 // Construye el bundle base de un conector de entrada o salida
 pub fn bundle_conector(
@@ -116,8 +115,7 @@ pub fn ancho_caja_etiqueta(texto: &str) -> f32 {
 }
 
 // ==========================================
-// Fichero: src/constructores.rs
-// Bloque 3: Geometría Vectorial para Puertas Lógicas
+// Bloque 3: Geometría de Puertas Lógicas
 // ==========================================
 // Genera una malla triangular en abanico a partir de un centro y un contorno cerrado
 fn crear_malla_poligono(
@@ -268,8 +266,7 @@ fn crear_malla_arco_xor(
 }
 
 // ==========================================
-// Fichero: src/constructores.rs
-// Bloque 4: Creador de Puertas Lógicas y Buffer Tri-State
+// Bloque 4: Puertas Lógicas y Tri-State
 // ==========================================
 // Crea puertas lógicas (AND, AND3, AND4, OR, OR3, OR4, NOT, NAND, NOR, XOR, XNOR) y buffer Tri-State
 pub fn crear_puerta(
@@ -1141,9 +1138,9 @@ pub fn crear_puerta(
 
     (ent_salida, entradas)
 }
+
 // ==========================================
-// Fichero: src/constructores.rs
-// Bloque 5: Creador de Interruptores
+// Bloque 5: Interruptores
 // ==========================================
 // Crea un interruptor con agarre ancho, botón 0/1, salida y etiqueta a la izquierda
 pub fn crear_interruptor(
@@ -1257,8 +1254,7 @@ pub fn crear_interruptor(
 }
 
 // ==========================================
-// Fichero: src/constructores.rs
-// Bloque 6: Creador de LEDs
+// Bloque 6: LEDs
 // ==========================================
 // Crea un indicador LED con entrada, indicador luminoso y etiqueta a la derecha
 pub fn crear_led(
@@ -1366,8 +1362,7 @@ pub fn crear_led(
 }
 
 // ==========================================
-// Fichero: src/constructores.rs
-// Bloque 7: Creador de Relojes (Clock)
+// Bloque 7: Relojes (Clock)
 // ==========================================
 // Crea un generador de señal de reloj con selector de frecuencia y conector de salida
 pub fn crear_reloj(
@@ -1459,8 +1454,7 @@ pub fn crear_reloj(
 }
 
 // ==========================================
-// Fichero: src/constructores.rs
-// Bloque 8: Creador de Displays
+// Bloque 8: Displays
 // ==========================================
 // Crea displays apilables en vertical (4-Bit hexadecimal o 7-Segmentos + punto)
 pub fn crear_display(
@@ -1662,8 +1656,7 @@ pub fn crear_display(
 }
 
 // ==========================================
-// Fichero: src/constructores.rs
-// Bloque 9: Creador de Barras Laterales de Chip
+// Bloque 9: Barras Laterales de Chip
 // ==========================================
 // Crea las barras laterales (IN CHIP / OUT CHIP) con dimensiones por defecto
 pub fn crear_barras_chip(
@@ -1830,8 +1823,7 @@ pub fn crear_barras_chip_con_dimensiones(
 }
 
 // ==========================================
-// Fichero: src/constructores.rs
-// Bloque 10: Creador de Chips Personalizados y Conector de Bus
+// Bloque 10: Chips Personalizados
 // ==========================================
 // Busca el índice de pin de entrada o salida por etiqueta (fallback por posición).
 fn indice_pin_chip_por_nombre(
@@ -2211,6 +2203,9 @@ pub fn crear_chip_personalizado(
     (entidad_chip, salidas, entradas)
 }
 
+// ==========================================
+// Bloque 11: Conector de Bus
+// ==========================================
 // Crea un conector de bus multipunto con N hilos, rotación, sentido de flecha y reguladores +/-
 pub fn crear_conector_bus(
     commands: &mut Commands,
@@ -2554,9 +2549,9 @@ pub fn crear_conector_bus(
 
     (ent_padre, salidas, entradas)
 }
+
 // ==========================================
-// Fichero: src/constructores.rs
-// Bloque 11: Constructor de Sonda de Debug
+// Bloque 12: Sonda de Debug
 // ==========================================
 // Crea un círculo de debug con cuadradito central (1/0) y 4 conectores de salida en su circunferencia
 pub fn crear_sonda_debug(

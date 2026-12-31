@@ -1,13 +1,11 @@
 // ==========================================
 // Fichero: src/configuracion.rs
-// --- Bloque 1: Importaciones ---
+// Bloque 1: Importaciones
 // ==========================================
-
 use bevy::prelude::*;
 
 // ==========================================
-// Fichero: src/configuracion.rs
-// Bloque: Bloque 2: Estructura de Configuración Global
+// Bloque 2: Estructura ConfigApp
 // ==========================================
 #[derive(Resource)]
 pub struct ConfigApp {
@@ -20,7 +18,7 @@ pub struct ConfigApp {
     // Dimensiones del cuerpo de agarre de Interruptores y LEDs
     pub ancho_agarre_io: f32,
     pub alto_io: f32,
-    
+
     // Radios de detección y pasos de ajuste (Snap)
     pub rad_clic_con: f32,
     pub rad_clic_nodo: f32,
@@ -40,15 +38,14 @@ pub struct ConfigApp {
     // Colores para las etiquetas de nombre de Pin
     pub col_etiqueta_fondo: Color,
     pub col_etiqueta_texto: Color,
-    
+
     // Colores de estado lógico (0 y 1)
     pub col_estado_0: Color,
     pub col_estado_1: Color,
 }
 
 // ==========================================
-// Fichero: src/configuracion.rs
-// Bloque: Bloque 3: Valores por Defecto (Grid Armónico de 12.5px)
+// Bloque 3: Valores por Defecto (12.5px)
 // ==========================================
 impl Default for ConfigApp {
     fn default() -> Self {
