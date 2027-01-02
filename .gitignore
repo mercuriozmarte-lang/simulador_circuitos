@@ -1,6 +1,9 @@
 /target
+/.codex
+/.idea
+/.vscode
+/.junie
 
-*.txt
 *.lock
 *.xml
-github_keygen
+

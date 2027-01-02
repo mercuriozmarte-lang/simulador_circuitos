@@ -1,0 +1,47 @@
+Cada línea de l fichero .cir usa | como separador y se interpreta por tipo de registro en src/archivo.rs. El índice de cada NODO (0 a 6) sale de ordenar las entidades por su Entity al serializar, no del orden visual en el lienzo.
+
+1. Líneas NODO
+Formato: NODO|tipo|x|y|estado|frec|barra|etiqueta
+
+tipo: LED, INT o CHIP:TUCHIP (instancia de un .chp).
+
+x, y: coordenadas en el lienzo (por ejemplo, -100 y 112.5 para TUCHIP).
+
+estado: 0 o 1 (estado booleano guardado en interruptores/botones).
+
+frec: índice de frecuencia (relevante en relojes CLK; en INT/LED/CHIP va a 1).
+
+barra: LIBRE, PIN_IN o PIN_OUT (si está anclado a una barra al editar un chip).
+
+etiqueta: texto opcional del nodo (vacío en tu ejemplo).
+
+En tu fichero, los índices implícitos son: 0–2 los tres LED, 3–5 los tres INT y 6 el CHIP:TUCHIP.
+
+2. Líneas CABLE
+Formato: CABLE|orig|dest|pin_in|codos|pin_out|nom_out|nom_in
+
+orig, dest: índices de los nodos origen y destino.
+
+pin_in: índice del pin de entrada en el destino.
+
+codos: puntos intermedios x,y separados por ; (vacío "" en tu ejemplo).
+
+pin_out: índice del pin de salida en el origen.
+
+nom_out, nom_in: etiquetas del pin de salida/entrada cuando el extremo es un chip (sirven para resolver por nombre al cargar, con fallback a los índices numéricos).
+
+Ejemplo: CABLE|3|6|0||0||IN3 conecta el INT 3 a la entrada 0 (IN3) del chip 6. CABLE|6|2|0||0|SAL1| conecta la salida 0 (SAL1) del chip 6 al LED 2.
+
+3. Líneas PIN_OFF_IN y PIN_OFF_OUT
+Formato: PIN_OFF_IN|nodo|pin|y_loc|nombre y PIN_OFF_OUT|nodo|pin|y_loc|nombre
+
+nodo: índice del CHIP: al que pertenece el offset.
+
+pin: índice numérico guardado para el conector de entrada o salida.
+
+y_loc: posición vertical y local aplicada al conector al reconstruir.
+
+nombre: etiqueta del pin (IN3, IN2, IN1, SAL1, SAL2, SAL3) añadida para reubicar el offset tras reordenar el .chp.
+
+Detalle a vigilar en tu ejemplo
+En PIN_OFF_IN, pin 0, 1 y 2 llevan y_loc 25, -12.5 y -43.5 junto a IN3, IN2 e IN1; al recargar tras cambiar el orden en tuchip.chp, el código resuelve el índice por nombre antes de aplicar y_loc. Si en algún chip hubiera dos pines con el mismo nombre, la búsqueda por etiqueta devolvería el primero y podría desplazar el otro.

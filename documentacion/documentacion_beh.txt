@@ -1,0 +1,92 @@
+Manual detallado para crear ficheros .beh en simulador_circuitos, basado en las reglas del proyecto y en lo que ya hemos verificado en src/beh_eval.rs y en las pruebas/errores reales de esta sesión.
+
+1. Qué es un fichero .beh y cuándo usarlo
+
+Un fichero .beh define un chip de forma conductual (combinacional y/o con un bloque de memoria/registro) para instanciarlo con Ctrl+P en el simulador y probarlo con cargar_datos_chip / eval_motor en tests/tests.rs.
+
+- Ventaja: evita cablear decenas de puertas a mano en .chp cuando iteras sobre registros, multiplexores, incrementadores, ROMs de prueba o decodificadores.
+
+- Límite clave: el motor actual es intencionadamente acotado (por ejemplo, comb solo evalúa expresiones booleanas bit a bit y el parser de memory impone restricciones estrictas en bloques y anchos). Si necesitas un detalle exacto del parser de memory que no aparece en src/beh_eval.rs, convendrá pedir src/formato_chp.rs.
+
+2. Estructura y comandos de un fichero .beh
+
+Comentarios
+- Se escriben con // hasta el final de la línea.
+- En extraer_bloque_comb, se eliminan los comentarios // antes de buscar comb.
+
+Declaración de entradas (in)
+- Declara los nombres de los pines de entrada separados por comas (mejor en una sola línea para evitar fallos de parsers línea a línea).
+- Ejemplo: in D0, D1, D2, D3, D4, D5, D6, D7, WE, CLK.
+
+Declaración de salidas (out)
+- Declara los nombres de los pines de salida que debe resolver el chip (ya sea mediante comb o mediante memory).
+- Ejemplo: out Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7.
+
+Bloque combinacional (comb { ... })
+- Define asignaciones SALIDA = EXPR; evaluadas por evaluar_comb en un tick.
+- Reglas observadas en src/beh_eval.rs:
+    - Solo admite SALIDA = EXPR; (una asignación por línea útil, terminada en ;).
+    - Las salidas asignadas deben existir en la lista de salidas válidas del chip.
+    - Las asignaciones se van añadiendo a vars, por lo que una línea posterior puede reutilizar una salida ya asignada en ese mismo comb.
+    - validar_comb comprueba que todas las salidas declaradas queden cubiertas por comb o por memory.
+
+Operadores permitidos dentro de comb
+De mayor a menor precedencia en ParserExpr:
+
+- (...) — Agrupación.
+- 0, 1 — Literales booleanos.
+- ! — NOT unario (normaliza a 0 o 1).
+- & — AND bit a bit.
+- ^ — XOR bit a bit.
+- | — OR bit a bit.
+- No soportado en comb: aritmética entera (+ 1), vectores de bus (D[7:0]), if/else, bucles o desplazamientos.
+
+Bloque de memoria (memory ram { ... } / memory rom { ... })
+
+- Un solo bloque memory por chip: tener más de uno provoca error al instanciar.
+- Tipo de memoria: usa ram o rom (nombres arbitrarios como regs son rechazados).
+- Campos habituales:
+    - address: — Pines de dirección (obligatorio en los casos comprobados, incluso si es 1 pin fijo como ADDR0).
+    - data: — Pines de datos de entrada (en ram, en una sola línea).
+    - output: — Pines de salida (en los casos probados, entre 1 y 8 bits de ancho).
+    - write: — Señal de habilitación de escritura (en ram).
+    - clock: — Señal de reloj (en ram).
+    - init: — Valores iniciales separadas por comas (por ejemplo, 0x00, 0x00;).
+
+3. Reglas prácticas para no tropezar con el parser
+- Una línea por campo largo: no partas in, out, data: o output: en varias líneas.
+- Nombres sin colisiones: evita reutilizar el mismo nombre para entrada y salida (si hace falta, usa sufijos como _OUT).
+- Ancho de salida ≤ 8 bits en memory: para anchos mayores (como PC de 16 bits), divide en mitades (_lo8 y _hi8).
+- Si necesitas aritmética o buses anchos: haz la parte combinacional bit a bit en comb (como inc8.beh o mux2x8.beh) o compón chips en .chp.
+
+4. Plantillas mínimas y checklist de validación
+Plantilla A: Chip puramente combinacional
+
+in A0, A1, SEL
+out Y0, Y1
+
+comb {
+    Y0 = (!SEL & A0) | (SEL & A1);
+    Y1 = A0 ^ A1;
+}
+Plantilla B: Registro / RAM en .beh
+
+in ADDR0, D0, D1, D2, D3, D4, D5, D6, D7, WE, CLK
+out Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7
+
+memory ram {
+    address: ADDR0;
+    data: D0, D1, D2, D3, D4, D5, D6, D7;
+    output: Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7;
+    write: WE;
+    clock: CLK;
+    init: 0x00, 0x00;
+}
+
+Checklist antes de dar un .beh por bueno
+
+1 - Instanciar con Ctrl+P en el simulador sin errores de memory ni comb.
+2 - Probar en binario con interruptores y LEDs (incluyendo flancos de CLK, retención con WE=0 y direcciones adyacentes).
+3 - Añadir y ejecutar su test en tests/tests.rs con cargo test.
+
+
