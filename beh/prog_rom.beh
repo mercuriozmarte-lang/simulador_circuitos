@@ -1,0 +1,14 @@
+// ==========================================
+// Fichero: beh/prog_rom.beh
+// ROM de programa de 8 x 8 bits para pruebas de fetch
+// ==========================================
+
+in A0, A1, A2
+
+out O0, O1, O2, O3, O4, O5, O6, O7
+
+memory rom {
+    address: A0, A1, A2;
+    output: O0, O1, O2, O3, O4, O5, O6, O7;
+    init: 0x00, 0x3E, 0x05, 0x06, 0x03, 0x80, 0x76, 0x00;
+}

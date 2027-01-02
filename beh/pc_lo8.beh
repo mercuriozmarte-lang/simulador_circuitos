@@ -1,0 +1,18 @@
+// ==========================================
+// Fichero: beh/pc_lo8.beh
+// Parte baja (bits 0..7) del PC de 16 bits
+// ==========================================
+
+in D0, D1, D2, D3, D4, D5, D6, D7
+in LOAD, RESET, CLK
+
+out Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7
+
+memory ram {
+    address: RESET;
+    data: D0, D1, D2, D3, D4, D5, D6, D7;
+    output: Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7;
+    write: LOAD;
+    clock: CLK;
+    init: 0x00, 0x00;
+}

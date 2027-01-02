@@ -1,0 +1,18 @@
+// ==========================================
+// Fichero: beh/pc_hi8.beh
+// Parte alta (bits 8..15) del PC de 16 bits
+// ==========================================
+
+in D8, D9, D10, D11, D12, D13, D14, D15
+in LOAD, RESET, CLK
+
+out Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15
+
+memory ram {
+    address: RESET;
+    data: D8, D9, D10, D11, D12, D13, D14, D15;
+    output: Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15;
+    write: LOAD;
+    clock: CLK;
+    init: 0x00, 0x00;
+}

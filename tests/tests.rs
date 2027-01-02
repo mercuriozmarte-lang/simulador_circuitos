@@ -2051,3 +2051,279 @@ fn prueba_reg8_chp_almacena_y_retiene_byte() {
         );
     }
 }
+
+#[test]
+fn test_beh_regs_gp8_escritura_y_retencion() {
+    let datos = cargar_datos_chip(
+        Path::new("beh/regs_gp8.beh"),
+        false,
+    )
+        .expect("cargar beh/regs_gp8.beh");
+    let mut mem =
+        EstadoRedChip::nuevo_desde_datos(&datos);
+
+    let mut ent =
+        vec![false; datos.pines_entrada.len()];
+    // Seleccionar registro 1 (C) y cargar 0xA5
+    poner_pin_por_nombre(&datos, &mut ent, "SEL0", true);
+    poner_byte_msb(&datos, &mut ent, "D", 0xA5);
+    poner_pin_por_nombre(&datos, &mut ent, "WE", true);
+    poner_pin_por_nombre(&datos, &mut ent, "CLK", false);
+    let _ = eval_motor(&datos, &mut mem, &ent);
+
+    poner_pin_por_nombre(&datos, &mut ent, "CLK", true);
+    let sal = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(leer_byte_salida(&datos, &sal, "Q"), 0xA5);
+
+    // Retención con WE=0 y otro dato en D
+    poner_pin_por_nombre(&datos, &mut ent, "WE", false);
+    poner_byte_msb(&datos, &mut ent, "D", 0x3C);
+    poner_pin_por_nombre(&datos, &mut ent, "CLK", false);
+    let _ = eval_motor(&datos, &mut mem, &ent);
+    poner_pin_por_nombre(&datos, &mut ent, "CLK", true);
+    let sal_ret = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(
+        leer_byte_salida(&datos, &sal_ret, "Q"),
+        0xA5
+    );
+
+    // Otro registro (0) debe seguir en 0x00
+    poner_pin_por_nombre(&datos, &mut ent, "SEL0", false);
+    let sal_r0 = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(
+        leer_byte_salida(&datos, &sal_r0, "Q"),
+        0x00
+    );
+}
+
+
+
+#[test]
+fn test_beh_pc16_partes_carga_y_retencion() {
+    // 1) Parte baja: beh/pc_lo8.beh (bits 0..7)
+    let datos_lo = cargar_datos_chip(
+        Path::new("beh/pc_lo8.beh"),
+        false,
+    )
+        .expect("cargar beh/pc_lo8.beh");
+    let mut mem_lo =
+        EstadoRedChip::nuevo_desde_datos(&datos_lo);
+
+    let mut ent_lo =
+        vec![false; datos_lo.pines_entrada.len()];
+    poner_pin_por_nombre(&datos_lo, &mut ent_lo, "RESET", false);
+    poner_pin_por_nombre(&datos_lo, &mut ent_lo, "LOAD", true);
+    poner_pin_por_nombre(&datos_lo, &mut ent_lo, "D4", true);
+    poner_pin_por_nombre(&datos_lo, &mut ent_lo, "CLK", false);
+    let _ = eval_motor(&datos_lo, &mut mem_lo, &ent_lo);
+
+    poner_pin_por_nombre(&datos_lo, &mut ent_lo, "CLK", true);
+    let sal_lo = eval_motor(&datos_lo, &mut mem_lo, &ent_lo);
+    assert_eq!(leer_pin_salida(&datos_lo, &sal_lo, "Q4"), true);
+
+    // Retencion en pc_lo8 con LOAD=0
+    poner_pin_por_nombre(&datos_lo, &mut ent_lo, "LOAD", false);
+    poner_pin_por_nombre(&datos_lo, &mut ent_lo, "D4", false);
+    poner_pin_por_nombre(&datos_lo, &mut ent_lo, "CLK", false);
+    let _ = eval_motor(&datos_lo, &mut mem_lo, &ent_lo);
+    poner_pin_por_nombre(&datos_lo, &mut ent_lo, "CLK", true);
+    let sal_lo_ret = eval_motor(&datos_lo, &mut mem_lo, &ent_lo);
+    assert_eq!(
+        leer_pin_salida(&datos_lo, &sal_lo_ret, "Q4"),
+        true
+    );
+
+    // Celda RESET=1 en pc_lo8 debe seguir a 0
+    poner_pin_por_nombre(&datos_lo, &mut ent_lo, "RESET", true);
+    let sal_lo_rst = eval_motor(&datos_lo, &mut mem_lo, &ent_lo);
+    assert_eq!(
+        leer_pin_salida(&datos_lo, &sal_lo_rst, "Q4"),
+        false
+    );
+
+    // 2) Parte alta: beh/pc_hi8.beh (bits 8..15)
+    let datos_hi = cargar_datos_chip(
+        Path::new("beh/pc_hi8.beh"),
+        false,
+    )
+        .expect("cargar beh/pc_hi8.beh");
+    let mut mem_hi =
+        EstadoRedChip::nuevo_desde_datos(&datos_hi);
+
+    let mut ent_hi =
+        vec![false; datos_hi.pines_entrada.len()];
+    poner_pin_por_nombre(&datos_hi, &mut ent_hi, "RESET", false);
+    poner_pin_por_nombre(&datos_hi, &mut ent_hi, "LOAD", true);
+    poner_pin_por_nombre(&datos_hi, &mut ent_hi, "D12", true);
+    poner_pin_por_nombre(&datos_hi, &mut ent_hi, "CLK", false);
+    let _ = eval_motor(&datos_hi, &mut mem_hi, &ent_hi);
+
+    poner_pin_por_nombre(&datos_hi, &mut ent_hi, "CLK", true);
+    let sal_hi = eval_motor(&datos_hi, &mut mem_hi, &ent_hi);
+    assert_eq!(leer_pin_salida(&datos_hi, &sal_hi, "Q12"), true);
+
+    // Retencion en pc_hi8 con LOAD=0
+    poner_pin_por_nombre(&datos_hi, &mut ent_hi, "LOAD", false);
+    poner_pin_por_nombre(&datos_hi, &mut ent_hi, "D12", false);
+    poner_pin_por_nombre(&datos_hi, &mut ent_hi, "CLK", false);
+    let _ = eval_motor(&datos_hi, &mut mem_hi, &ent_hi);
+    poner_pin_por_nombre(&datos_hi, &mut ent_hi, "CLK", true);
+    let sal_hi_ret = eval_motor(&datos_hi, &mut mem_hi, &ent_hi);
+    assert_eq!(
+        leer_pin_salida(&datos_hi, &sal_hi_ret, "Q12"),
+        true
+    );
+
+    // Celda RESET=1 en pc_hi8 debe seguir a 0
+    poner_pin_por_nombre(&datos_hi, &mut ent_hi, "RESET", true);
+    let sal_hi_rst = eval_motor(&datos_hi, &mut mem_hi, &ent_hi);
+    assert_eq!(
+        leer_pin_salida(&datos_hi, &sal_hi_rst, "Q12"),
+        false
+    );
+}
+
+// ==========================================
+// Bloque 14: Registros BEH, RAM/ROM y errores
+// ==========================================
+#[test]
+fn test_beh_inc8_incremento_y_carry() {
+    let datos = cargar_datos_chip(
+        Path::new("beh/inc8.beh"),
+        false,
+    )
+        .expect("cargar beh/inc8.beh");
+    let mut mem =
+        EstadoRedChip::nuevo_desde_datos(&datos);
+
+    let mut ent =
+        vec![false; datos.pines_entrada.len()];
+
+    // Caso 1: 00001010 + 0 = 00001010, COUT = 0
+    poner_byte_msb(&datos, &mut ent, "A", 0b0000_1010);
+    poner_pin_por_nombre(&datos, &mut ent, "CIN", false);
+    let sal1 = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(leer_byte_salida(&datos, &sal1, "S"), 0b0000_1010);
+    assert_eq!(leer_pin_salida(&datos, &sal1, "COUT"), false);
+
+    // Caso 2: 00001010 + 1 = 00001011, COUT = 0
+    poner_pin_por_nombre(&datos, &mut ent, "CIN", true);
+    let sal2 = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(leer_byte_salida(&datos, &sal2, "S"), 0b0000_1011);
+    assert_eq!(leer_pin_salida(&datos, &sal2, "COUT"), false);
+
+    // Caso 3: 11111111 + 1 = 00000000, COUT = 1
+    poner_byte_msb(&datos, &mut ent, "A", 0b1111_1111);
+    poner_pin_por_nombre(&datos, &mut ent, "CIN", true);
+    let sal3 = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(leer_byte_salida(&datos, &sal3, "S"), 0b0000_0000);
+    assert_eq!(leer_pin_salida(&datos, &sal3, "COUT"), true);
+}
+
+#[test]
+fn test_beh_mux2x8_seleccion() {
+    let datos = cargar_datos_chip(
+        Path::new("beh/mux2x8.beh"),
+        false,
+    )
+        .expect("cargar beh/mux2x8.beh");
+    let mut mem =
+        EstadoRedChip::nuevo_desde_datos(&datos);
+
+    let mut ent =
+        vec![false; datos.pines_entrada.len()];
+
+    poner_byte_msb(&datos, &mut ent, "A", 0b1010_1010);
+    poner_byte_msb(&datos, &mut ent, "B", 0b0101_0101);
+
+    // SEL = 0 -> Y = A
+    poner_pin_por_nombre(&datos, &mut ent, "SEL", false);
+    let sal_a = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(
+        leer_byte_salida(&datos, &sal_a, "Y"),
+        0b1010_1010
+    );
+
+    // SEL = 1 -> Y = B
+    poner_pin_por_nombre(&datos, &mut ent, "SEL", true);
+    let sal_b = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(
+        leer_byte_salida(&datos, &sal_b, "Y"),
+        0b0101_0101
+    );
+}
+
+
+#[test]
+fn test_beh_prog_rom_lectura() {
+    let datos = cargar_datos_chip(
+        Path::new("beh/prog_rom.beh"),
+        false,
+    )
+        .expect("cargar beh/prog_rom.beh");
+    let mut mem =
+        EstadoRedChip::nuevo_desde_datos(&datos);
+
+    let mut ent =
+        vec![false; datos.pines_entrada.len()];
+
+    // Direccion 001 -> 0x3E (0011_1110)
+    poner_pin_por_nombre(&datos, &mut ent, "A0", true);
+    poner_pin_por_nombre(&datos, &mut ent, "A1", false);
+    poner_pin_por_nombre(&datos, &mut ent, "A2", false);
+    let sal1 = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(
+        leer_byte_salida(&datos, &sal1, "O"),
+        0b0011_1110
+    );
+
+    // Direccion 110 -> 0x76 (0111_0110)
+    poner_pin_por_nombre(&datos, &mut ent, "A0", false);
+    poner_pin_por_nombre(&datos, &mut ent, "A1", true);
+    poner_pin_por_nombre(&datos, &mut ent, "A2", true);
+    let sal2 = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(
+        leer_byte_salida(&datos, &sal2, "O"),
+        0b0111_0110
+    );
+}
+
+#[test]
+fn test_beh_ir8_captura_y_retencion() {
+    let datos = cargar_datos_chip(
+        Path::new("beh/ir8.beh"),
+        false,
+    )
+        .expect("cargar beh/ir8.beh");
+    let mut mem =
+        EstadoRedChip::nuevo_desde_datos(&datos);
+
+    let mut ent =
+        vec![false; datos.pines_entrada.len()];
+
+    // Capturar 0b0011_1110 (0x3E)
+    poner_byte_msb(&datos, &mut ent, "D", 0b0011_1110);
+    poner_pin_por_nombre(&datos, &mut ent, "WE", true);
+    poner_pin_por_nombre(&datos, &mut ent, "CLK", false);
+    let _ = eval_motor(&datos, &mut mem, &ent);
+
+    poner_pin_por_nombre(&datos, &mut ent, "CLK", true);
+    let sal = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(
+        leer_byte_salida(&datos, &sal, "Q"),
+        0b0011_1110
+    );
+
+    // Retener con WE=0 aunque cambie D
+    poner_pin_por_nombre(&datos, &mut ent, "WE", false);
+    poner_byte_msb(&datos, &mut ent, "D", 0b0111_0110);
+    poner_pin_por_nombre(&datos, &mut ent, "CLK", false);
+    let _ = eval_motor(&datos, &mut mem, &ent);
+
+    poner_pin_por_nombre(&datos, &mut ent, "CLK", true);
+    let sal_ret = eval_motor(&datos, &mut mem, &ent);
+    assert_eq!(
+        leer_byte_salida(&datos, &sal_ret, "Q"),
+        0b0011_1110
+    );
+}

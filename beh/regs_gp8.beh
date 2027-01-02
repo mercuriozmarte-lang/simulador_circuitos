@@ -1,0 +1,19 @@
+// ==========================================
+// Fichero: beh/regs_gp8.beh
+// Banco unificado de registros de 8 bits (1 memory ram)
+// ==========================================
+
+in SEL0, SEL1, SEL2
+in D0, D1, D2, D3, D4, D5, D6, D7
+in WE, CLK
+
+out Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7
+
+memory ram {
+    address: SEL0, SEL1, SEL2;
+    data: D0, D1, D2, D3, D4, D5, D6, D7;
+    output: Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7;
+    write: WE;
+    clock: CLK;
+    init: 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00;
+}

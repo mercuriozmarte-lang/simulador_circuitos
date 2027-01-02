@@ -1,0 +1,19 @@
+// ==========================================
+// Fichero: beh/ir8.beh
+// Registro de instruccion (IR) de 8 bits
+// ==========================================
+
+in ADDR0
+in D0, D1, D2, D3, D4, D5, D6, D7
+in WE, CLK
+
+out Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7
+
+memory ram {
+    address: ADDR0;
+    data: D0, D1, D2, D3, D4, D5, D6, D7;
+    output: Q0, Q1, Q2, Q3, Q4, Q5, Q6, Q7;
+    write: WE;
+    clock: CLK;
+    init: 0x00, 0x00;
+}

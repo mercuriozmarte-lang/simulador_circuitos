@@ -1,0 +1,22 @@
+// ==========================================
+// Fichero: beh/mux2x8.beh
+// Multiplexor combinacional 2 a 1 de 8 bits
+// SEL = 0 -> Y = A | SEL = 1 -> Y = B
+// ==========================================
+
+in A0, A1, A2, A3, A4, A5, A6, A7
+in B0, B1, B2, B3, B4, B5, B6, B7
+in SEL
+
+out Y0, Y1, Y2, Y3, Y4, Y5, Y6, Y7
+
+comb {
+    Y0 = (!SEL & A0) | (SEL & B0);
+    Y1 = (!SEL & A1) | (SEL & B1);
+    Y2 = (!SEL & A2) | (SEL & B2);
+    Y3 = (!SEL & A3) | (SEL & B3);
+    Y4 = (!SEL & A4) | (SEL & B4);
+    Y5 = (!SEL & A5) | (SEL & B5);
+    Y6 = (!SEL & A6) | (SEL & B6);
+    Y7 = (!SEL & A7) | (SEL & B7);
+}
